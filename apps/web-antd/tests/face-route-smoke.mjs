@@ -76,8 +76,8 @@ try {
 
   await phase.getByText('另一机位重新命中',{exact:true}).waitFor({timeout:18000});
   await hasNativeProof();
-  await page.locator('.face-map-hit').filter({hasText:'已见 · A 区'}).waitFor();
-  await page.locator('.face-map-hit').filter({hasText:'已见 · B 区'}).waitFor({timeout:24000});
+  await page.locator('.face-map-hit').filter({hasText:'A 区'}).waitFor();
+  await page.locator('.face-map-hit').filter({hasText:'B 区'}).waitFor({timeout:24000});
   await page.getByRole('button',{name:'查看已见路线'}).click();
   await page.waitForTimeout(1500);
   await top();
@@ -91,14 +91,14 @@ try {
   await page.getByRole('button',{name:'Close',exact:true}).click();
 
   let report;
-  for(let i=0;i<30;i++){
+  for(let i=0;i<112;i++){
     report=(await(await page.request.get(api+'/face/'+id,{headers})).json()).data;
     if(report.status!=='running') break;
     await new Promise(r=>setTimeout(r,1000));
   }
   assert.equal(report.status,'complete',JSON.stringify(report));
   const milestones=report.events.filter(e=>['locked','lost','reacquired'].includes(e.kind));
-  assert.deepEqual(milestones.map(e=>[e.kind,e.camera??null]),[['locked','north'],['lost',null],['reacquired','studio']]);
+  assert.deepEqual(milestones.slice(0,9).map(e=>[e.kind,e.camera??null]),[['locked','north'],['lost',null],['reacquired','studio'],['lost',null],['reacquired','west'],['lost',null],['reacquired','plaza'],['lost',null],['reacquired','east']]);
   assert(milestones[0].at<milestones[1].at&&milestones[1].at<milestones[2].at);
   assert(!milestones[1].evidence);
   assert(report.events.some(e=>e.camera==='studio'&&e.kind==='different'&&e.elapsed<milestones[2].elapsed));

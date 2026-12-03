@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import type { FixtureCamera } from './face-map-route';
+
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { Button } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
 
-const props=defineProps<{camera:'north'|'studio';run:string}>();
+const props=defineProps<{camera:FixtureCamera;run:string}>();
 const video=ref<HTMLVideoElement>();
 const status=ref('正在连接机位直播');
 const failed=ref(false);
