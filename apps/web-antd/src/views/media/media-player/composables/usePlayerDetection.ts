@@ -1,5 +1,5 @@
 export interface PlayerInfo {
-  type: 'flv' | 'hls' | 'videojs';
+  type: 'flv' | 'hls' | 'videojs' | 'webrtc';
   component: string;
   supported: boolean;
   reason?: string;
@@ -46,10 +46,9 @@ export function getPlayerForFormat(format: string): PlayerInfo {
 
     case 'webrtc': {
       return {
-        type: 'videojs',
-        component: 'VideoJsPlayer',
-        supported: false,
-        reason: 'WebRTC requires specialized client implementation',
+        type: 'webrtc',
+        component: 'WebRtcPlayer',
+        supported: true,
       };
     }
 

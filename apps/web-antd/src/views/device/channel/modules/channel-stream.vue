@@ -9,12 +9,13 @@ import {
   queryChannelRecordings, startChannelPlayback,
 } from '#/api/device';
 
+import CloudRecordingPanel from './cloud-recording-panel.vue';
 import { playerError, recordInterval } from './stream-policy';
 
 const props = defineProps<{ channelId: string; deviceId: string; title: string }>();
 const emit = defineEmits<{ close: [] }>();
 const video = ref<HTMLVideoElement>();
-const tab = ref<'live' | 'records'>('live');
+const tab = ref<'cloud' | 'live' | 'records'>('live');
 const status = ref('');
 const error = ref('');
 const searchError = ref('');
@@ -160,6 +161,7 @@ void connect();
     <div class="stream-tools">
       <Button :type="tab === 'live' ? 'primary' : 'default'" @click="tab = 'live'">实时画面</Button>
       <Button :type="tab === 'records' ? 'primary' : 'default'" @click="tab = 'records'">录像回放</Button>
+      <Button :type="tab === 'cloud' ? 'primary' : 'default'" @click="tab = 'cloud'">云端录像</Button>
     </div>
     <form v-if="tab === 'records'" class="stream-tools" @submit.prevent="findRecords">
       <label>开始 <input v-model="start" required type="datetime-local" /></label>
@@ -177,8 +179,9 @@ void connect();
       </ul>
       <p v-else>设备在此时间范围内没有录像。</p>
     </template>
-    <video ref="video" autoplay muted playsinline controls aria-label="通道视频" @playing="onPlaying"></video>
-    <div class="stream-tools">
+    <CloudRecordingPanel v-if="tab === 'cloud'" :device-id="deviceId" :channel-id="channelId" />
+    <video v-show="tab !== 'cloud'" ref="video" autoplay muted playsinline controls aria-label="通道视频" @playing="onPlaying"></video>
+    <div v-if="tab !== 'cloud'" class="stream-tools">
       <Alert v-if="error" type="error" :message="error" show-icon />
       <span v-else-if="status" role="status"><Spin v-if="status !== '正在播放'" size="small" /> {{ status }}</span>
       <Button v-if="error" @click="connect(playback)">重新连接</Button>
