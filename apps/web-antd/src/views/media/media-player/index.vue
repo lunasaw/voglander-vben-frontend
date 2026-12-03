@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ManagedPreviewUrls } from '#/api/media/media-preview';
 import type { ZlmMediaApi } from '#/api/media/zlm-media';
 
 import { ref } from 'vue';
@@ -12,6 +13,8 @@ interface Props {
   autoplay?: boolean;
   controls?: boolean;
   fluid?: boolean;
+  previewUrls?: ManagedPreviewUrls;
+  previewHeaders?: Record<string, string>;
   currentFormat?: string; // 当前播放的格式
 }
 
@@ -76,6 +79,8 @@ defineExpose({
   <MediaPlayerManager
     ref="playerManagerRef"
     :play-urls="playUrls"
+    :preview-urls="previewUrls"
+    :preview-headers="previewHeaders"
     :width="width"
     :height="height"
     :autoplay="autoplay"

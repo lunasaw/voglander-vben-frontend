@@ -21,39 +21,28 @@ const emit = defineEmits<BasePlayerEmits>();
 
 const videoRef = ref<HTMLVideoElement>();
 let flvPlayer: flvjs.Player | null = null;
-const isReady = ref(false);
 const isLoading = ref(false);
-const loadingStartTime = ref<number>(0);
 const firstFrameReceived = ref(false);
 const showRefreshButton = ref(false);
+let frameTimeout: ReturnType<typeof setTimeout> | undefined;
+let generation = 0;
 
 // 检查FLV支持
 function isFlvSupported(): boolean {
   return flvjs.isSupported();
 }
 
-// 刷新播放器
 function refreshPlayer() {
   destroy();
-  isLoading.value = false;
-  firstFrameReceived.value = false;
-  showRefreshButton.value = false;
-  setTimeout(() => {
-    initPlayer();
-  }, 500);
+  void initPlayer();
 }
 
-// 检查首帧加载超时
-function checkFirstFrameTimeout() {
-  setTimeout(() => {
-    if (isLoading.value && !firstFrameReceived.value) {
-      const elapsed = Date.now() - loadingStartTime.value;
-      if (elapsed > 8000 && !showRefreshButton.value) {
-        // 8秒后显示刷新按钮
-        showRefreshButton.value = true;
-      }
-    }
-  }, 8000);
+function frameAvailable() {
+  if (firstFrameReceived.value) return;
+  clearTimeout(frameTimeout);
+  firstFrameReceived.value = true;
+  isLoading.value = false;
+  emit('playerReady');
 }
 
 // 初始化FLV播放器
@@ -72,22 +61,20 @@ async function initPlayer() {
 
   // 重置状态
   isLoading.value = true;
-  loadingStartTime.value = Date.now();
   firstFrameReceived.value = false;
   showRefreshButton.value = false;
+  const pending = ++generation;
+  clearTimeout(frameTimeout);
+  frameTimeout = setTimeout(() => {
+    if (pending === generation && !firstFrameReceived.value) {
+      destroy();
+      showRefreshButton.value = true;
+      emit('playerError', { message: 'HTTP-FLV 未收到可播放画面' });
+    }
+  }, 12_000);
 
-  // 启动首帧超时检测
-  checkFirstFrameTimeout();
-
-  // 确保DOM更新完成
   await nextTick();
-
-  // 设置video元素属性
-  videoRef.value.className = 'native-video';
-  videoRef.value.controls = props.controls;
-  if (props.autoplay) {
-    videoRef.value.autoplay = true;
-  }
+  if (pending !== generation || !videoRef.value) return;
 
   // 配置FLV播放器 - 根据格式类型进行差异化配置
   // 不强制 hasAudio/hasVideo：让 flv.js 从流元数据自动探测轨道。
@@ -113,17 +100,15 @@ async function initPlayer() {
   }
 
   try {
-    flvPlayer = flvjs.createPlayer(flvConfig);
+    flvPlayer = flvjs.createPlayer(flvConfig, {
+      enableStashBuffer: false,
+      ...(props.previewHeaders ? { headers: props.previewHeaders } : {}),
+    });
     flvPlayer.attachMediaElement(videoRef.value);
 
-    // 事件监听
-    flvPlayer.on(flvjs.Events.LOADING_COMPLETE, () => {
-      isReady.value = true;
-      isLoading.value = false;
-      emit('playerReady');
-    });
-
     flvPlayer.on(flvjs.Events.ERROR, (errorType, errorDetail) => {
+      if (pending !== generation) return;
+      clearTimeout(frameTimeout);
       isLoading.value = false;
       showRefreshButton.value = true;
       emit('playerError', {
@@ -131,39 +116,16 @@ async function initPlayer() {
       });
     });
 
-    // 监听视频元数据加载
-    if (videoRef.value) {
-      videoRef.value.addEventListener('loadedmetadata', () => {
-        firstFrameReceived.value = true;
-        isLoading.value = false;
-      });
-
-      videoRef.value.addEventListener('loadstart', () => {});
-
-      videoRef.value.addEventListener('canplay', () => {
-        firstFrameReceived.value = true;
-        isLoading.value = false;
-      });
-
-      videoRef.value.addEventListener(
-        'timeupdate',
-        () => {
-          if (!firstFrameReceived.value) {
-            firstFrameReceived.value = true;
-            isLoading.value = false;
-          }
-        },
-        { once: true },
-      );
-    }
-
     // 加载播放器
     flvPlayer.load();
 
     if (props.autoplay) {
-      await flvPlayer.play();
+      // Browsers may still require a user gesture. The native controls remain available.
+      void Promise.resolve(flvPlayer.play()).catch(() => {});
     }
   } catch (error) {
+    if (pending !== generation) return;
+    clearTimeout(frameTimeout);
     const errorMessage = error instanceof Error ? error.message : String(error);
     isLoading.value = false;
     showRefreshButton.value = true;
@@ -193,6 +155,8 @@ function pause() {
 
 // 销毁播放器
 function destroy() {
+  generation++;
+  clearTimeout(frameTimeout);
   // 清理状态
   isLoading.value = false;
   firstFrameReceived.value = false;
@@ -209,7 +173,6 @@ function destroy() {
     flvPlayer = null;
   }
 
-  isReady.value = false;
 }
 
 // 获取播放器实例
@@ -224,10 +187,7 @@ watch(
     // 只有在已经初始化过且URL或格式发生变化时才重新初始化
     if (flvPlayer && (newUrl !== oldUrl || newFormat !== oldFormat)) {
       destroy();
-      // 延迟重新初始化，确保完全清理
-      setTimeout(() => {
-        initPlayer();
-      }, 100);
+      void initPlayer();
     }
   },
   { flush: 'post' },
@@ -260,6 +220,10 @@ defineExpose({
       :height="height"
       :controls="controls"
       :autoplay="autoplay"
+      :muted="autoplay"
+      playsinline
+      @loadeddata="frameAvailable"
+      @playing="frameAvailable"
     >
       您的浏览器不支持视频播放。
     </video>
