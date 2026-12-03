@@ -320,8 +320,10 @@ export async function rebootDevice(deviceId: string) {
 }
 
 /** 实时点播（返回 LivePlayVO，含 playUrls）。 */
-export async function liveStart(data: DeviceApi.LiveStartReq) {
-  return requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data);
+export async function liveStart(data: DeviceApi.LiveStartReq, timeout?: number) {
+  return timeout
+    ? requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data, { timeout })
+    : requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data);
 }
 
 /** 停流（G4：统一走 /live/stop，传 streamId，与协议台一致）。 */
@@ -418,4 +420,36 @@ export async function toggleDeviceSubscription(
     type,
     enabled,
   });
+}
+
+export interface DeviceRecordItem {
+  deviceId: string;
+  name?: string;
+  startTime: string;
+  endTime: string;
+}
+export interface DeviceRecordRange {
+  deviceId: string;
+  channelId: string;
+  startTime: string;
+  endTime: string;
+}
+
+export function queryChannelRecordings(data: DeviceRecordRange, signal?: AbortSignal) {
+  return requestClient.post<DeviceRecordItem[]>('/api/v1/playback/records', data, {
+    signal,
+    timeout: 35_000,
+  });
+}
+export function startChannelPlayback(data: DeviceRecordRange) {
+  return requestClient.post<DeviceApi.LivePlayVO>('/api/v1/playback/session', data, {
+    timeout: 30_000,
+  });
+}
+export function liveKeepalive(streamId: string) {
+  return requestClient.post<boolean>('/api/v1/live/keepalive', { streamId });
+}
+export function negotiateDeviceWebRtc(streamId: string, sdp: string, signal: AbortSignal) {
+  return requestClient.post<string>('/api/v1/live/' + encodeURIComponent(streamId) + '/webrtc',
+    { sdp }, { signal, timeout: 14_000 });
 }

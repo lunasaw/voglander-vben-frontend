@@ -55,6 +55,7 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
+    "@vue/test-utils": "catalog:",
     "playwright": "catalog:"
   }
 }

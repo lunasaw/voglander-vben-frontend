@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /source
+ENV CI=1 RAYON_NUM_THREADS=2 NODE_OPTIONS=--max-old-space-size=2048
+RUN npm install --global pnpm@11.16.0
+COPY . .
+RUN pnpm install --frozen-lockfile && pnpm --filter @vben/web-antd build
+
+FROM nginx:1.28-alpine
+COPY --from=build /source/apps/web-antd/dist/ /usr/share/nginx/html/
+COPY scripts/deploy/nginx.single-site.conf /etc/nginx/conf.d/default.conf

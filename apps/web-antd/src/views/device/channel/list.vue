@@ -19,12 +19,11 @@ import {
   deleteDeviceChannelBatch,
   deleteDeviceChannelOne,
   getDeviceChannelPage,
-  liveStart,
 } from '#/api/device';
-import MediaPlayer from '#/components/MediaPlayer.vue';
 import { $t } from '#/locales';
 
 import { buildChannelPageBody, useColumns, useGridFormSchema } from './data';
+import ChannelStream from './modules/channel-stream.vue';
 import ChannelForm from './modules/channel-form.vue';
 
 /**
@@ -77,10 +76,7 @@ async function loadStats() {
   offlineCount.value = offline?.total ?? 0;
 }
 
-// 点播播放器弹窗（与 device-operations.vue 同套逻辑）。
-const playerOpen = ref(false);
-const playerUrls = ref<DeviceApi.LivePlayVO['playUrls']>(undefined);
-const playerTitle = ref('');
+const activeChannel = ref<DeviceApi.DeviceChannelVO>();
 
 const [Grid, gridApi] = useVbenVxeGrid({
   formOptions: {
@@ -171,10 +167,6 @@ function onActionClick(e: OnActionClickParams<DeviceApi.DeviceChannelVO>) {
       });
       break;
     }
-    case 'liveStart': {
-      onLiveStart(e.row);
-      break;
-    }
   }
 }
 
@@ -257,26 +249,13 @@ function onRefresh() {
 }
 
 // 设备切换 / 首次进入即拉全量统计（含 immediate，覆盖初始挂载）。
-watch(deviceId, loadStats, { immediate: true });
+watch(deviceId, () => {
+  activeChannel.value = undefined;
+  void loadStats();
+}, { immediate: true });
 
 function onLiveStart(row: DeviceApi.DeviceChannelVO) {
-  // 通道点播复用既有 /live/start；有 playUrls 才开弹窗，失败不打扰。
-  playerTitle.value = `${row.deviceId} · ${row.channelId}`;
-  liveStart({ deviceId: row.deviceId, channelId: row.channelId })
-    .then((vo) => {
-      message.success($t('device.msg.liveSent'));
-      if (vo?.playUrls && Object.keys(vo.playUrls).length > 0) {
-        playerUrls.value = vo.playUrls;
-        playerOpen.value = true;
-      }
-    })
-    .catch(() => {
-      message.error($t('device.msg.cmdFailed'));
-    });
-}
-
-function onPlayerClose() {
-  playerOpen.value = false;
+  activeChannel.value = row;
 }
 
 function goBack() {
@@ -348,6 +327,17 @@ function goBack() {
       <!-- 控制台化表格 -->
       <div v-else class="fleet-grid">
         <Grid :table-title="$t('device.channel.title')">
+          <template #channelName="{ row }">
+            <span>{{ row.name || row.channelId }}</span>
+            <Button
+              v-if="hasAccessByCodes(['Device:Cmd:Live'])"
+              size="small"
+              type="link"
+              @click="onLiveStart(row)"
+            >
+              {{ $t('device.action.live') }}
+            </Button>
+          </template>
           <template #toolbar-tools>
             <Button
               v-if="hasAccessByCodes(['Device:Channel:Delete'])"
@@ -374,13 +364,13 @@ function goBack() {
     <!-- 编辑表单抽屉 -->
     <FormDrawer @success="onRefresh" />
 
-    <!-- 点播播放器弹窗 -->
-    <MediaPlayer
-      :open="playerOpen"
-      :play-urls="playerUrls"
-      :title="playerTitle"
-      format="httpFlv"
-      @close="onPlayerClose"
+    <ChannelStream
+      v-if="activeChannel"
+      :key="activeChannel.channelId"
+      :device-id="activeChannel.deviceId"
+      :channel-id="activeChannel.channelId"
+      :title="activeChannel.name || activeChannel.channelId"
+      @close="activeChannel = undefined"
     />
   </Page>
 </template>

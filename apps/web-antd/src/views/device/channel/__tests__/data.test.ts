@@ -108,13 +108,15 @@ describe('useColumns —— 列定义', () => {
     expect(out).not.toBe('-');
   });
 
-  it('末列是操作列（liveStart+edit+delete），fixed right', () => {
+  it('点播入口在通道名称列，不受右侧固定列遮挡', () => {
     const opCol = cols.at(-1);
     expect(opCol.fixed).toBe('right');
     const codes = opCol.cellRender.options.map((o: any) => o.code);
-    expect(codes).toEqual(
-      expect.arrayContaining(['liveStart', 'edit', 'delete']),
-    );
+    expect(codes).toEqual(expect.arrayContaining(['edit', 'delete']));
+    expect(codes).not.toContain('liveStart');
+    expect(cols.find((col: any) => col.field === 'name')?.slots).toEqual({
+      default: 'channelName',
+    });
   });
 
   it('首列是复选框（支持勾选批量删除）', () => {
