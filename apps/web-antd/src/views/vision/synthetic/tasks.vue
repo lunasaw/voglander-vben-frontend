@@ -1,0 +1,410 @@
+<script setup lang="ts">
+import type { AMapSdk, Marker, Surface } from '#/views/device/map/amap';
+import type { TaskObservation } from './task-timeline';
+import type { WalkingSdk } from './event-walking-route';
+
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+import { Page } from '@vben/common-ui';
+import { Alert, Button, Card, Empty, Input, InputNumber, Progress, Select, Space, Tag } from 'ant-design-vue';
+
+import { requestClient } from '#/api/request';
+import { loadSdk } from '#/views/device/map/amap';
+
+import { createWalkingPlanner } from './event-walking-route';
+import { eventSegments, focusEvents, mapPosition } from './task-timeline';
+import { evidence } from './workspace';
+
+type Mode = 'ARCHIVE' | 'CONTINUOUS_LIVE' | 'SINGLE_LIVE';
+type Detector = 'PERSON' | 'SYNTHETIC_FACE';
+interface Task {
+  id:string; name:string; mode:string; state:string; plannedCount:number; successful:number;
+  failed:number; missed:number; cancelled:number; progressCurrent:number; progressTotal:number;
+  lastExecutionId?:string; lastFailure?:string;
+  result?: {hits:number; errors:number; outcome:string; detector?:Detector; template?:Mode};
+}
+interface Batch {
+  results: {unitId:string;deviceId:string;channelId:string;verdict:string}[];
+}
+type MapSdk = AMapSdk & WalkingSdk & { Polyline?: new (options: object) => Marker };
+
+const api = '/api/v1/synthetic-vision/tasks';
+const terminal = new Set(['CANCELLED','COMPLETED','FAILED','PARTIAL_COMPLETED']);
+const modes = [
+  { label:'单次在线',value:'SINGLE_LIVE' },{ label:'持续在线',value:'CONTINUOUS_LIVE' },
+  { label:'离线录像',value:'ARCHIVE' },
+];
+const detectors = [{ label:'合成角色匹配',value:'SYNTHETIC_FACE' },{ label:'YOLO 人形检测',value:'PERSON' }];
+const actors = [{ label:'橙衣角色 A',value:'amber' },{ label:'蓝衣角色 B',value:'navy' }];
+const statusText:Record<string,string>={
+  CANCELLED:'已停止',CANCELLING:'正在停止',COMPLETED:'已完成',FAILED:'失败',PARTIAL_COMPLETED:'部分完成',
+  PAUSED:'已暂停',RUNNING:'运行中',SCHEDULED:'已调度',
+};
+const verdictText:Record<string,string>={ HIT:'命中',MISS:'未命中',ERROR:'采集或检测失败',OFFLINE:'机位离线' };
+const tasks = ref<Task[]>([]);
+const template = ref<Mode>('SINGLE_LIVE');
+const detector = ref<Detector>('SYNTHETIC_FACE');
+const subject = ref('amber');
+const seconds = ref(5);
+const duration = ref(90);
+const begin = ref('');
+const end = ref('');
+const selected = ref('');
+const current = ref<Task>();
+const rows = ref<TaskObservation[]>([]);
+const batch = ref<Batch>();
+const inspectedBatch = ref('');
+const focus = ref<TaskObservation>();
+const still = ref('');
+const clip = ref('');
+const busy = ref(false);
+const issue = ref('');
+const notice = ref('');
+const mediaError = ref('');
+const mapWarning = ref('');
+const routeWarning = ref(false);
+const pendingPaths = ref(0);
+const host = ref<HTMLElement>();
+const satellite = ref(false);
+const autoFollow = ref(true);
+const hasCoordinate = computed(() => !!focus.value && !!mapPosition(focus.value));
+const interactive = computed(() => current.value?.result?.template !== 'ARCHIVE'
+  && current.value?.name !== '演练 · 录像检测' && satellite.value);
+const percent = computed(() => {
+  const t = current.value;
+  if (!t) return 0;
+  if (t.mode === 'FIXED_RATE' && t.plannedCount > 0) {
+    return Math.round(100 * (t.successful + t.failed + t.missed + t.cancelled) / t.plannedCount);
+  }
+  return t.progressTotal ? Math.round(100*t.progressCurrent/t.progressTotal) : t.state === 'COMPLETED' ? 100 : 0;
+});
+const focusLabel = computed(() => {
+  const t = current.value;
+  if (!t) return '等待任务';
+  if (t.result?.outcome === 'NO_INPUT') return '无符合条件的机位或录像';
+  if (!batch.value) return terminal.has(t.state) ? (statusText[t.state] ?? t.state) : '扫描中';
+  if (batch.value.results.some(r => r.verdict === 'HIT')) return '本轮已有命中';
+  if (batch.value.results.some(r => r.verdict === 'ERROR' || r.verdict === 'OFFLINE')) return '本轮证据不完整';
+  return rows.value.length && t.mode === 'FIXED_RATE' ? '已离开视野 · 等待新命中' : '本轮无命中';
+});
+
+let map:Surface|undefined;
+let sdk:MapSdk|undefined;
+let planner:ReturnType<typeof createWalkingPlanner>|undefined;
+let shapes:Marker[]=[];
+let timer:ReturnType<typeof setInterval>|undefined;
+let disposed=false;
+let generation=0;
+let loading=false;
+let mediaGeneration=0;
+let paint=0;
+let rendered='';
+let autoCentered='';
+let requestKey='';
+let lastRequestSignature='';
+let lastScheduledStart='';
+const date = (s:string) => new Date(s).toLocaleString('zh-CN',{hour12:false});
+
+function wipeMedia() {
+  mediaGeneration++;
+  if(still.value) URL.revokeObjectURL(still.value);
+  if(clip.value) URL.revokeObjectURL(clip.value);
+  still.value='';
+  clip.value='';
+  mediaError.value='';
+}
+async function show(event:TaskObservation, follow=false) {
+  focus.value=event;
+  if (!follow) autoFollow.value=false;
+  wipeMedia();
+  const seq=mediaGeneration;
+  const results = await Promise.allSettled([
+    event.still ? evidence(event.still) : Promise.resolve(''),
+    event.clip ? evidence(event.clip) : Promise.resolve(''),
+  ]);
+  for (const [idx,result] of results.entries()) {
+    if(result.status==='rejected') {
+      if(seq===mediaGeneration) mediaError.value='部分原始证据无法加载';
+      continue;
+    }
+    if(seq!==mediaGeneration || disposed) { if(result.value) URL.revokeObjectURL(result.value); continue; }
+    if(idx===0) still.value=result.value;
+    else clip.value=result.value;
+  }
+}
+function seek(event:Event) {
+  const video = event.currentTarget as HTMLVideoElement;
+  const target = (focus.value?.clipOffsetMs ?? 0)/1000;
+  video.currentTime=Math.max(0,Math.min(target,Math.max(0,video.duration-.1)));
+}
+async function selectTask(id:string) {
+  generation++;
+  selected.value=id;
+  current.value=undefined;
+  inspectedBatch.value='';
+  batch.value=undefined;
+  rows.value=[];
+  focus.value=undefined;
+  autoFollow.value=true;
+  autoCentered='';
+  wipeMedia();
+  await refresh();
+}
+async function refresh() {
+  if (loading || disposed) return;
+  loading=true;
+  const guarded=generation;
+  const id=selected.value;
+  try {
+    const list=await requestClient.get<{items:Task[]}>(api,{ suppressGlobalError:true });
+    if (disposed || guarded!==generation) return;
+    tasks.value=list.items;
+    if (!id) return;
+    const [status, events] = await Promise.all([
+      requestClient.get<Task>(`${api}/${id}`,{ suppressGlobalError:true }),
+      requestClient.get<TaskObservation[]>(`${api}/${id}/events`,{params:{size:200},suppressGlobalError:true}),
+    ]);
+    if (disposed || guarded!==generation) return;
+    current.value=status;
+    rows.value=focusEvents(events,id);
+    const last=rows.value.at(-1);
+    if (last && (!focus.value || (autoFollow.value && last.eventId!==focus.value.eventId))) void show(last,true);
+    if(status.lastExecutionId && status.lastExecutionId!==inspectedBatch.value && status.result) {
+      try {
+        const latest=await requestClient.get<Batch>(`${api}/${id}/batch/${status.lastExecutionId}`,{suppressGlobalError:true});
+        if (disposed || guarded!==generation) return;
+        inspectedBatch.value=status.lastExecutionId;
+        batch.value=latest;
+      } catch { /* A running attempt may not have committed a batch yet. */ }
+    }
+  } catch { if(guarded===generation && !disposed) issue.value='任务服务暂不可用'; }
+  finally {
+    loading=false;
+    if (generation!==guarded && !disposed) void refresh();
+  }
+}
+async function create() {
+  if (busy.value) return;
+  issue.value='';
+  notice.value='';
+  const data: Record<string,unknown>={template:template.value,detector:detector.value};
+  if(detector.value==='SYNTHETIC_FACE') data.subject=subject.value;
+  if(template.value==='ARCHIVE') {
+    if (!begin.value || !end.value || new Date(begin.value) >= new Date(end.value) || new Date(end.value).getTime() > Date.now()) {
+      issue.value='请选择有效的过去录像时段';return;
+    }
+    data.begin=new Date(begin.value).toISOString();
+    data.end=new Date(end.value).toISOString();
+  }
+  if(template.value==='CONTINUOUS_LIVE') Object.assign(data,{periodSeconds:seconds.value,durationSeconds:duration.value});
+  const signature=JSON.stringify(data);
+  if(signature!==lastRequestSignature || !requestKey) {
+    requestKey=crypto.randomUUID();
+    lastRequestSignature=signature;
+    lastScheduledStart=new Date(Date.now()+1_000).toISOString();
+  }
+  if(template.value==='CONTINUOUS_LIVE') data.scheduledStart=lastScheduledStart;
+  busy.value=true;
+  try {
+    const accepted=await requestClient.post<{id:string}>(api,data,{headers:{'Idempotency-Key':requestKey},suppressGlobalError:true});
+    requestKey='';
+    satellite.value=template.value==='SINGLE_LIVE';
+    await selectTask(accepted.id);
+  } catch { issue.value='未能创建任务，请检查模板参数或稍后重试'; }
+  finally { busy.value=false; }
+}
+async function action(kind:'fixture'|'stop') {
+  if (busy.value) return;
+  busy.value=true;
+  issue.value='';
+  try {
+    if(kind==='fixture') {
+      await requestClient.post(`${api}/fixture`,{},{suppressGlobalError:true});
+      notice.value='合成媒体正在启动。准备完成后再发起任务；启动媒体不会自动识别。';
+    } else {
+      await requestClient.post(`${api}/${selected.value}/stop`,{},{suppressGlobalError:true});
+      await refresh();
+    }
+  } catch { issue.value=kind==='fixture'?'无法启动合成演练媒体':'任务已变化或停止失败，请刷新后重试'; }
+  finally { busy.value=false; }
+}
+async function initMap() {
+  try {
+    const config=await requestClient.get<{webKey:string}>('/api/v1/device-map',{suppressGlobalError:true});
+    if(!config.webKey) {mapWarning.value='未配置地图服务。事件时间轴和原始证据仍可使用。';return;}
+    sdk=await loadSdk(config.webKey) as MapSdk;
+    if(!host.value || disposed) return;
+    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4});
+    planner=createWalkingPlanner(sdk);
+    await draw();
+  } catch { if(!disposed) mapWarning.value='地图服务不可用，仍可打开原始证据'; }
+}
+function pinContent(event:TaskObservation) {
+  const node=document.createElement('span');
+  node.className=event.eventId===focus.value?.eventId?'task-event-pin active':'task-event-pin';
+  node.title=`${event.channelId} · ${date(event.occurredAt)}`;
+  node.setAttribute('aria-label',node.title);
+  return node;
+}
+async function draw() {
+  if (!map || !sdk) return;
+  const fingerprint=JSON.stringify([rows.value.map(r=>r.eventId),focus.value?.eventId,interactive.value,current.value?.result?.detector]);
+  if(fingerprint===rendered) return;
+  rendered=fingerprint;
+  const guard=++paint;
+  for (const shape of shapes) map.remove(shape);
+  shapes=[];
+  const pins:Marker[]=[];
+  for(const event of rows.value) {
+    const position=mapPosition(event);
+    if(!position) continue;
+    const mark=new sdk.Marker({position,anchor:'center',content:pinContent(event),zIndex:event.eventId===focus.value?.eventId?200:110});
+    mark.on('click',()=>void show(event));
+    map.add(mark);
+    pins.push(mark);
+    shapes.push(mark);
+  }
+  const pos=focus.value && mapPosition(focus.value);
+  if(pos && focus.value && autoCentered!==focus.value.eventId) {
+    autoCentered=focus.value.eventId;
+    map.setZoomAndCenter(interactive.value?17:15,pos);
+  } else if(!pos && pins.length) map.setFitView(pins,false,[45,45,45,45],16);
+  map.setLayers(interactive.value?[new sdk.TileLayer.Satellite(),new sdk.TileLayer.RoadNet()]:[new sdk.TileLayer()]);
+  const segments=eventSegments(rows.value,current.value?.result?.detector).slice(-25);
+  routeWarning.value=false;
+  pendingPaths.value=segments.length;
+  if(!planner || !sdk.Polyline) {routeWarning.value=!!segments.length;pendingPaths.value=0;return;}
+  for(const segment of segments) {
+    const path=await planner(segment.start,segment.end);
+    if(guard!==paint || disposed || !map || !sdk?.Polyline) return;
+    pendingPaths.value--;
+    if(!path) {routeWarning.value=true;continue;}
+    const line=new sdk.Polyline({path,strokeColor:'#ef4444',strokeWeight:4,strokeStyle:'dashed',showDir:true,zIndex:50});
+    map.add(line);shapes.push(line);
+  }
+}
+watch([rows,focus,interactive,()=>current.value?.result?.detector],()=>void draw());
+onMounted(async()=>{
+  void refresh();
+  await nextTick();
+  void initMap();
+  timer=setInterval(()=>void refresh(),2000);
+});
+onBeforeUnmount(()=>{
+  disposed=true;
+  paint++;
+  if(timer) clearInterval(timer);
+  wipeMedia();
+  map?.destroy();
+});
+</script>
+
+<template>
+  <Page title="视觉任务" description="从模板触发合成检测。地图、证据与回放只读已提交的事件。">
+    <div class="task-dashboard">
+      <Card title="任务模板" size="small">
+        <template #extra><Button size="small" :disabled="busy" @click="action('fixture')">启动合成机位</Button></template>
+        <Space wrap>
+          <Select v-model:value="template" :options="modes" aria-label="任务模板" />
+          <Select v-model:value="detector" :options="detectors" aria-label="检测类型" />
+          <Select v-if="detector==='SYNTHETIC_FACE'" v-model:value="subject" :options="actors" aria-label="合成角色" />
+          <template v-if="template==='CONTINUOUS_LIVE'">
+            <label>间隔（秒） <InputNumber v-model:value="seconds" :min="5" :max="300" /></label>
+            <label>时长（秒） <InputNumber v-model:value="duration" :min="5" :max="28800" /></label>
+          </template>
+          <template v-if="template==='ARCHIVE'">
+            <label>开始 <Input v-model:value="begin" type="datetime-local" /></label>
+            <label>结束 <Input v-model:value="end" type="datetime-local" /></label>
+          </template>
+          <Button type="primary" :loading="busy" @click="create">发起检测</Button>
+        </Space>
+        <p class="mt-3 text-sm opacity-70">只处理部署预先绑定的合成机位，无需在地图选点。人形检测不做跨机位身份关联。</p>
+        <Alert v-if="notice" :message="notice" type="info" show-icon />
+        <Alert v-if="issue" :message="issue" type="warning" show-icon />
+      </Card>
+
+      <Card title="任务记录" size="small">
+        <Space wrap>
+          <Select :value="selected || undefined" placeholder="选择任务" class="min-w-52" :options="tasks.map(t=>({
+            label:`${t.name} · ${statusText[t.state]??t.state} · ${t.id.slice(-8)}`,value:t.id
+          }))" @change="value=>selectTask(String(value))" />
+          <Tag v-if="current" :color="terminal.has(current.state)?'default':'processing'">{{statusText[current.state]??current.state}}</Tag>
+          <Tag v-if="current" color="red">{{focusLabel}}</Tag>
+          <Button v-if="current && !terminal.has(current.state) && current.state!=='CANCELLING'" danger :disabled="busy" @click="action('stop')">停止任务</Button>
+          <Button v-if="current && current.name!=='演练 · 录像检测'" :type="satellite?'primary':'default'" @click="satellite=!satellite">卫星视图</Button>
+        </Space>
+        <Progress v-if="current" class="mt-3" :percent="percent" :status="current.state==='FAILED'?'exception':undefined" />
+        <Alert v-if="current?.lastFailure" :message="current.lastFailure" type="warning"/>
+        <div v-if="batch?.results.length" class="mt-2 flex flex-wrap gap-2">
+          <Tag v-for="r in batch.results" :key="r.unitId" :color="r.verdict==='HIT'?'red':r.verdict==='ERROR'?'orange':'default'">
+            {{r.channelId.slice(-6)}} · {{verdictText[r.verdict]??r.verdict}}
+          </Tag>
+        </div>
+      </Card>
+
+      <div class="task-observation-grid">
+        <Card title="事件地图" size="small" class="overflow-hidden">
+          <template #extra><Tag color="volcano">高德规划路线（非实际行走轨迹）</Tag></template>
+          <Alert v-if="mapWarning" :message="mapWarning" type="warning" />
+          <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning" />
+          <div class="task-map-shell">
+            <div ref="host" class="task-map" :class="{ satellite:interactive }"></div>
+            <div v-if="interactive && hasCoordinate && !mapWarning" class="task-reticle" aria-hidden="true"></div>
+          </div>
+          <p v-if="pendingPaths>0" class="mt-2 text-sm opacity-70">正在获取高德步行路线…</p>
+          <p v-if="focus && !hasCoordinate" class="mt-2 text-sm opacity-70">该事件没有有效的事发时坐标，可查看原始证据。</p>
+        </Card>
+        <Card title="命中证据" size="small">
+          <div v-if="focus" class="space-y-3">
+            <div class="flex flex-wrap gap-2"><Tag color="red">命中</Tag><span>{{date(focus.occurredAt)}}</span></div>
+            <div class="text-xs opacity-75">通道 {{focus.channelId}} · 设备 {{focus.deviceId}}</div>
+            <div v-if="still" class="task-snapshot">
+              <img :src="still" alt="事件原始截图" />
+              <span class="task-box" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
+                width:`${focus.box.width/640*100}%`,height:`${focus.box.height/360*100}%`}"></span>
+            </div>
+            <video v-if="clip" :key="clip" :src="clip" class="w-full rounded" controls playsinline preload="metadata" @loadedmetadata="seek"></video>
+            <p v-if="clip" class="text-xs opacity-70">原始画面 · 已定位到事件时间</p>
+            <Alert v-if="mediaError" :message="mediaError" type="warning"/>
+            <p v-if="!still && !clip && !mediaError">正在加载原始证据…</p>
+          </div>
+          <Empty v-else description="还没有可展示的命中事件"/>
+        </Card>
+      </div>
+
+      <Card title="命中时间轴" size="small">
+        <div v-if="rows.length" class="task-timeline">
+          <button v-for="event in rows" :key="event.eventId" type="button" class="task-tick"
+            :class="{ selected:focus?.eventId===event.eventId }" @click="show(event)">
+            <strong>{{date(event.occurredAt)}}</strong>
+            <small>通道 {{event.channelId.slice(-6)}} · {{mapPosition(event)?'已定位':'位置缺失'}}</small>
+          </button>
+        </div>
+        <Empty v-else description="只展示此任务保存的命中"/>
+      </Card>
+    </div>
+  </Page>
+</template>
+
+<style scoped>
+.task-dashboard { display:grid; gap:16px; }
+.task-observation-grid { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(275px, 1fr); gap:16px; }
+.task-map-shell { position:relative; min-height:420px; }
+.task-map { height:420px; background:linear-gradient(125deg,#172333,#29394a); border-radius:8px; }
+.task-reticle { position:absolute; z-index:220; pointer-events:none; left:50%; top:50%; width:48px; height:48px;
+  margin:-24px; border:1px solid #ef4444; border-radius:50%; box-shadow:0 0 14px #ef444480; }
+.task-reticle::after { content:''; position:absolute; left:100%; top:50%; width:min(14vw,120px); border-top:1px dashed #ef4444; }
+.task-snapshot { position:relative; aspect-ratio:16/9; overflow:hidden; border-radius:7px; }
+.task-snapshot img { width:100%; height:100%; object-fit:contain; }
+.task-box { position:absolute; border:2px solid #ef4444; box-shadow:0 0 9px #ef4444aa; }
+.task-timeline { display:flex; gap:10px; overflow-x:auto; padding:4px; }
+.task-tick { display:grid; flex:none; gap:4px; text-align:left; border:1px solid #d1d5db70;
+  border-radius:8px; padding:8px 12px; cursor:pointer; }
+.task-tick.selected { border-color:#ef4444; box-shadow:inset 0 2px #ef4444; }
+:global(.task-event-pin) { display:block; width:13px; height:13px; border-radius:50%; background:#ef4444;
+  border:2px solid white; box-shadow:0 0 0 3px #ef444452; cursor:pointer; }
+:global(.task-event-pin.active) { width:18px; height:18px; box-shadow:0 0 0 6px #ef44446d; }
+@media (max-width:960px) {
+  .task-observation-grid { grid-template-columns:1fr; }
+}
+</style>
