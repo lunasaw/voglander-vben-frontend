@@ -11,6 +11,7 @@ assert(process.env.VOG_ADMIN_PASSWORD,'Use only a seeded isolated deployment');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({
   executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
+  proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY,bypass:"localhost,127.0.0.1"}:undefined,
   args:['--enable-unsafe-swiftshader','--disable-features=HttpsUpgrades'],
 });
 const page=await browser.newPage({viewport:{width:1460,height:1300},reducedMotion:'reduce',ignoreHTTPSErrors:true});
@@ -19,9 +20,15 @@ try {
   page.on('response',async response=>{
     if(!response.ok() || !new URL(response.url()).pathname.includes('/walking')) return;
     try {
-      const payload=await response.json();
-      walkingObserved ||= !!payload.route?.paths?.some(path=>path.steps?.some(step=>step.polyline));
-    } catch { /* JSONP provider replies are checked through rendered SVG/map evidence instead. */ }
+      const body=await response.text();
+      const json=body.startsWith('{') ? body : body.match(/^[\w$.]+\(([\s\S]*)\);?\s*$/)?.[1];
+      if(!json) return;
+      const payload=JSON.parse(json);
+      const paths=payload.route?.paths;
+      const geometry=paths?.flatMap(path=>path.steps??[]).filter(step=>typeof step.polyline==='string').length ?? 0;
+      walkingObserved ||= geometry>0;
+      console.log('AMap walking status:', String(payload.infocode ?? payload.status??'unknown'), 'geometry steps:',geometry);
+    } catch { /* Report a failed acceptance gate, not request content. */ }
   });
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -58,8 +65,8 @@ try {
   if(process.env.VOG_EXPECT_MAP==='1') {
     await page.locator('.task-event-pin').first().waitFor({timeout:35000});
     for(let i=0;i<35&&!walkingObserved;i++) await new Promise(resolve=>setTimeout(resolve,1000));
-    assert(walkingObserved,'No verified walking geometry returned by AMap');
     await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
+    assert(walkingObserved,'No verified walking geometry returned by AMap');
   }
   console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
 } finally {
