@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FixtureCamera } from './face-map-route';
+
 import type { AMapSdk, Marker, Point, Surface } from '#/views/device/map/amap';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -10,17 +12,18 @@ import { Alert, Button, Card, Empty, Input, Modal, Space, Tag } from 'ant-design
 import { requestClient } from '#/api/request';
 import { loadSdk, toMapPoint } from '#/views/device/map/amap';
 
+import { CAMERAS, observedRoute, ZONES } from './face-map-route';
 import FacePreview from './face-preview.vue';
 import { evidence, time } from './workspace';
 
 interface Subject { id: string; label: string; reference: string }
 interface Recorded {
-  id: number; at: number; elapsed: number; camera?: 'north' | 'studio'; kind: string;
+  id: number; at: number; elapsed: number; mediaOffset?: null | number; camera?: FixtureCamera; kind: string;
   evidence?: string; box?: null | number[]; score?: number;
 }
 interface Run {
   id: string; subject: string; status: 'complete' | 'failed' | 'running'; error?: string;
-  events?: Recorded[]; recordings?: Partial<Record<'north'|'studio',string>>;
+  events?: Recorded[]; recordings?: Partial<Record<FixtureCamera,string>>;
 }
 interface Roster { actors: Subject[]; runs: Run[]; ready: boolean; model: string; period: number; lockedPeriod?: number }
 interface Device {
@@ -30,7 +33,6 @@ interface Overview { webKey: string; bindings: Record<string,string>; devices: D
 
 const PREFIX='/api/v1/synthetic-vision/face';
 const MAP='/api/v1/device-map';
-const ZONES = { north: 'A 区 · 北门', studio: 'B 区 · 实验室' };
 const ACTIONS: Record<string,string> = { locked:'目标锁定', lost:'目标丢失', reacquired:'重新命中',
   unavailable:'机位异常', uncertain:'待确认', match:'同一角色', different:'不同角色', empty:'未看到脸', failed:'抓拍失败' };
 const roster=ref<Roster>();
@@ -71,13 +73,14 @@ async function replay(){
     else URL.revokeObjectURL(url);
   }catch{if(guard===clipEpoch)clipError.value=true;}
 }
+function playbackAnchor(){return active.value?.mediaOffset??active.value?.elapsed??0;}
 function cueClip(event:Event){
   const video=event.currentTarget as HTMLVideoElement;
-  video.currentTime=Math.max(0,(active.value?.elapsed??0)-4);
+  video.currentTime=Math.max(0,playbackAnchor()-4);
 }
 function stopClip(event:Event){
   const video=event.currentTarget as HTMLVideoElement;
-  if(video.currentTime>=(active.value?.elapsed??0)+6&&!video.paused) video.pause();
+  if(video.currentTime>=playbackAnchor()+6&&!video.paused) video.pause();
 }
 function backToLive(){
   pinned.value=false;
@@ -89,7 +92,7 @@ function backToLive(){
 const modal=ref(false);
 const satellite=ref(false);
 const ready=ref(false);
-const zoneFilter=ref<''|'north'|'studio'>('');
+const zoneFilter=ref<''|FixtureCamera>('');
 const overview=ref<Overview>();
 const pts=ref<Record<string,Point>>({});
 let map:Surface|undefined;
@@ -97,6 +100,9 @@ type GeoSdk = AMapSdk & { Polygon: new (options: object) => Marker };
 let sdk:GeoSdk|undefined;
 let labels:Marker[]=[];
 const historical=new Map<number,Marker>();
+const observedPoints=new Map<number,Point>();
+const requestedPins=new Set<number>();
+const routeHit=(e:Recorded)=>['locked','reacquired'].includes(e.kind);
 let timer:ReturnType<typeof setInterval>|undefined;
 let serving=true;
 let reading=false;
@@ -141,6 +147,9 @@ async function status(){
       const result=await requestClient.get<Run>(`${PREFIX}/${target}`,{suppressGlobalError:true});
       if(runId.value!==target||!serving)return;
       job.value=result;
+      for(const known of result.events??[]){
+        if(routeHit(known)&&!observedPoints.has(known.id)) void locate(known,false);
+      }
       const last=(result.events??[]).filter(x=>x.kind==='locked'||x.kind==='lost'||x.kind==='reacquired').at(-1);
       if(last&&latest.value!==String(last.id)){
         latest.value=String(last.id);
@@ -178,6 +187,8 @@ async function start(){
     active.value=undefined;
     historical.forEach(marker=>map?.remove(marker));
     historical.clear();
+    observedPoints.clear();
+    requestedPins.clear();
     await status();
   }catch{failure.value='任务创建失败，请稍后重试。';}
   finally{busy.value=false;}
@@ -200,9 +211,9 @@ async function baseMap(){
     map.on('complete',()=>{ready.value=true;});
     if(sdk.Scale)map.addControl(new sdk.Scale({position:'LB'}));
     await refreshZones();
-    for(const prior of progress.value.filter(e=>e.camera&&e.evidence)) await locate(prior,false);
+    for(const prior of progress.value.filter(routeHit)) void locate(prior,false);
     if(active.value?.camera) void locate(active.value);
-  }catch{mapAlert.value='设备地图不可用；请检查高德代理及北门、实验室的国标设备绑定。';}
+  }catch{mapAlert.value='设备地图不可用；请检查高德代理及五台演练机位的国标设备绑定。';}
 }
 async function canonical(point: null | Point, datum:string):Promise<null | Point>{
   if(!point||!sdk)return null;
@@ -219,7 +230,7 @@ async function canonical(point: null | Point, datum:string):Promise<null | Point
 async function refreshZones(){
   if(!map||!sdk||!overview.value)return;
   const current={...pts.value};
-  for(const zone of ['north','studio'] as const){
+  for(const zone of CAMERAS){
     const d=overview.value.devices.find(x=>x.deviceId===overview.value?.bindings[zone]);
     if(!d)continue;
     const p=await canonical(d.raw??null,d.coordinateSystem);
@@ -229,7 +240,7 @@ async function refreshZones(){
   pts.value=current;
   labels.forEach(marker=>map?.remove(marker));
   labels=[];
-  for(const zone of ['north','studio'] as const){
+  for(const zone of CAMERAS){
     const pos=current[zone];
     if(!pos)continue;
     const [x,y]=pos;
@@ -245,33 +256,62 @@ async function refreshZones(){
     map.add(label);labels.push(label);
   }
   if(!loaded&&labels.length){map.setFitView(labels,false,[95,90,95,90],17);loaded=true;}
-  if(!labels.length)mapAlert.value='两处区域尚无国标坐标上报；不会画默认假点。';
+  if(!labels.length)mapAlert.value='演练区域尚无国标坐标上报；不会画默认假点。';
 }
 function imagery(){
   if(!map||!sdk)return;
   satellite.value=!satellite.value;
   map.setLayers(satellite.value?[new sdk.TileLayer.Satellite(),new sdk.TileLayer.RoadNet()]:[new sdk.TileLayer()]);
 }
+function refreshRoutePins(){
+  for(const item of observedRoute(progress.value,observedPoints)){
+    const event=progress.value.find(e=>e.id===item.id);
+    const marker=historical.get(item.id);
+    if(!event?.camera||!marker)continue;
+    const label=pin(`${String(item.order).padStart(2,'0')} · ${ZONES[event.camera]} · +${Math.floor(event.mediaOffset??event.elapsed)}s`,true);
+    label.dataset.routeOrder=String(item.order);
+    if(item.heading!==null){
+      const arrow=document.createElement('span');
+      arrow.className='fixture-route-heading';
+      arrow.style.transform=`rotate(${item.heading}deg)`;
+      arrow.textContent='➜';
+      arrow.setAttribute('aria-label','下一已见机位方向（非实际行走路线）');
+      label.append(arrow);
+    }
+    marker.setContent(label);
+  }
+}
 async function locate(e:Recorded,focus=true){
   if(!map||!sdk||!e.camera)return;
-  const seq=++mapEpoch;
+  const task=runId.value;
+  const seq=focus?++mapEpoch:mapEpoch;
+  if(!focus&&requestedPins.has(e.id))return;
+  if(!focus)requestedPins.add(e.id);
   try{
-    const location=await requestClient.get<null|Device>(`${MAP}/position-at`,{
-      params:{source:e.camera,millis:Math.floor(e.at*1000)},suppressGlobalError:true,
-    });
-    const real=location&&await canonical(location.raw??null,location.coordinateSystem);
-    if(seq!==mapEpoch||!map||!serving)return;
-    if(!real){mapAlert.value='没有此时刻的设备位置，已保留截图但不伪造点位。';return;}
-    mapAlert.value='';
-    if(!historical.has(e.id)){
-      const marker=new sdk.Marker({position:real,anchor:'bottom-center',zIndex:2000,
-        content:pin(`已见 · ${ZONES[e.camera]} · +${e.elapsed}s`,true)});
-      marker.on('click',()=>{void selectEvent(e).then(()=>{modal.value=true;});});
+    let real=observedPoints.get(e.id);
+    if(!real){
+      const location=await requestClient.get<null|Device>(`${MAP}/position-at`,{
+        params:{source:e.camera,millis:Math.floor(e.at*1000)},suppressGlobalError:true,
+      });
+      real=(location&&await canonical(location.raw??null,location.coordinateSystem))??undefined;
+    }
+    if(task!==runId.value||!map||!serving)return;
+    if(!real){
+      if(focus&&seq===mapEpoch)mapAlert.value='没有此时刻的设备位置，已保留截图但不伪造点位。';
+      return;
+    }
+    if(focus&&seq===mapEpoch)mapAlert.value='';
+    if(routeHit(e)&&!historical.has(e.id)){
+      const marker=new sdk.Marker({position:real,anchor:'bottom-center',zIndex:2000,content:pin(ZONES[e.camera],true)});
+      marker.on('click',()=>{void selectEvent(e,true);});
       map.add(marker);
       historical.set(e.id,marker);
+      observedPoints.set(e.id,real);
+      refreshRoutePins();
     }
-    if(focus)map.setZoomAndCenter(Math.max(17,map.getZoom()),real);
-  }catch{if(seq===mapEpoch)mapAlert.value='历史机位坐标不可用。';}
+    if(focus&&seq===mapEpoch)map.setZoomAndCenter(Math.max(17,map.getZoom()),real);
+  }catch{if(focus&&seq===mapEpoch)mapAlert.value='历史机位坐标不可用。';}
+  finally{if(!focus&&task===runId.value)requestedPins.delete(e.id);}
 }
 function fitRoute(){
   const observed=[...historical.values()];
@@ -318,7 +358,7 @@ onBeforeUnmount(()=>{
 <template>
   <Page title="天眼演练" description="选定一张已登记的合成人脸；按真实观测时间在地图上锁定、丢失、重新命中。">
     <div class="face-shell">
-      <Alert type="info" show-icon message="独立合成演练，只处理两路内置 FFmpeg 流。不接入真人照片或外部摄像头。" />
+      <Alert type="info" show-icon message="独立合成演练，只处理五路内置 FFmpeg 流。不接入真人照片或外部摄像头。" />
       <Alert v-if="failure" type="error" show-icon :message="failure" />
       <Card>
         <div class="face-search">
@@ -344,8 +384,8 @@ onBeforeUnmount(()=>{
               <Button size="small" :disabled="!ready" @click="imagery">{{ satellite?'矢量底图':'卫星底图' }}</Button>
               <Button size="small" :disabled="!ready || !progress.length" @click="fitRoute">查看已见路线</Button>
               <Button size="small" @click="zoneFilter=''">所有区域</Button>
-              <Button size="small" @click="zoneFilter='north'">A 区</Button>
-              <Button size="small" @click="zoneFilter='studio'">B 区</Button>
+              <Button v-for="camera in CAMERAS" :key="camera" size="small"
+                :type="zoneFilter===camera?'primary':'default'" @click="zoneFilter=camera">{{ ZONES[camera].slice(0,3) }}</Button>
             </Space>
             <small>常规 {{ roster?.period??5 }} 秒 · 命中机位 {{ roster?.lockedPeriod??1 }} 秒</small>
           </div>
@@ -354,12 +394,12 @@ onBeforeUnmount(()=>{
             <div ref="view" class="face-map" aria-label="演练区域地图"></div>
             <div v-if="running&&phase!=='reacquired'" class="face-sweep" aria-hidden="true"></div>
           </div>
-          <p class="face-caption">事件时间轴 · 点击命中节点回放</p>
+          <p class="face-caption">红字编号是已见顺序，箭头只指向下一已确认机位，盲区不连线。<br />事件时间轴 · 点击命中节点回放</p>
           <div class="face-route-flow" role="group" aria-label="事件时间轴">
             <button v-for="e in progress.filter(r=>['locked','lost','reacquired'].includes(r.kind))"
               :key="e.id" type="button" :class="['route-step',e.kind]" :data-kind="e.kind"
               @click="selectEvent(e,true)">
-              <span>{{ time(e.at) }} · +{{ e.elapsed }}s</span><strong>{{ ACTIONS[e.kind] }}</strong><small>{{ e.camera?ZONES[e.camera]:'盲区 · 不绘位置' }}</small>
+              <span>{{ time(e.at) }} · +{{ Math.floor(e.mediaOffset??e.elapsed) }}s</span><strong>{{ ACTIONS[e.kind] }}</strong><small>{{ e.camera?ZONES[e.camera]:'盲区 · 不绘位置' }}</small>
             </button>
             <span v-if="!progress.some(e=>e.kind==='locked')">等待第一条可确认的机位观测。</span>
           </div>
@@ -374,7 +414,7 @@ onBeforeUnmount(()=>{
             }"><span>脸部匹配</span></div>
           </div>
           <Empty v-else :description="photoError?'抓拍已过期':active?.kind==='lost'?'盲区没有观测证据':'点击地图点位或时间线，查看原始抓拍'" />
-          <p v-if="active" class="face-caption">{{ time(active.at) }} · 演练 +{{ active.elapsed }}s<span v-if="active.score"> · 相似度 {{ active.score.toFixed(3) }}</span></p>
+          <p v-if="active" class="face-caption">{{ time(active.at) }} · 演练 +{{ Math.floor(active.mediaOffset??active.elapsed) }}s<span v-if="active.score"> · 相似度 {{ active.score.toFixed(3) }}</span></p>
           <Button v-if="photo" @click="modal=true">打开原始截图</Button>
           <Button v-if="pinned && isLive && !active?.evidence" size="small" @click="backToLive">返回实时观测</Button>
           <div v-if="active?.evidence" class="face-media">
@@ -411,6 +451,7 @@ onBeforeUnmount(()=>{
 <style>
 .face-map-pin{display:block;padding:5px 9px;border-radius:6px;border:1px solid #66b5ee;background:#192f45;color:#d6efff;white-space:nowrap}
 .face-map-hit{border-color:#ff728c;background:#6c1732;box-shadow:0 0 20px #ff386e9b;color:white}
+:deep(.fixture-route-heading){display:inline-block;margin-inline-start:8px;color:#ff738e;text-shadow:0 0 10px #ff385f;font-size:16px}
 </style>
 <style scoped>
 .face-shell{display:grid;gap:14px}.face-search,.face-actor,.map-top{display:flex;flex-wrap:wrap;align-items:center;gap:9px;justify-content:space-between}
@@ -437,4 +478,5 @@ onBeforeUnmount(()=>{
 .face-observation{display:grid;grid-template-columns:1fr 90px 85px;align-items:center;gap:6px;padding:7px;border-bottom:1px solid hsl(var(--border))}
 @media(max-width:950px){.face-console{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.face-sweep{animation:none}}
+:deep(.fixture-route-heading){display:inline-block;margin-inline-start:8px;color:#ff738e;text-shadow:0 0 10px #ff385f;font-size:16px}
 </style>
