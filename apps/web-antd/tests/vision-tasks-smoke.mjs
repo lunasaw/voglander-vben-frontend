@@ -1,0 +1,67 @@
+/** Browser smoke for an isolated synthetic-fixture deployment with persisted task history. */
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const host=process.env.VOG_BASE_URL||'http://localhost:8080';
+const out=process.env.VOG_SMOKE_OUTPUT||'test-results/vision-tasks';
+const api=host+'/api/api/v1/synthetic-vision/tasks';
+assert(process.env.VOG_ADMIN_PASSWORD,'Use only a seeded isolated deployment');
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({
+  executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
+  args:['--enable-unsafe-swiftshader','--disable-features=HttpsUpgrades'],
+});
+const page=await browser.newPage({viewport:{width:1460,height:1300},reducedMotion:'reduce',ignoreHTTPSErrors:true});
+try {
+  let walkingObserved=false;
+  page.on('response',async response=>{
+    if(!response.ok() || !new URL(response.url()).pathname.includes('/walking')) return;
+    try {
+      const payload=await response.json();
+      walkingObserved ||= !!payload.route?.paths?.some(path=>path.steps?.some(step=>step.polyline));
+    } catch { /* JSONP provider replies are checked through rendered SVG/map evidence instead. */ }
+  });
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    return url.origin===new URL(host).origin || /(^|\.)(amap|autonavi)\.com$/.test(url.hostname)
+      ? route.continue():route.abort();
+  });
+  await page.goto(host);
+  await page.getByRole('textbox',{name:'请输入用户名'}).fill('admin');
+  await page.locator('input[type=password]').fill(process.env.VOG_ADMIN_PASSWORD);
+  const login=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'login',exact:true}).click();
+  const authenticated=await(await login).json();
+  assert.equal(authenticated.code,0);
+  const headers={Authorization:'Bearer '+authenticated.data.accessToken};
+  const taskPage=await(await page.request.get(api,{headers})).json();
+  const archive=taskPage.data.items.find(t=>t.name==='演练 · 录像检测' && t.result?.hits>0);
+  assert(archive,'Run backend fixture acceptance before browser smoke');
+  await page.getByText('视觉任务',{exact:true}).first().click();
+  await page.locator('.ant-select').filter({hasText:'选择任务'}).click();
+  await page.getByText(new RegExp(archive.id.slice(-8))).last().click();
+  await page.getByRole('button',{name:/通道.*已定位/}).first().waitFor({timeout:30000});
+  const hits=page.locator('.task-tick');
+  assert(await hits.count() >= 5);
+  await hits.first().click();
+  const video=page.locator('.task-observation-grid video');
+  await video.waitFor();
+  await page.waitForFunction(()=>[...document.querySelectorAll('.task-observation-grid video')].some(v=>
+    v.videoWidth===640&&v.videoHeight===360&&v.readyState >= 2));
+  await page.screenshot({path:join(out,'01-archive-events.png'),animations:'disabled'});
+  await hits.last().click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('.task-observation-grid video')].some(v=>
+    v.videoWidth===640&&v.currentTime>0));
+  await page.screenshot({path:join(out,'02-event-replay.png'),animations:'disabled'});
+  if(process.env.VOG_EXPECT_MAP==='1') {
+    await page.locator('.task-event-pin').first().waitFor({timeout:35000});
+    for(let i=0;i<35&&!walkingObserved;i++) await new Promise(resolve=>setTimeout(resolve,1000));
+    assert(walkingObserved,'No verified walking geometry returned by AMap');
+    await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
+  }
+  console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
+} finally {
+  await browser.close();
+}

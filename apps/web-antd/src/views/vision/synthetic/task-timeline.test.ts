@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { focusEvents, eventSegments, type TaskObservation } from './task-timeline';
+import { focusEvents, eventSegments, trackingPhases, type TaskObservation } from './task-timeline';
 
 const hit = (eventId: string, camera: string, time: number, position = true): TaskObservation => ({
   eventId, deviceId: camera, channelId: camera, occurredAt: new Date(time).toISOString(),
@@ -17,4 +17,19 @@ describe('persisted event view', ()=>{
     expect(eventSegments(hits, 'SYNTHETIC_FACE').map(x=>x.key)).toEqual(['c:d']);
     expect(eventSegments(hits, 'PERSON')).toEqual([]);
   });
+});
+
+
+it('shows a loss only after two complete misses, then a new confirmed camera', () => {
+  const north=hit('north','a',1000);
+  const west={...hit('west','b',6000), executionId:'e6'};
+  expect(trackingPhases([north,west], [
+    {id:'e',at:1500,outcome:'COMPLETE',processed:5,hits:1},
+    {id:'bad',at:2500,outcome:'PARTIAL',processed:5,hits:0,tested:['a:a']},
+    {id:'e3',at:3500,outcome:'COMPLETE',processed:5,hits:0,tested:['a:a']},
+    {id:'e4',at:4500,outcome:'COMPLETE',processed:5,hits:0,tested:['a:a']},
+    {id:'e6',at:6500,outcome:'COMPLETE',processed:5,hits:1},
+  ]).map(x=>[x.phase,x.eventId??null])).toEqual([
+    ['LOCKED','north'],['LOST',null],['REACQUIRED','west'],
+  ]);
 });

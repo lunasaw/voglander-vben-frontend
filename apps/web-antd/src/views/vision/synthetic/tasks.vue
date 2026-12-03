@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AMapSdk, Marker, Surface } from '#/views/device/map/amap';
-import type { TaskObservation } from './task-timeline';
+import type { ScanRound, TaskObservation } from './task-timeline';
 import type { WalkingSdk } from './event-walking-route';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -12,7 +12,8 @@ import { requestClient } from '#/api/request';
 import { loadSdk } from '#/views/device/map/amap';
 
 import { createWalkingPlanner } from './event-walking-route';
-import { eventSegments, focusEvents, mapPosition } from './task-timeline';
+import FacePreview from './face-preview.vue';
+import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { evidence } from './workspace';
 
 type Mode = 'ARCHIVE' | 'CONTINUOUS_LIVE' | 'SINGLE_LIVE';
@@ -54,6 +55,7 @@ const current = ref<Task>();
 const rows = ref<TaskObservation[]>([]);
 const batch = ref<Batch>();
 const inspectedBatch = ref('');
+const rounds=ref<ScanRound[]>([]);
 const focus = ref<TaskObservation>();
 const still = ref('');
 const clip = ref('');
@@ -78,14 +80,34 @@ const percent = computed(() => {
   }
   return t.progressTotal ? Math.round(100*t.progressCurrent/t.progressTotal) : t.state === 'COMPLETED' ? 100 : 0;
 });
+const phases=computed(() => current.value?.result?.detector==='SYNTHETIC_FACE'
+  && current.value?.result?.template==='CONTINUOUS_LIVE' ? trackingPhases(rows.value,rounds.value):[]);
+const phaseNames=(kind: string)=>({LOCKED:'目标锁定',LOST:'离开视野',REACQUIRED:'重新命中'})[kind]??'命中';
+const timeline=computed(()=>[
+  ...rows.value.map(event=>({ key:event.eventId, at:Date.parse(event.occurredAt), event,
+    label:phaseNames(phases.value.find(p=>p.eventId===event.eventId)?.phase??'') })),
+  ...phases.value.filter(p=>p.phase==='LOST').map(p=>({key:`lost-${p.at}`,at:p.at,event:undefined,label:phaseNames(p.phase)})),
+].sort((a,b)=>a.at-b.at));
+const liveOffer = computed(() => {
+  const event=focus.value;
+  const t=current.value;
+  if(!event || !t || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
+    || t.state==='CANCELLED' || t.state==='CANCELLING') return;
+  return `${api}/${t.id}/events/${event.eventId}/preview`;
+});
 const focusLabel = computed(() => {
   const t = current.value;
   if (!t) return '等待任务';
+  const activePhase=phases.value.at(-1);
+  if(activePhase?.phase==='LOST') return '已离开视野 · 等待新命中';
+  if(activePhase?.eventId && focus.value?.eventId===activePhase.eventId && activePhase.phase==='REACQUIRED') return '重新命中';
   if (t.result?.outcome === 'NO_INPUT') return '无符合条件的机位或录像';
   if (!batch.value) return terminal.has(t.state) ? (statusText[t.state] ?? t.state) : '扫描中';
-  if (batch.value.results.some(r => r.verdict === 'HIT')) return '本轮已有命中';
+  if (batch.value.results.some(r => r.verdict === 'HIT')) {
+    return t.result?.detector==='SYNTHETIC_FACE' && t.result?.template!=='ARCHIVE' ? '目标已锁定' : '本轮已有命中';
+  }
   if (batch.value.results.some(r => r.verdict === 'ERROR' || r.verdict === 'OFFLINE')) return '本轮证据不完整';
-  return rows.value.length && t.mode === 'FIXED_RATE' ? '已离开视野 · 等待新命中' : '本轮无命中';
+  return '本轮无命中';
 });
 
 let map:Surface|undefined;
@@ -142,6 +164,7 @@ async function selectTask(id:string) {
   selected.value=id;
   current.value=undefined;
   inspectedBatch.value='';
+  rounds.value=[];
   batch.value=undefined;
   rows.value=[];
   focus.value=undefined;
@@ -175,6 +198,10 @@ async function refresh() {
         if (disposed || guarded!==generation) return;
         inspectedBatch.value=status.lastExecutionId;
         batch.value=latest;
+        if(status.result?.template==='CONTINUOUS_LIVE' && status.result?.detector==='SYNTHETIC_FACE') {
+          const ticks=await requestClient.get<ScanRound[]>(`${api}/${id}/rounds`,{params:{size:200},suppressGlobalError:true});
+          if(!disposed && guarded===generation) rounds.value=ticks;
+        }
       } catch { /* A running attempt may not have committed a batch yet. */ }
     }
   } catch { if(guarded===generation && !disposed) issue.value='任务服务暂不可用'; }
@@ -363,6 +390,7 @@ onBeforeUnmount(()=>{
               <span class="task-box" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
                 width:`${focus.box.width/640*100}%`,height:`${focus.box.height/360*100}%`}"></span>
             </div>
+            <FacePreview v-if="liveOffer" :key="liveOffer" :offer-url="liveOffer" />
             <video v-if="clip" :key="clip" :src="clip" class="w-full rounded" controls playsinline preload="metadata" @loadedmetadata="seek"></video>
             <p v-if="clip" class="text-xs opacity-70">原始画面 · 已定位到事件时间</p>
             <Alert v-if="mediaError" :message="mediaError" type="warning"/>
@@ -374,11 +402,14 @@ onBeforeUnmount(()=>{
 
       <Card title="命中时间轴" size="small">
         <div v-if="rows.length" class="task-timeline">
-          <button v-for="event in rows" :key="event.eventId" type="button" class="task-tick"
-            :class="{ selected:focus?.eventId===event.eventId }" @click="show(event)">
-            <strong>{{date(event.occurredAt)}}</strong>
-            <small>通道 {{event.channelId.slice(-6)}} · {{mapPosition(event)?'已定位':'位置缺失'}}</small>
-          </button>
+          <template v-for="tick in timeline" :key="tick.key">
+            <button v-if="tick.event" type="button" class="task-tick"
+              :class="{ selected:focus?.eventId===tick.event.eventId }" @click="show(tick.event)">
+              <strong>{{tick.label}} · {{date(tick.event.occurredAt)}}</strong>
+              <small>通道 {{tick.event.channelId.slice(-6)}} · {{mapPosition(tick.event)?'已定位':'位置缺失'}}</small>
+            </button>
+            <div v-else class="task-tick"><strong>{{tick.label}}</strong><small>{{new Date(tick.at).toLocaleTimeString()}}</small></div>
+          </template>
         </div>
         <Empty v-else description="只展示此任务保存的命中"/>
       </Card>

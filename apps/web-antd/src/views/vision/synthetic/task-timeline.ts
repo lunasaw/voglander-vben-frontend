@@ -39,3 +39,56 @@ export function eventSegments(events: TaskObservation[], detector?: string) {
     return [{ key:`${prior.eventId}:${next.eventId}`, start, end }];
   });
 }
+
+export interface ScanRound {
+  at: number;
+  hits: number;
+  id: string;
+  outcome: string;
+  processed: number;
+  tested?: string[];
+}
+export interface TrackPhase {
+  at: number;
+  eventId?: string;
+  phase: 'LOCKED' | 'LOST' | 'REACQUIRED';
+}
+
+/** Loss requires two successful nonmatching checks of the last camera; an error is not evidence of absence. */
+export function trackingPhases(events: TaskObservation[], rounds: ScanRound[]): TrackPhase[] {
+  const grouped=new Map<string,TaskObservation[]>();
+  for(const event of events) {
+    const found=grouped.get(event.executionId)??[];
+    found.push(event);
+    grouped.set(event.executionId,found);
+  }
+  const result:TrackPhase[]=[];
+  let camera='';
+  let hasSeen=false;
+  let misses=0;
+  const allRounds=[...new Map(rounds.map(r=>[r.id,r])).values()].sort((a,b)=>a.at-b.at);
+  for(const round of allRounds) {
+    const hits=grouped.get(round.id)??[];
+    const matchingCameras=new Set(hits.map(h=>`${h.deviceId}:${h.channelId}`));
+    if(matchingCameras.size===1 && hits[0]) {
+      const event=hits[0];
+      const target=`${event.deviceId}:${event.channelId}`;
+      if(target!==camera) {
+        result.push({phase:hasSeen?'REACQUIRED':'LOCKED',at:Date.parse(event.occurredAt),eventId:event.eventId});
+      }
+      camera=target;
+      misses=0;
+      hasSeen=true;
+    } else if(camera && round.outcome==='COMPLETE' && round.hits===0 && round.processed>0
+      && round.tested?.includes(camera)) {
+      if(++misses===2) {
+        result.push({phase:'LOST',at:round.at});
+        camera='';
+        misses=0;
+      }
+    } else {
+      misses=0;
+    }
+  }
+  return result;
+}
