@@ -1,0 +1,318 @@
+<script setup lang="ts">
+import type { AMapSdk, Marker, Point, Surface } from './amap';
+
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+import { Page } from '@vben/common-ui';
+
+import { Alert, Button, Card, Empty, Modal, Space, Tag } from 'ant-design-vue';
+
+import { requestClient } from '#/api/request';
+import { evidence, time } from '#/views/vision/synthetic/workspace';
+
+import { loadSdk, toMapPoint } from './amap';
+
+interface Pin {
+  coordinateSystem: string;
+  deviceId: string;
+  name?: string;
+  raw?: null | Point;
+  receivedAt?: string;
+  reportedAt?: string;
+  status: number;
+}
+interface Overview {
+  bindings: Record<string, string>; coordinateSystem: string; devices: Pin[]; webKey: string;
+}
+interface Recognition {
+  at: number; box: number[]; evidence: string; id: number; job: string; mode: string; model: string;
+  offset: number; role: string; score?: number; source: string; verdict: string;
+}
+const api = '/api/v1/device-map';
+const sourceNames: Record<string, string> = { north: '北门', studio: '实验室', south: '南厅' };
+const states: Record<string, string> = { failed: '失败', hit: '命中', miss: '未命中', offline: '离线', unavailable: '状态未知' };
+const view = ref<HTMLElement>();
+const meta = ref<Overview>();
+const eventList = ref<Recognition[]>([]);
+const selected = ref('');
+const selectedEvent = ref<Recognition>();
+const evidenceUrl = ref('');
+const modal = ref(false);
+const failed = ref('');
+const eventStatus = ref('');
+const mapState = ref('');
+const mapped = ref(0);
+const satellite = ref(false);
+const ready = ref(false);
+const activePin = computed(() => meta.value?.devices.find((d) => d.deviceId === selected.value));
+let map: Surface | undefined;
+let sdk: AMapSdk | undefined;
+let historical: Marker | undefined;
+let poll: ReturnType<typeof setInterval>;
+let loaded = false;
+let active = true;
+let busy = false;
+let evidenceVersion = 0;
+let eventVersion = 0;
+const markers = new Map<string, { marker: Marker; point: Point }>();
+const conversion = new Map<string, Promise<null | Point>>();
+
+function pointFor(d: Pin) {
+  if (!sdk || !d.raw) return Promise.resolve(null);
+  const k = d.coordinateSystem + ':' + d.raw.join(',');
+  if (conversion.size > 2000) conversion.clear();
+  let p = conversion.get(k);
+  if (!p) {
+    p = toMapPoint(sdk, d.raw, d.coordinateSystem).then((value) => {
+      if (!value) conversion.delete(k);
+      return value;
+    });
+    conversion.set(k, p);
+  }
+  return p;
+}
+function label(device: Pin) { return device.name?.trim() || device.deviceId; }
+function tag(text: string, hit: boolean, online: boolean) {
+  const el = document.createElement('span');
+  el.className = hit ? 'gv-map-pin gv-map-hit' : online ? 'gv-map-pin' : 'gv-map-pin gv-map-offline';
+  el.textContent = text;
+  return el;
+}
+async function place() {
+  if (!map || !sdk || !meta.value) return;
+  const present = new Set<string>();
+  const devices = meta.value.devices;
+  // Bounded conversion concurrency; existing canonical coordinates are cached per original tuple.
+  for (let start = 0; start < devices.length; start += 16) {
+    const batch = await Promise.all(devices.slice(start,start+16).map(async (d) => [d, await pointFor(d)] as const));
+    if (!map || !sdk || !active) return;
+    for (const [d, point] of batch) {
+      if (!point) continue;
+      present.add(d.deviceId);
+      const previous = markers.get(d.deviceId);
+      if (previous) {
+        if (previous.point[0] !== point[0] || previous.point[1] !== point[1]) {
+          previous.marker.setPosition(point);
+          previous.point = point;
+        }
+        previous.marker.setContent(tag(label(d), false, d.status !== 0));
+      } else {
+        const marker = new sdk.Marker({ position: point, anchor: 'bottom-center', content: tag(label(d), false, d.status !== 0) });
+        marker.on('click', () => locate(d.deviceId));
+        map.add(marker);
+        markers.set(d.deviceId,{ marker, point });
+      }
+    }
+  }
+  for (const [id, pair] of markers) {
+    if (!present.has(id)) {
+      map.remove(pair.marker);
+      markers.delete(id);
+    }
+  }
+  mapped.value = markers.size;
+  if (!loaded && markers.size) {
+    fit();
+    loaded = true;
+  }
+}
+function fit() {
+  const layers = [...markers.values()].map((x) => x.marker);
+  if (historical) layers.push(historical);
+  if (layers.length) map?.setFitView(layers, false, [68,75,75,75], 17);
+}
+function zoom(delta: number) {
+  if (map) map.setZoom(Math.max(3, Math.min(20, map.getZoom()+delta)));
+}
+function locate(id: string) {
+  selected.value = id;
+  const pin = markers.get(id);
+  if (pin && map) map.setZoomAndCenter(Math.max(17,map.getZoom()),pin.point);
+}
+function layer() {
+  if (!sdk || !map) return;
+  satellite.value = !satellite.value;
+  map.setLayers(satellite.value ? [new sdk.TileLayer.Satellite(), new sdk.TileLayer.RoadNet()] : [new sdk.TileLayer()]);
+}
+async function init() {
+  if (!meta.value?.webKey || !view.value || map) return;
+  try {
+    sdk = await loadSdk(meta.value.webKey);
+    if (!active || !view.value) return;
+    map = new sdk.Map(view.value, { zoom: 10, viewMode: '2D', mapStyle: 'amap://styles/darkblue', resizeEnable: true });
+    map.on('complete', () => { ready.value = true; });
+    if (sdk.Scale) map.addControl(new sdk.Scale({ position: 'LB' }));
+  } catch {
+    mapState.value = '高德地图未加载成功，请检查 Key、域名授权和安全代理配置。';
+  }
+}
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try {
+    meta.value = await requestClient.get<Overview>(api, { suppressGlobalError: true });
+    failed.value = '';
+    await init();
+    await place();
+  } catch {
+    failed.value = '无法读取设备位置';
+  } finally {
+    busy = false;
+  }
+}
+async function events(before?: number) {
+  try {
+    const rows = await requestClient.get<Recognition[]>('/api/v1/synthetic-vision/events', {
+      params: before ? { before } : {}, suppressGlobalError: true,
+    });
+    eventList.value = before ? [...eventList.value,...rows] : rows;
+    eventStatus.value = '';
+  } catch {
+    eventStatus.value = '识别插件未启用或事件暂不可用，设备地图仍可独立查看。';
+  }
+}
+async function locateEvent(e: Recognition) {
+  const token = ++eventVersion;
+  selectedEvent.value = e;
+  if (historical) map?.remove(historical);
+  historical = undefined;
+  try {
+    if (!meta.value?.bindings[e.source]) {
+      eventStatus.value = '该事件机位未绑定国标设备，不能在地图上标点。';
+      return;
+    }
+    const row = await requestClient.get<null|Pin>(`${api}/position-at`, {
+      params: { source: e.source, millis: Math.floor(e.at * 1000) }, suppressGlobalError: true,
+    });
+    const point = row && await pointFor(row);
+    if (token !== eventVersion || !active) return;
+    if (!row || !point || !map || !sdk) {
+      eventStatus.value = '未找到该时刻可用于定位的设备上报；不会用当前坐标替代历史坐标。';
+      return;
+    }
+    eventStatus.value = '';
+    const hit = e.verdict === 'hit';
+    historical = new sdk.Marker({ position: point, anchor: 'bottom-center', zIndex: 2000,
+      content: tag(`${sourceNames[e.source] ?? e.source} · ${states[e.verdict] ?? e.verdict}`, hit, true) });
+    historical.on('click', () => void openEvidence(e));
+    map.add(historical);
+    map.setZoomAndCenter(Math.max(map.getZoom(),17),point);
+  } catch {
+    if (token === eventVersion) eventStatus.value = '事件历史坐标读取失败';
+  }
+}
+function close() {
+  evidenceVersion++;
+  modal.value = false;
+  if (evidenceUrl.value) URL.revokeObjectURL(evidenceUrl.value);
+  evidenceUrl.value = '';
+}
+async function openEvidence(e: Recognition) {
+  close();
+  selectedEvent.value = e;
+  if (!e.evidence) return;
+  modal.value = true;
+  const token = evidenceVersion;
+  try {
+    const url = await evidence(e.evidence);
+    if (token === evidenceVersion) evidenceUrl.value = url;
+    else URL.revokeObjectURL(url);
+  } catch {
+    if (token === evidenceVersion) eventStatus.value = '证据已经过期或不可用';
+  }
+}
+function seek(ev: Event) {
+  const v = ev.currentTarget as HTMLVideoElement;
+  if (selectedEvent.value) v.currentTime = Math.min(selectedEvent.value.offset, v.duration);
+}
+onMounted(() => {
+  void refresh();
+  void events();
+  poll = setInterval(() => { void refresh(); }, 5000);
+});
+onBeforeUnmount(() => {
+  active = false;
+  eventVersion++;
+  clearInterval(poll);
+  map?.destroy();
+  map = undefined;
+  close();
+});
+</script>
+
+<template>
+  <Page title="设备地图" description="高德底图 · 国标设备位置上报 · 识别证据事件">
+    <div class="geo-layout">
+      <Alert v-if="failed" type="error" :message="failed" show-icon />
+      <Alert v-else-if="meta && !meta.webKey" type="info" message="尚未配置高德 Web JS Key，设备位置与事件列表仍可查看。" show-icon />
+      <Alert v-else-if="mapState" type="error" :message="mapState" show-icon />
+      <Card title="机位地图">
+        <template #extra><Tag color="blue">已定位 {{ mapped }} / {{ meta?.devices.length ?? 0 }}</Tag></template>
+        <Space wrap class="toolbar">
+          <Button :disabled="!ready" @click="zoom(1)" aria-label="放大地图">＋</Button>
+          <Button :disabled="!ready" @click="zoom(-1)" aria-label="缩小地图">−</Button>
+          <Button :disabled="!ready" @click="fit">查看全部机位</Button>
+          <Button :disabled="!ready" @click="layer">{{ satellite ? '矢量底图' : '卫星底图' }}</Button>
+          <Tag>设备坐标：{{ meta?.coordinateSystem ?? '—' }}</Tag>
+        </Space>
+        <Alert v-if="meta?.coordinateSystem === 'UNKNOWN'" type="warning" show-icon
+          message="坐标系未配置，不绘制未经确认的经纬度。" />
+        <div v-show="meta?.webKey" ref="view" class="geo-map" aria-label="高德设备地图"></div>
+        <Empty v-if="meta && !meta.webKey" description="接入团队的高德 JSAPI Key 后显示底图" />
+      </Card>
+      <div class="geo-panes">
+        <Card title="GB28181 设备位置">
+          <Empty v-if="!meta?.devices.length" description="暂无国标设备" />
+          <button v-for="pin in meta?.devices" :key="pin.deviceId" type="button" class="geo-row"
+            :class="{ 'geo-active': selected === pin.deviceId }" :data-device="pin.deviceId" @click="locate(pin.deviceId)">
+            <span><strong>{{ label(pin) }}</strong><small>{{ pin.deviceId }} · {{ pin.reportedAt ?? '未上报位置' }}</small></span>
+            <small>{{ pin.raw?.join(', ') ?? '无可用坐标' }}</small>
+          </button>
+          <Alert v-if="activePin && !ready" type="info" :message="`已选择 ${label(activePin)}，底图未就绪`" />
+        </Card>
+        <Card title="识别事件">
+          <template #extra><Button @click="events()">刷新</Button></template>
+          <p v-if="eventStatus" class="geo-note">{{ eventStatus }}</p>
+          <Empty v-if="!eventList.length" description="暂无识别事件" />
+          <div v-for="row in eventList" :key="row.id" class="geo-row" :class="{ 'geo-active': selectedEvent?.id === row.id }">
+            <button type="button" class="event-link" @click="locateEvent(row)">
+              <strong>{{ sourceNames[row.source] ?? row.source }} · {{ row.role }}</strong>
+              <small>{{ time(row.at) }} · {{ row.mode === 'online' ? '在线' : '归档' }} · {{ meta?.bindings[row.source] ?? '未绑定设备' }}</small>
+            </button>
+            <Tag :color="row.verdict === 'hit' ? 'red' : row.verdict === 'failed' ? 'orange' : 'default'">{{ states[row.verdict] ?? row.verdict }}</Tag>
+            <Button size="small" :disabled="!row.evidence" @click="openEvidence(row)">证据</Button>
+          </div>
+          <Button v-if="eventList.length >= 100" @click="events(eventList.at(-1)?.id)">查看更早</Button>
+        </Card>
+      </div>
+    </div>
+    <Modal :open="modal" title="识别证据" :footer="null" @cancel="close">
+      <div v-if="evidenceUrl && selectedEvent?.evidence.endsWith('.jpg')" class="geo-evidence">
+        <img :src="evidenceUrl" alt="对应时间的原始抓拍"/>
+        <span v-if="selectedEvent.box.length === 4" class="geo-box" :style="{
+          left: `${selectedEvent.box[0]! * 100}%`, top:`${selectedEvent.box[1]! * 100}%`,
+          width:`${(selectedEvent.box[2]! - selectedEvent.box[0]!) * 100}%`,
+          height:`${(selectedEvent.box[3]! - selectedEvent.box[1]!) * 100}%`,
+        }"></span>
+      </div>
+      <video v-else-if="evidenceUrl" class="geo-video" :src="evidenceUrl" controls playsinline @loadedmetadata="seek"></video>
+      <p v-else>{{ eventStatus || '加载证据…' }}</p>
+    </Modal>
+  </Page>
+</template>
+
+<style>
+.gv-map-pin{display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8f5ff;background:#1a3451;
+  border:1px solid #74a7d4;border-radius:100px;padding:4px 9px;box-shadow:0 2px 6px #07101a}
+.gv-map-pin::before{content:'●';margin-right:5px;color:#97cdff}
+.gv-map-offline{border-color:#92a0ab;background:#414950}.gv-map-offline::before{color:#c5ccd4}
+.gv-map-hit{border-color:#ff7d8b;background:#691b2f;box-shadow:0 0 22px #ed375783}.gv-map-hit::before{color:#ff586e}
+</style>
+<style scoped>
+.geo-layout{display:grid;gap:16px}.toolbar{margin-bottom:12px}.geo-map{height:clamp(330px,55vh,650px);border-radius:8px;background:#0b1a2a;overflow:hidden}
+.geo-panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+.geo-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:9px;text-align:left;padding:9px 10px;margin:6px 0;border:1px solid hsl(var(--border));border-radius:7px}
+.geo-active{border-color:hsl(var(--primary))}.geo-row small{display:block;opacity:.68}.event-link{flex:1;text-align:left}.geo-note{opacity:.7}
+.geo-evidence{position:relative}.geo-evidence img,.geo-video{display:block;width:100%;border-radius:7px}.geo-box{position:absolute;border:2px solid #ff586e}
+@media(max-width:900px){.geo-panes{grid-template-columns:1fr}}
+</style>
