@@ -47,6 +47,14 @@ const template = ref<Mode>('SINGLE_LIVE');
 const detector = ref<Detector>('SYNTHETIC_FACE');
 const subject = ref('amber');
 const seconds = ref(5);
+const channelIds=ref<string[]>([]);
+const channelOptions=ref<{label:string;value:string}[]>([]);
+async function refreshChannels() {
+  try {
+    const rows=await requestClient.get<{channelId:string;name?:string}[]>(`${api}/channels`,{suppressGlobalError:true});
+    if(!disposed) channelOptions.value=rows.map(row=>({label:`${row.name??'合成机位'} · ${row.channelId.slice(-6)}`,value:row.channelId}));
+  } catch { /* All registered fixture sources remain the default. */ }
+}
 const duration = ref(90);
 const begin = ref('');
 const end = ref('');
@@ -66,6 +74,7 @@ const mediaError = ref('');
 const mapWarning = ref('');
 const routeWarning = ref(false);
 const pendingPaths = ref(0);
+const drawnPaths = ref(0);
 const host = ref<HTMLElement>();
 const satellite = ref(false);
 const autoFollow = ref(true);
@@ -82,6 +91,7 @@ const percent = computed(() => {
 });
 const phases=computed(() => current.value?.result?.detector==='SYNTHETIC_FACE'
   && current.value?.result?.template==='CONTINUOUS_LIVE' ? trackingPhases(rows.value,rounds.value):[]);
+const isLost=computed(()=>phases.value.at(-1)?.phase==='LOST');
 const phaseNames=(kind: string)=>({LOCKED:'目标锁定',LOST:'离开视野',REACQUIRED:'重新命中'})[kind]??'命中';
 const timeline=computed(()=>[
   ...rows.value.map(event=>({ key:event.eventId, at:Date.parse(event.occurredAt), event,
@@ -91,7 +101,7 @@ const timeline=computed(()=>[
 const liveOffer = computed(() => {
   const event=focus.value;
   const t=current.value;
-  if(!event || !t || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
+  if(!event || !t || isLost.value || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
     || t.state==='CANCELLED' || t.state==='CANCELLING') return;
   return `${api}/${t.id}/events/${event.eventId}/preview`;
 });
@@ -121,6 +131,7 @@ let loading=false;
 let mediaGeneration=0;
 let paint=0;
 let rendered='';
+let priorSatellite=false;
 let autoCentered='';
 let requestKey='';
 let lastRequestSignature='';
@@ -216,6 +227,7 @@ async function create() {
   notice.value='';
   const data: Record<string,unknown>={template:template.value,detector:detector.value};
   if(detector.value==='SYNTHETIC_FACE') data.subject=subject.value;
+  if(channelIds.value.length) data.channelIds=[...channelIds.value].sort();
   if(template.value==='ARCHIVE') {
     if (!begin.value || !end.value || new Date(begin.value) >= new Date(end.value) || new Date(end.value).getTime() > Date.now()) {
       issue.value='请选择有效的过去录像时段';return;
@@ -262,7 +274,7 @@ async function initMap() {
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
     map=new sdk.Map(host.value,{viewMode:'2D',zoom:4});
-    planner=createWalkingPlanner(sdk);
+    planner=createWalkingPlanner(sdk,16_000);
     await draw();
   } catch { if(!disposed) mapWarning.value='地图服务不可用，仍可打开原始证据'; }
 }
@@ -296,9 +308,13 @@ async function draw() {
     autoCentered=focus.value.eventId;
     map.setZoomAndCenter(interactive.value?17:15,pos);
   } else if(!pos && pins.length) map.setFitView(pins,false,[45,45,45,45],16);
-  map.setLayers(interactive.value?[new sdk.TileLayer.Satellite(),new sdk.TileLayer.RoadNet()]:[new sdk.TileLayer()]);
+  if(priorSatellite!==interactive.value) {
+    priorSatellite=interactive.value;
+    map.setLayers(interactive.value?[new sdk.TileLayer.Satellite(),new sdk.TileLayer.RoadNet()]:[new sdk.TileLayer()]);
+  }
   const segments=eventSegments(rows.value,current.value?.result?.detector).slice(-25);
   routeWarning.value=false;
+  drawnPaths.value=0;
   pendingPaths.value=segments.length;
   if(!planner || !sdk.Polyline) {routeWarning.value=!!segments.length;pendingPaths.value=0;return;}
   for(const segment of segments) {
@@ -307,12 +323,13 @@ async function draw() {
     pendingPaths.value--;
     if(!path) {routeWarning.value=true;continue;}
     const line=new sdk.Polyline({path,strokeColor:'#ef4444',strokeWeight:4,strokeStyle:'dashed',showDir:true,zIndex:50});
-    map.add(line);shapes.push(line);
+    map.add(line);shapes.push(line);drawnPaths.value++;
   }
 }
 watch([rows,focus,interactive,()=>current.value?.result?.detector],()=>void draw());
 onMounted(async()=>{
   void refresh();
+  void refreshChannels();
   await nextTick();
   void initMap();
   timer=setInterval(()=>void refresh(),2000);
@@ -343,6 +360,8 @@ onBeforeUnmount(()=>{
             <label>开始 <Input v-model:value="begin" type="datetime-local" /></label>
             <label>结束 <Input v-model:value="end" type="datetime-local" /></label>
           </template>
+          <Select v-model:value="channelIds" mode="multiple" :options="channelOptions" :max-tag-count="2"
+            placeholder="全部授权机位（可限定）" class="min-w-56" @dropdown-visible-change="open=>{ if(open) void refreshChannels(); }" />
           <Button type="primary" :loading="busy" @click="create">发起检测</Button>
         </Space>
         <p class="mt-3 text-sm opacity-70">只处理部署预先绑定的合成机位，无需在地图选点。人形检测不做跨机位身份关联。</p>
@@ -376,14 +395,17 @@ onBeforeUnmount(()=>{
           <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning" />
           <div class="task-map-shell">
             <div ref="host" class="task-map" :class="{ satellite:interactive }"></div>
-            <div v-if="interactive && hasCoordinate && !mapWarning" class="task-reticle" aria-hidden="true"></div>
+            <div v-if="interactive && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
           </div>
+          <p v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths" class="mt-2 text-sm opacity-75">
+            已绘制 {{drawnPaths}} 段高德步行规划
+          </p>
           <p v-if="pendingPaths>0" class="mt-2 text-sm opacity-70">正在获取高德步行路线…</p>
           <p v-if="focus && !hasCoordinate" class="mt-2 text-sm opacity-70">该事件没有有效的事发时坐标，可查看原始证据。</p>
         </Card>
         <Card title="命中证据" size="small">
           <div v-if="focus" class="space-y-3">
-            <div class="flex flex-wrap gap-2"><Tag color="red">命中</Tag><span>{{date(focus.occurredAt)}}</span></div>
+            <div class="flex flex-wrap gap-2"><Tag :color="isLost?'default':'red'">{{isLost?'最近一次命中（非实时）':'命中'}}</Tag><span>{{date(focus.occurredAt)}}</span></div>
             <div class="text-xs opacity-75">通道 {{focus.channelId}} · 设备 {{focus.deviceId}}</div>
             <div v-if="still" class="task-snapshot">
               <img :src="still" alt="事件原始截图" />

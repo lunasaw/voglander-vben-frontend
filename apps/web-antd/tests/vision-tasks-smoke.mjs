@@ -65,8 +65,9 @@ try {
   if(process.env.VOG_EXPECT_MAP==='1') {
     await page.locator('.task-event-pin').first().waitFor({timeout:35000});
     for(let i=0;i<35&&!walkingObserved;i++) await new Promise(resolve=>setTimeout(resolve,1000));
-    await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
     assert(walkingObserved,'No verified walking geometry returned by AMap');
+    await page.getByTestId('planned-routes').waitFor({timeout:65000});
+    await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
   }
   console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
 } finally {
