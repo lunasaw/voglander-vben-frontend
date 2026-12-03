@@ -10,6 +10,7 @@ import { Alert, Button, Card, Empty, Input, Modal, Space, Tag } from 'ant-design
 import { requestClient } from '#/api/request';
 import { loadSdk, toMapPoint } from '#/views/device/map/amap';
 
+import FacePreview from './face-preview.vue';
 import { evidence, time } from './workspace';
 
 interface Subject { id: string; label: string; reference: string }
@@ -19,9 +20,9 @@ interface Recorded {
 }
 interface Run {
   id: string; subject: string; status: 'complete' | 'failed' | 'running'; error?: string;
-  events?: Recorded[];
+  events?: Recorded[]; recordings?: Partial<Record<'north'|'studio',string>>;
 }
-interface Roster { actors: Subject[]; runs: Run[]; ready: boolean; model: string; period: number }
+interface Roster { actors: Subject[]; runs: Run[]; ready: boolean; model: string; period: number; lockedPeriod?: number }
 interface Device {
   deviceId: string; raw?: null | Point; coordinateSystem: string;
 }
@@ -45,6 +46,46 @@ const view=ref<HTMLElement>();
 const active=ref<Recorded>();
 const photo=ref('');
 const photoError=ref(false);
+const mediaMode=ref<'live'|'record'>('live');
+const clip=ref('');
+const clipError=ref(false);
+const pinned=ref(false);
+const isLive=computed(()=>job.value?.status==='running');
+const clipId=computed(()=>active.value?.camera&&job.value?.recordings?.[active.value.camera]);
+let clipEpoch=0;
+function clearClip(){
+  clipEpoch++;
+  if(clip.value) URL.revokeObjectURL(clip.value);
+  clip.value='';
+  clipError.value=false;
+}
+async function replay(){
+  clearClip();
+  mediaMode.value='record';
+  const key=clipId.value;
+  if(!key){clipError.value=true;return;}
+  const guard=clipEpoch;
+  try{
+    const url=await evidence(key);
+    if(guard===clipEpoch&&serving)clip.value=url;
+    else URL.revokeObjectURL(url);
+  }catch{if(guard===clipEpoch)clipError.value=true;}
+}
+function cueClip(event:Event){
+  const video=event.currentTarget as HTMLVideoElement;
+  video.currentTime=Math.max(0,(active.value?.elapsed??0)-4);
+}
+function stopClip(event:Event){
+  const video=event.currentTarget as HTMLVideoElement;
+  if(video.currentTime>=(active.value?.elapsed??0)+6&&!video.paused) video.pause();
+}
+function backToLive(){
+  pinned.value=false;
+  mediaMode.value='live';
+  clearClip();
+  const point=progress.value.filter(e=>['locked','lost','reacquired'].includes(e.kind)).at(-1);
+  if(point)void selectEvent(point);
+}
 const modal=ref(false);
 const satellite=ref(false);
 const ready=ref(false);
@@ -103,6 +144,7 @@ async function status(){
       const last=(result.events??[]).filter(x=>x.kind==='locked'||x.kind==='lost'||x.kind==='reacquired').at(-1);
       if(last&&latest.value!==String(last.id)){
         latest.value=String(last.id);
+        if(pinned.value)return;
         if(last.evidence){
           void selectEvent(last);
         } else {
@@ -130,6 +172,8 @@ async function start(){
     sessionStorage.setItem('vog-face-run',r.id);
     job.value={id:r.id,subject:selected.value,status:'running',events:[]};
     latest.value='';
+    pinned.value=false;
+    mediaMode.value='live';
     clearEvidence();
     active.value=undefined;
     historical.forEach(marker=>map?.remove(marker));
@@ -234,15 +278,18 @@ function fitRoute(){
   if(observed.length)map?.setFitView(observed,false,[80,80,80,80],17);
 }
 function clearEvidence(){
+  clearClip();
   photoEpoch++;
   mapEpoch++;
   if(photo.value)URL.revokeObjectURL(photo.value);
   photo.value='';
   photoError.value=false;
 }
-async function selectEvent(e:Recorded){
+async function selectEvent(e:Recorded, replayEvent=false){
   clearEvidence();
   active.value=e;
+  if(replayEvent){pinned.value=true;void replay();}
+  else mediaMode.value='live';
   const guard=photoEpoch;
   if(e.evidence){
     void locate(e);
@@ -300,18 +347,19 @@ onBeforeUnmount(()=>{
               <Button size="small" @click="zoneFilter='north'">A 区</Button>
               <Button size="small" @click="zoneFilter='studio'">B 区</Button>
             </Space>
-            <small>每 {{ roster?.period??5 }} 秒抓拍两路</small>
+            <small>常规 {{ roster?.period??5 }} 秒 · 命中机位 {{ roster?.lockedPeriod??1 }} 秒</small>
           </div>
           <Alert v-if="mapAlert" type="warning" show-icon :message="mapAlert" />
           <div class="face-map-frame" :class="{'face-scanning':running&&phase!=='reacquired'}">
             <div ref="view" class="face-map" aria-label="演练区域地图"></div>
             <div v-if="running&&phase!=='reacquired'" class="face-sweep" aria-hidden="true"></div>
           </div>
-          <div class="face-route-flow" aria-label="按时间顺序的观测路线">
+          <p class="face-caption">事件时间轴 · 点击命中节点回放</p>
+          <div class="face-route-flow" role="group" aria-label="事件时间轴">
             <button v-for="e in progress.filter(r=>['locked','lost','reacquired'].includes(r.kind))"
               :key="e.id" type="button" :class="['route-step',e.kind]" :data-kind="e.kind"
-              @click="selectEvent(e)">
-              <span>+{{ e.elapsed }}s</span><strong>{{ ACTIONS[e.kind] }}</strong><small>{{ e.camera?ZONES[e.camera]:'盲区 · 不绘位置' }}</small>
+              @click="selectEvent(e,true)">
+              <span>{{ time(e.at) }} · +{{ e.elapsed }}s</span><strong>{{ ACTIONS[e.kind] }}</strong><small>{{ e.camera?ZONES[e.camera]:'盲区 · 不绘位置' }}</small>
             </button>
             <span v-if="!progress.some(e=>e.kind==='locked')">等待第一条可确认的机位观测。</span>
           </div>
@@ -328,9 +376,24 @@ onBeforeUnmount(()=>{
           <Empty v-else :description="photoError?'抓拍已过期':active?.kind==='lost'?'盲区没有观测证据':'点击地图点位或时间线，查看原始抓拍'" />
           <p v-if="active" class="face-caption">{{ time(active.at) }} · 演练 +{{ active.elapsed }}s<span v-if="active.score"> · 相似度 {{ active.score.toFixed(3) }}</span></p>
           <Button v-if="photo" @click="modal=true">打开原始截图</Button>
+          <Button v-if="pinned && isLive && !active?.evidence" size="small" @click="backToLive">返回实时观测</Button>
+          <div v-if="active?.evidence" class="face-media">
+            <Space>
+              <Button v-if="isLive" size="small" :type="mediaMode==='live'?'primary':'default'" @click="backToLive">机位直播</Button>
+              <Button size="small" :type="mediaMode==='record'?'primary':'default'" @click="replay">事件附近回放</Button>
+            </Space>
+            <FacePreview v-if="isLive && mediaMode==='live' && active.camera" :key="`${runId}/${active.camera}`" :run="runId" :camera="active.camera" />
+            <template v-else-if="mediaMode==='record'">
+              <div role="status">{{ clipError?'这条事件没有可播放的录像。':clip?'机位历史回放 · 命中前 4 秒至后 6 秒':'正在加载事件录像' }}</div>
+              <video v-if="clip" :key="clip" :src="clip" controls autoplay muted playsinline preload="metadata"
+                @loadedmetadata="cueClip" @timeupdate="stopClip" @error="clipError=true"></video>
+            </template>
+            <p v-else>本次直播已结束，可查看事件回放。</p>
+          </div>
         </Card>
       </div>
       <Card title="逐机位检测记录">
+        <p>常规：{{ roster?.period ?? 5 }} 秒 / 机位 · 锁定：命中机位 {{ roster?.lockedPeriod ?? 1 }} 秒 / 次</p>
         <Empty v-if="!observations.length" description="任务开始后这里会显示每轮机位结果。" />
         <div v-for="e in [...observations].reverse()" :key="e.id" class="face-observation">
           <span>+{{ e.elapsed }}s · {{ e.camera?ZONES[e.camera]:'' }}</span>
@@ -366,6 +429,8 @@ onBeforeUnmount(()=>{
 .route-step.locked,.route-step.reacquired{border-color:#dc5069;color:#c73c5a}
 .route-step.lost{border-style:dashed;color:#8e6533}
 .route-step span,.route-step small,.face-caption,.map-top small{opacity:.72;font-size:12px}
+.face-media{display:grid;gap:8px;margin-top:12px}
+.face-media video{display:block;width:100%;max-height:340px;background:#102234;border-radius:7px}
 .evidence-frame{position:relative;width:100%;background:#102234;border-radius:7px;overflow:hidden}
 .evidence-frame img,.raw-shot{display:block;width:100%;border-radius:7px}
 .face-bbox{position:absolute;border:2px solid #ff426d}.face-bbox span{position:absolute;bottom:100%;left:-2px;padding:0 3px;font-size:12px;background:#b32148;color:white;white-space:nowrap}
