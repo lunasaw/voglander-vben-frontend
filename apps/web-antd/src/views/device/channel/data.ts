@@ -111,6 +111,7 @@ export function useColumns<T = DeviceApi.DeviceChannelVO>(
       title: $t('device.field.name'),
       minWidth: 180,
       className: 'device-cell-name',
+      slots: { default: 'channelName' },
     },
     {
       field: 'channelId',
@@ -151,11 +152,6 @@ export function useColumns<T = DeviceApi.DeviceChannelVO>(
         },
         name: 'CellOperation',
         options: [
-          {
-            code: 'liveStart',
-            text: $t('device.action.live'),
-            show: () => hasAccessByCodes(['Device:Cmd:Live']),
-          },
           {
             code: 'imageCollect',
             text: $t('image.collections.action.create'),
