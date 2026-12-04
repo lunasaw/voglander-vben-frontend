@@ -1,4 +1,19 @@
 {
+  "proxyPlayback": {
+    "title": "Proxy source playback controls",
+    "hint": "These commands affect the source and everyone watching this stream.",
+    "pause": "Pause source",
+    "resume": "Resume source",
+    "seek": "Seek",
+    "speed": "Set speed",
+    "position": "Position (seconds)",
+    "speedValue": "Playback speed",
+    "unsupported": "This source or media node does not support playback controls. Preview remains available.",
+    "unavailable": "Playback controls could not be loaded. Preview remains available.",
+    "retry": "Retry",
+    "accepted": "Media node accepted the command",
+    "rejected": "Media node rejected the command. Check source support."
+  },
   "title": "Media Management",
   "node": {
     "title": "Media Node Management",

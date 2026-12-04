@@ -28,6 +28,7 @@ import { clearCurrentNodeKey, setCurrentNodeKey } from '#/utils/node-state';
 
 import { useColumns, useGridFormSchema } from './data';
 import Form from './modules/form.vue';
+import SourcePlaybackControls from './modules/source-playback-controls.vue';
 
 const { hasAccessByCodes } = useAccess();
 const nodeStore = useNodeStore();
@@ -49,6 +50,10 @@ async function onNodeSwitch(
   selectedNodeKey: null | number | string,
   selectedNode?: MediaNodeApi.MediaNodeVO,
 ) {
+  if (!selectedNodeKey || currentNodeKey.value !== String(selectedNodeKey)) {
+    showStreamDetailModal.value = false;
+    playbackProxyId.value = null;
+  }
   if (!selectedNodeKey) {
     currentNodeKey.value = null;
     nodeStore.clearCurrentNodeKey();
@@ -125,6 +130,7 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
 
 // 流详情弹窗状态
 const showStreamDetailModal = ref(false);
+const playbackProxyId = ref<null | number>(null);
 const streamParams = ref<null | {
   app: string;
   schema: string;
@@ -282,6 +288,7 @@ function onDetail(row: StreamProxyApi.StreamProxyVO) {
     return;
   }
 
+  playbackProxyId.value = null;
   // 设置流参数
   streamParams.value = {
     schema: row.schema || 'rtsp',
@@ -303,6 +310,14 @@ async function onPlay(row: StreamProxyApi.StreamProxyVO) {
     message.warning('该流当前处于离线状态，无法播放');
     return;
   }
+
+  playbackProxyId.value =
+    row.id &&
+    row.status === 1 &&
+    /^rtsps?:\/\//i.test(row.url) &&
+    hasAccessByCodes(['Media:StreamProxy:Edit'])
+      ? row.id
+      : null;
 
   // 设置流参数，仅显示播放器（不显示详情）
   streamParams.value = {
@@ -379,6 +394,14 @@ async function onStatusChange(
       :stream-params="streamParams"
       :node-key="currentNodeKey ?? undefined"
       :show-details="true"
-    />
+    >
+      <template #source-controls>
+        <SourcePlaybackControls
+          v-if="showStreamDetailModal && playbackProxyId !== null"
+          :id="playbackProxyId"
+          :key="playbackProxyId"
+        />
+      </template>
+    </StreamDetailModal>
   </Page>
 </template>

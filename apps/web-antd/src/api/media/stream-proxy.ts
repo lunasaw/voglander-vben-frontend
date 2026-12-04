@@ -242,6 +242,26 @@ async function deleteStreamProxyBatch(
   });
 }
 
+export type ProxyPlaybackAction = 'PAUSE' | 'RESUME' | 'SEEK' | 'SPEED';
+export type ProxyPlaybackCommand =
+  | { action: 'PAUSE' | 'RESUME' }
+  | { action: 'SEEK'; positionSeconds: number }
+  | { action: 'SPEED'; speed: number };
+
+export function fetchProxyPlaybackCapability(id: number) {
+  return requestClient.get<{
+    actions: ProxyPlaybackAction[];
+    reason: null | string;
+  }>(`/api/v1/proxy-playback/${id}`);
+}
+
+export function runProxyPlaybackCommand(
+  id: number,
+  command: ProxyPlaybackCommand,
+) {
+  return requestClient.post<boolean>(`/api/v1/proxy-playback/${id}`, command);
+}
+
 export {
   createStreamProxy,
   createStreamProxyBusiness,
