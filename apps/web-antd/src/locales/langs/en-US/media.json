@@ -28,6 +28,9 @@
     "query": {
       "version": "Version Info",
       "apiList": "API List",
+      "filterApis": "Filter by API path",
+      "apiLoadFailed": "Could not load node capabilities. Refresh to retry.",
+      "noMatchingApis": "No matching APIs",
       "threadsLoad": "Network Threads Load",
       "workThreadsLoad": "Work Threads Load",
       "statistic": "Object Statistics",
