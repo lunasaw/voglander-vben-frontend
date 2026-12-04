@@ -28,6 +28,9 @@
     "query": {
       "version": "版本信息",
       "apiList": "API列表",
+      "filterApis": "按 API 路径筛选",
+      "apiLoadFailed": "无法读取节点能力，请刷新重试",
+      "noMatchingApis": "没有匹配的 API",
       "threadsLoad": "网络线程负载",
       "workThreadsLoad": "后台线程负载",
       "statistic": "对象统计",
