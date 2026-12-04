@@ -15,7 +15,7 @@ import { loadSdk } from '#/views/device/map/amap';
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
 import { missionModes, missionSignal, progressPercent } from './mission-state';
-import { satelliteCoverage } from './map-coverage';
+import { baseLayerCoverage, MIN_TILE_COVERAGE } from './map-coverage';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { createRouteWork } from './route-work';
 import { evidence } from './workspace';
@@ -76,7 +76,9 @@ const mediaError = ref('');
 const mapWarning = ref('');
 const mapBooting = ref(false);
 const satelliteWarning = ref('');
-const satelliteLoading = ref(false);
+const satelliteState = ref<'loading'|'ready'|'idle'>('idle');
+const roadState = ref<'loading'|'ready'|'unavailable'>('loading');
+let roadTimer: ReturnType<typeof setInterval> | undefined;
 let satelliteTimer:ReturnType<typeof setInterval>|undefined;
 const routeWarning = ref(false);
 const pendingPaths = ref(0);
@@ -330,7 +332,10 @@ async function initMap() {
     if(!config.webKey) {mapWarning.value='该环境未配置高德地图 JS Key。';return;}
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
-    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true});
+    // Explicitly use the official raster road layer. That gives us independently verifiable
+    // image coverage instead of inferring paint from the vector SDK's lifecycle event.
+    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true,layers:[new sdk.TileLayer()]});
+    monitorRoad();
     const planner=createWalkingPlanner(sdk,10_000);
     routeWork=createRouteWork(segment=>planner(segment.start,segment.end), renderRoutes);
     if(sdk.ToolBar) map.addControl(new sdk.ToolBar({position:'RT'}));
@@ -338,8 +343,7 @@ async function initMap() {
     draw();
   } catch {
     if(!disposed) {
-      map?.destroy();
-      map=undefined;
+      resetMap();
       mapWarning.value='高德地图没加载成功。可以重试，或先看事件与原录像。';
     }
   } finally {
@@ -372,10 +376,51 @@ function fitMap() {
   if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],true,[48,48,48,48],17);
 }
 
+function monitorRoad() {
+  if (roadTimer) clearInterval(roadTimer);
+  roadState.value='loading';
+  let uncoveredAt=performance.now();
+  roadTimer=setInterval(() => {
+    if (!host.value || !map) return;
+    if (baseLayerCoverage(host.value,'road')>=MIN_TILE_COVERAGE) {
+      uncoveredAt=0;
+      roadState.value='ready';
+      return;
+    }
+    if (!uncoveredAt) uncoveredAt=performance.now();
+    roadState.value=performance.now()-uncoveredAt>=12_000?'unavailable':'loading';
+  },500);
+}
+
 function clearSatelliteTimer() {
   if(satelliteTimer) clearInterval(satelliteTimer);
   satelliteTimer=undefined;
-  satelliteLoading.value=false;
+  satelliteState.value='idle';
+}
+
+function resetMap() {
+  routeWork?.sync([]);
+  routeWork=undefined;
+  if (roadTimer) clearInterval(roadTimer);
+  roadTimer=undefined;
+  clearSatelliteTimer();
+  map?.destroy();
+  map=undefined;
+  markerShapes=[];
+  walkingLines.clear();
+  layers=undefined;
+  rendered='';
+  drawnPaths.value=0;
+  pendingPaths.value=0;
+  routeWarning.value=false;
+  autoCentered='';
+  priorSatellite=false;
+  hasFit=false;
+}
+
+function retryMap() {
+  resetMap();
+  void initMap();
 }
 
 function switchLayers() {
@@ -390,36 +435,40 @@ function switchLayers() {
     return;
   }
   satelliteWarning.value='';
-  if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) {
-    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
-    priorSatellite=false;
+  const fallback=() => {
+    clearSatelliteTimer();
     satellite.value=false;
-    return;
-  }
+    satelliteWarning.value='卫星底图未能完整显示。可以重试，事件和录像不受影响。';
+  };
+  if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) { fallback(); return; }
   layers??={satellite:new sdk.TileLayer.Satellite({zIndex:10}),labels:new sdk.TileLayer.RoadNet({zIndex:11})};
-  if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) {
-    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
-    priorSatellite=false;
-    satellite.value=false;
-    return;
-  }
-  // Warm imagery without replacing or visually mixing the current vector map.
-  layers.satellite.setOpacity(0.001);
-  layers.satellite.setMap(map);
-  satelliteLoading.value=true;
-  const start=performance.now();
+  if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) { fallback(); return; }
+  const active=layers;
+  active.satellite.setOpacity(0.001);
+  active.satellite.setMap(map);
+  satelliteState.value='loading';
+  let uncoveredAt=performance.now();
   satelliteTimer=setInterval(()=>{
     if(disposed || !host.value || !map) {clearSatelliteTimer();return;}
-    if(satelliteCoverage(host.value)>=.875) {
-      layers?.satellite.setOpacity?.(1);
-      layers?.labels.setMap?.(map);
-      clearSatelliteTimer();
-    } else if(performance.now()-start>=24_000) {
-      satellite.value=false;
-      satelliteWarning.value='卫星底图加载不完整，已保留矢量地图。可点卫星视图重试。';
-      clearSatelliteTimer();
+    if(baseLayerCoverage(host.value,'satellite',true)>=MIN_TILE_COVERAGE) {
+      if(satelliteState.value!=='ready') {
+        active.satellite.setOpacity?.(1);
+        active.labels.setMap?.(map);
+      }
+      if (baseLayerCoverage(host.value,'satellite')>=MIN_TILE_COVERAGE) {
+        satelliteState.value='ready';
+        uncoveredAt=0;
+        return;
+      }
     }
-  },220);
+    if (satelliteState.value==='ready') {
+      active.satellite.setOpacity?.(.001);
+      active.labels.setMap?.(null);
+      satelliteState.value='loading';
+    }
+    if (!uncoveredAt) uncoveredAt=performance.now();
+    if(performance.now()-uncoveredAt>=24_000) fallback();
+  },350);
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');
@@ -475,11 +524,9 @@ onMounted(async()=>{
 });
 onBeforeUnmount(()=>{
   disposed=true;
-  routeWork?.sync([]);
-  clearSatelliteTimer();
   if(timer) clearInterval(timer);
   wipeMedia();
-  map?.destroy();
+  resetMap();
 });
 </script>
 
@@ -571,8 +618,11 @@ onBeforeUnmount(()=>{
               <span v-if="mapWarning">{{mapWarning}}</span>
               <Button v-if="mapWarning" size="small" @click="initMap">重试地图</Button>
             </div>
-            <div v-else class="mission-map-badge" role="status">
-              {{satelliteLoading?'卫星底图加载中':satellite && rows.some(mapPosition)?'卫星底图 · 高德':'路网底图 · 高德'}}
+            <div v-else class="mission-map-badge" data-testid="map-base-status" role="status">
+              {{satelliteState==='ready'?'卫星底图 · 高德':
+                satelliteState==='loading'?'正在加载卫星底图…':
+                roadState==='ready'?'路网底图 · 高德':
+                roadState==='loading'?'正在加载路网底图…':'底图不可用 · 仅显示定位图层'}}
             </div>
           </div>
           <div class="mission-map-legend">
@@ -580,9 +630,13 @@ onBeforeUnmount(()=>{
             <span><i class="legend-line"></i>高德规划路线 · 非实际轨迹</span>
             <span v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths">{{drawnPaths}} 段步行规划</span>
           </div>
-          <div v-if="pendingPaths>0 || routeWarning || satelliteWarning || (focus && !hasCoordinate)" class="mission-map-note">
+          <div v-if="pendingPaths>0 || routeWarning || satelliteWarning || (focus && !hasCoordinate) || (!mapWarning && roadState==='unavailable' && satelliteState!=='ready')" class="mission-map-note">
             <span v-if="pendingPaths>0">正在获取高德步行路线…</span>
             <span v-if="routeWarning">部分路段不可用，未用直线替代。 <Button type="link" size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试路段</Button></span>
+            <span v-if="!mapWarning && roadState==='unavailable' && satelliteState!=='ready'">
+              底图没出画，机位、已规划路线和原始录像仍可查看。
+              <Button type="link" size="small" :disabled="mapBooting" @click="retryMap">重试底图</Button>
+            </span>
             <span v-if="satelliteWarning">{{satelliteWarning}}</span>
             <span v-if="focus && !hasCoordinate">该事件缺少事发时坐标，原始证据仍可查看。</span>
           </div>

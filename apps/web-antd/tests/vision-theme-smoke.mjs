@@ -6,6 +6,8 @@ import { chromium } from 'playwright';
 
 const host = process.env.VOG_BASE_URL || 'http://localhost:8080';
 const out = process.env.VOG_SMOKE_OUTPUT || 'test-results/vision-theme';
+let failTiles = process.env.VOG_FAIL_BASE_TILES === '1';
+const recoveryCheck = failTiles;
 assert(process.env.VOG_ADMIN_PASSWORD);
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -24,9 +26,12 @@ const page = await browser.newPage({
 try {
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    return url.origin === new URL(host).origin || /(^|\.)(amap|autonavi)\.com$/.test(url.hostname)
-      ? route.continue()
-      : route.abort();
+    const provider = /(^|\.)(amap|autonavi)\.com$/.test(url.hostname);
+    if (failTiles && (provider || url.pathname.startsWith('/_AMapService/'))
+      && (/\/(appmaptile|tile|satellite)([/.]|$)/i.test(url.pathname) || /^webst\d*\./i.test(url.hostname))) {
+      return route.abort();
+    }
+    return url.origin === new URL(host).origin || provider ? route.continue() : route.abort();
   });
   await page.goto(host);
   await page.getByRole('textbox', { name: '请输入用户名' }).fill('admin');
@@ -56,33 +61,67 @@ try {
     await page.locator('[data-testid="planned-routes"][data-segments="4"]').waitFor({ timeout: 75_000 });
     await page.getByRole('button', { name: '全部命中', exact: true }).click();
     const satellite = page.getByRole('button', { name: '卫星视图', exact: true });
-    // Theme verification must not depend on an extra satellite tile CDN. Keep the
-    // actual provider's road map and four route overlays on a stable viewport.
+    // Test the stable road viewport before optionally exercising satellite tiles.
     if (await satellite.getAttribute('aria-pressed') === 'true') await satellite.click();
-    await page.getByText('路网底图 · 高德', { exact: true }).waitFor();
+    const badge = page.getByTestId('map-base-status');
+    if (recoveryCheck) {
+      await badge.getByText('底图不可用 · 仅显示定位图层', { exact: true }).waitFor({timeout: 20_000});
+      const selectedBefore = await page.locator('button.task-tick[aria-pressed=true]').innerText();
+      const replayBefore = await page.locator('.mission-replay').elementHandle();
+      await replayBefore.evaluate(video => video.play());
+      await page.locator('.task-map-shell').screenshot({ path: join(out, '04-tiles-unavailable.png') });
+      failTiles = false;
+      await page.getByRole('button', { name: '重试底图', exact: true }).click();
+      assert.equal(await page.locator('button.task-tick[aria-pressed=true]').innerText(), selectedBefore);
+      assert(await replayBefore.evaluate(video => video === document.querySelector('.mission-replay')
+        && video.videoWidth === 640 && video.currentTime > 0));
+    }
+    try {
+      await badge.getByText('路网底图 · 高德', { exact: true }).waitFor({timeout: 30_000});
+    } catch (error) {
+      console.log('Road layer diagnostics:', await page.locator('.task-map img').evaluateAll(images =>
+        [...new Set(images.slice(0, 25).map(img => {
+          const url = new URL(img.currentSrc || img.src, location.href);
+          return [url.hostname, url.pathname, url.searchParams.get('style'), img.naturalWidth,
+            img.getBoundingClientRect().width, getComputedStyle(img).opacity].join(' ');
+        }))]));
+      throw error;
+    }
   }
-  // WebGL road tiles can paint after the route overlay. Allow them to settle
-  // for visual evidence, without making palette behavior depend on tile latency.
+  // Gate evidence on painted pixels, independently of the application's status.
   if (process.env.VOG_EXPECT_MAP === '1') {
     const mapViewport = page.locator('.task-map');
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const screenshot = await mapViewport.screenshot({ animations: 'disabled' });
-      const varied = await page.evaluate(async (src) => {
-        const image = new Image();
-        image.src = src;
-        await image.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = 18;
-        canvas.height = 12;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(image, 0, 0, 18, 12);
-        const pixels = ctx.getImageData(0, 0, 18, 12).data;
-        const colors = new Set();
-        for (let i = 0; i < pixels.length; i += 4) colors.add(pixels.slice(i, i + 3).join(','));
-        return colors.size >= 50;
-      }, 'data:image/png;base64,' + screenshot.toString('base64'));
-      if (varied) break;
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    const verifyPaint = async (minimumColors) => {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const screenshot = await mapViewport.screenshot({ animations: 'disabled' });
+        const varied = await page.evaluate(async ({ src, minimumColors }) => {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = 18;
+          canvas.height = 12;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, 18, 12);
+          const pixels = ctx.getImageData(0, 0, 18, 12).data;
+          const colors = new Set();
+          for (let i = 0; i < pixels.length; i += 4) colors.add(pixels.slice(i, i + 3).join(','));
+          return colors.size >= minimumColors;
+        }, { src: 'data:image/png;base64,' + screenshot.toString('base64'), minimumColors });
+        if (varied) return screenshot;
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      }
+      assert.fail('Expected painted AMap basemap, not just map controls and route overlays');
+    };
+    await verifyPaint(50);
+    if (process.env.VOG_EXPECT_SATELLITE === '1') {
+      const satellite = page.getByRole('button', { name: '卫星视图', exact: true });
+      await satellite.click();
+      await page.getByTestId('map-base-status').getByText('卫星底图 · 高德', { exact: true }).waitFor({timeout: 26_000});
+      await mapViewport.screenshot({ path: join(out, '05-satellite.png'), animations: 'disabled' });
+      await verifyPaint(85);
+      await satellite.click();
+      await page.getByTestId('map-base-status').getByText('路网底图 · 高德', { exact: true }).waitFor();
     }
   }
   const map = await page.locator('.task-map').elementHandle();
