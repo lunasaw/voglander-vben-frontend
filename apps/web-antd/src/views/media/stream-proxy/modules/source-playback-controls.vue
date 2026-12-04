@@ -15,6 +15,7 @@ import {
 import { $t } from '#/locales';
 
 const props = defineProps<{ id: number }>();
+const emit = defineEmits<{ seeked: [] }>();
 
 const actions = ref<ProxyPlaybackAction[]>([]);
 const loading = ref(false);
@@ -57,7 +58,10 @@ async function dispatch(command: ProxyPlaybackCommand) {
   feedback.value = null;
   try {
     const accepted = await runProxyPlaybackCommand(props.id, command);
-    if (mounted) feedback.value = accepted === true ? 'accepted' : 'rejected';
+    if (mounted) {
+      feedback.value = accepted === true ? 'accepted' : 'rejected';
+      if (accepted === true && command.action === 'SEEK') emit('seeked');
+    }
   } catch {
     if (mounted) feedback.value = 'rejected';
   } finally {

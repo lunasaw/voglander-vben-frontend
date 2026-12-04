@@ -346,6 +346,10 @@ async function copyUrl(url: string, format: string) {
   }
 }
 
+function reloadPreview() {
+  playerRef.value?.refresh?.();
+}
+
 // 刷新播放器
 function handleRefreshPlayer() {
   if (playerRef.value && playerRef.value.refresh) {
@@ -607,7 +611,7 @@ defineExpose({
           <!-- 刷新数据按钮已移动到标题栏 -->
         </div>
 
-        <slot name="source-controls"></slot>
+        <slot :reload-preview="reloadPreview" name="source-controls"></slot>
 
         <!-- 视频播放器 -->
         <div v-if="hasPlayUrls" class="player-section">

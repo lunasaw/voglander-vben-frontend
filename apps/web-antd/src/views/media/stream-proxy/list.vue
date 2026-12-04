@@ -395,11 +395,12 @@ async function onStatusChange(
       :node-key="currentNodeKey ?? undefined"
       :show-details="true"
     >
-      <template #source-controls>
+      <template #source-controls="{ reloadPreview }">
         <SourcePlaybackControls
           v-if="showStreamDetailModal && playbackProxyId !== null"
           :id="playbackProxyId"
           :key="playbackProxyId"
+          @seeked="reloadPreview"
         />
       </template>
     </StreamDetailModal>
