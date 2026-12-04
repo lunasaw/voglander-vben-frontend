@@ -54,7 +54,7 @@ try {
   const archive=taskPage.data.items.find(t=>t.name==='演练 · 录像检测' && t.result?.detector==='SYNTHETIC_FACE' && t.result?.hits>0);
   assert(archive,'Run backend fixture acceptance before browser smoke');
   await page.getByText('视觉任务',{exact:true}).first().click();
-  await page.locator('.ant-select').filter({hasText:'选择任务'}).click();
+  await page.locator('.mission-context .ant-select').click();
   await page.getByText(new RegExp(archive.id.slice(-8))).last().click();
   await page.getByRole('button',{name:/通道.*已定位/}).first().waitFor({timeout:30000});
   const hits=page.locator('.task-tick');
@@ -82,8 +82,10 @@ try {
     await page.getByRole('button',{name:'全部命中',exact:true}).click();
     console.log('PASS: four provider routes survive timeline scrubbing');
     await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
+    const satellite=page.getByRole('button',{name:'卫星视图',exact:true});
+    if(await satellite.getAttribute('aria-pressed')==='true') await satellite.click();
     satelliteMode=true;
-    await page.getByRole('button',{name:'卫星视图',exact:true}).click();
+    await satellite.click();
     for(let i=0;i<30&&!satelliteTile;i++) await new Promise(resolve=>setTimeout(resolve,1000));
     assert(satelliteTile,'Did not observe a successfully loaded provider satellite tile');
     await page.waitForFunction(()=>{
@@ -110,6 +112,35 @@ try {
     await page.screenshot({path:join(out,'04-satellite.png'),animations:'disabled'});
     console.log('PASS: AMap satellite imagery covers at least 21/24 viewport samples with all four routes retained');
   }
+  await page.getByRole('button',{name:'上一条',exact:true}).click();
+  assert.equal(await page.locator('button.task-tick[aria-pressed=true]').count(),1);
+  assert.equal(await page.getByRole('button',{name:'跟随最新：关',exact:true}).getAttribute('aria-pressed'),'false');
+  await page.getByRole('button',{name:'跟随最新：关',exact:true}).click();
+  assert.equal(await hits.last().getAttribute('aria-pressed'),'true');
+  await page.setViewportSize({width:412,height:900});
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.mission-console,.task-observation-grid')).every(el=>
+    el.scrollWidth<=el.clientWidth+1));
+  await page.screenshot({path:join(out,'05-mobile.png'),animations:'disabled',fullPage:true});
+  await page.setViewportSize({width:1460,height:1150});
+  await page.getByRole('button',{name:'+ 新建任务',exact:true}).click();
+  await page.getByRole('button',{name:/录像检索/}).click();
+  await page.locator('input[aria-label=开始时间]').waitFor();
+  await page.getByRole('button',{name:/持续观察/}).click();
+  await page.getByRole('spinbutton',{name:'扫描间隔（秒）'}).waitFor();
+  await page.screenshot({path:join(out,'06-task-templates.png'),animations:'disabled'});
+  await page.getByText('天眼演练',{exact:true}).first().click();
+  await page.getByRole('button',{name:'打开天眼工作台',exact:true}).click();
+  await page.getByRole('heading',{name:'天眼 · 视觉任务',exact:true}).waitFor();
+  await page.route('**/api/api/v1/device-map', route=>route.fulfill({json:{code:0,data:{webKey:''}}}));
+  await page.reload();
+  await page.getByText('暂时无法加载地图',{exact:true}).waitFor();
+  await page.locator('.mission-context .ant-select').click();
+  await page.getByText(new RegExp(archive.id.slice(-8))).last().click();
+  await page.locator('button.task-tick').first().click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('.mission-replay')].some(v=>v.videoWidth===640 && v.readyState>=2));
+  await page.screenshot({path:join(out,'07-map-recovery.png'),animations:'disabled'});
+  console.log('PASS: legacy entry takes operators to the workbench; loss of map configuration does not break original playback');
+  console.log('PASS: task templates, evidence stepping, follow/resume, and mobile layout');
   console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
 } finally {
   await browser.close();

@@ -7,13 +7,14 @@ import type { WalkingSdk } from './event-walking-route';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
-import { Alert, Button, Card, Empty, Input, InputNumber, Progress, Select, Space, Tag } from 'ant-design-vue';
+import { Alert, Button, Input, InputNumber, Progress, Select, Tag } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
 import { loadSdk } from '#/views/device/map/amap';
 
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
+import { missionModes, missionSignal, progressPercent } from './mission-state';
 import { satelliteCoverage } from './map-coverage';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { createRouteWork } from './route-work';
@@ -34,10 +35,6 @@ type MapSdk = AMapSdk & WalkingSdk & { Polyline?: new (options: object) => Marke
 
 const api = '/api/v1/synthetic-vision/tasks';
 const terminal = new Set(['CANCELLED','COMPLETED','FAILED','PARTIAL_COMPLETED']);
-const modes = [
-  { label:'单次在线',value:'SINGLE_LIVE' },{ label:'持续在线',value:'CONTINUOUS_LIVE' },
-  { label:'离线录像',value:'ARCHIVE' },
-];
 const detectors = [{ label:'合成角色匹配',value:'SYNTHETIC_FACE' },{ label:'YOLO 人形检测',value:'PERSON' }];
 const actors = [{ label:'橙衣角色 A',value:'amber' },{ label:'蓝衣角色 B',value:'navy' }];
 const statusText:Record<string,string>={
@@ -51,11 +48,11 @@ const detector = ref<Detector>('SYNTHETIC_FACE');
 const subject = ref('amber');
 const seconds = ref(5);
 const channelIds=ref<string[]>([]);
-const channelOptions=ref<{label:string;value:string}[]>([]);
+const channelOptions=ref<{label:string;name?:string;value:string}[]>([]);
 async function refreshChannels() {
   try {
     const rows=await requestClient.get<{channelId:string;name?:string}[]>(`${api}/channels`,{suppressGlobalError:true});
-    if(!disposed) channelOptions.value=rows.map(row=>({label:`${row.name??'合成机位'} · ${row.channelId.slice(-6)}`,value:row.channelId}));
+    if(!disposed) channelOptions.value=rows.map(row=>({label:`${row.name??'合成机位'} · ${row.channelId.slice(-6)}`,name:row.name,value:row.channelId}));
   } catch { /* All registered fixture sources remain the default. */ }
 }
 const duration = ref(90);
@@ -64,6 +61,8 @@ const end = ref('');
 const selected = ref('');
 const current = ref<Task>();
 const rows = ref<TaskObservation[]>([]);
+const timelineHost = ref<HTMLElement>();
+const eventLimit=200;
 const batch = ref<Batch>();
 const inspectedBatch = ref('');
 const rounds=ref<ScanRound[]>([]);
@@ -83,18 +82,25 @@ const routeWarning = ref(false);
 const pendingPaths = ref(0);
 const drawnPaths = ref(0);
 const host = ref<HTMLElement>();
-const satellite = ref(false);
+const satellite = ref(true);
+const composer = ref(false);
+const lastSynced = ref(0);
+const serviceIssue = ref(false);
+const mediaLoading = ref(false);
+const evidenceMode = ref<'event'|'live'>('event');
+const modeInfo = computed(() => missionModes.find(mode=>mode.value===template.value)!);
 const autoFollow = ref(true);
 const hasCoordinate = computed(() => !!focus.value && !!mapPosition(focus.value));
-const interactive = computed(() => current.value?.result?.template !== 'ARCHIVE'
-  && current.value?.name !== '演练 · 录像检测' && satellite.value);
+const running = computed(() => !!current.value && ['RUNNING','SCHEDULED'].includes(current.value.state));
+const eventCameras = computed(() => new Set(rows.value.map(event=>event.channelId)).size);
+const canStop = computed(() => !!current.value && !terminal.has(current.value.state) && current.value.state!=='CANCELLING');
 const percent = computed(() => {
   const t = current.value;
   if (!t) return 0;
   if (t.mode === 'FIXED_RATE' && t.plannedCount > 0) {
-    return Math.round(100 * (t.successful + t.failed + t.missed + t.cancelled) / t.plannedCount);
+    return progressPercent(t.successful + t.failed + t.missed + t.cancelled, t.plannedCount);
   }
-  return t.progressTotal ? Math.round(100*t.progressCurrent/t.progressTotal) : t.state === 'COMPLETED' ? 100 : 0;
+  return t.progressTotal ? progressPercent(t.progressCurrent, t.progressTotal) : t.state === 'COMPLETED' ? 100 : 0;
 });
 const phases=computed(() => current.value?.result?.detector==='SYNTHETIC_FACE'
   && current.value?.result?.template==='CONTINUOUS_LIVE' ? trackingPhases(rows.value,rounds.value):[]);
@@ -108,23 +114,47 @@ const timeline=computed(()=>[
 const liveOffer = computed(() => {
   const event=focus.value;
   const t=current.value;
-  if(!event || !t || isLost.value || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
+  if(!event || !t || serviceIssue.value || isLost.value || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
     || t.state==='CANCELLED' || t.state==='CANCELLING') return;
   return `${api}/${t.id}/events/${event.eventId}/preview`;
 });
-const focusLabel = computed(() => {
-  const t = current.value;
-  if (!t) return '等待任务';
-  const activePhase=phases.value.at(-1);
-  if(activePhase?.phase==='LOST') return '已离开视野 · 等待新命中';
-  if(activePhase?.eventId && focus.value?.eventId===activePhase.eventId && activePhase.phase==='REACQUIRED') return '重新命中';
-  if (t.result?.outcome === 'NO_INPUT') return '无符合条件的机位或录像';
-  if (!batch.value) return terminal.has(t.state) ? (statusText[t.state] ?? t.state) : '扫描中';
-  if (batch.value.results.some(r => r.verdict === 'HIT')) {
-    return t.result?.detector==='SYNTHETIC_FACE' && t.result?.template!=='ARCHIVE' ? '目标已锁定' : '本轮已有命中';
-  }
-  if (batch.value.results.some(r => r.verdict === 'ERROR' || r.verdict === 'OFFLINE')) return '本轮证据不完整';
-  return '本轮无命中';
+const signal = computed(() => missionSignal({
+  archive: current.value?.result?.template==='ARCHIVE',
+  batch: batch.value?.results.map(result=>result.verdict),
+  failed: current.value?.state==='FAILED',
+  lost: isLost.value,
+  noInput: current.value?.result?.outcome==='NO_INPUT',
+  phase: phases.value.at(-1)?.eventId===focus.value?.eventId && focus.value?.executionId===current.value?.lastExecutionId
+    ? phases.value.at(-1)?.phase : undefined,
+  running: running.value && !serviceIssue.value,
+  synthetic: current.value?.result?.detector==='SYNTHETIC_FACE',
+}));
+const cameraName=(channel:string) => channelOptions.value.find(option=>option.value===channel)?.name ?? `机位 ${channel.slice(-6)}`;
+const shortTime = (at:number) => new Date(at).toLocaleTimeString('zh-CN',{hour12:false});
+const focusIndex = computed(() => rows.value.findIndex(event=>event.eventId===focus.value?.eventId));
+const isLock = computed(() => running.value && autoFollow.value && !serviceIssue.value && !!liveOffer.value
+  && current.value?.result?.template==='CONTINUOUS_LIVE' && current.value?.result?.detector==='SYNTHETIC_FACE');
+function stepEvidence(direction:number) {
+  const next=rows.value[focusIndex.value+direction];
+  if(next) void show(next);
+}
+watch(() => focus.value?.eventId, async () => {
+  await nextTick();
+  const host=timelineHost.value;
+  const active=host?.querySelector<HTMLElement>('.task-tick.selected');
+  if (!host || !active) return;
+  const box=host.getBoundingClientRect();
+  const button=active.getBoundingClientRect();
+  if(button.left<box.left || button.right>box.right) host.scrollLeft+=button.left-box.left;
+});
+function resumeFollow() {
+  autoFollow.value=true;
+  const last=rows.value.at(-1);
+  if (last && last.eventId!==focus.value?.eventId) void show(last,true);
+}
+watch(liveOffer,(offer,prior)=> {
+  if(!offer) evidenceMode.value='event';
+  else if(!prior && current.value?.result?.template==='CONTINUOUS_LIVE') evidenceMode.value='live';
 });
 
 let map:Surface|undefined;
@@ -155,36 +185,41 @@ function wipeMedia() {
   still.value='';
   clip.value='';
   mediaError.value='';
+  mediaLoading.value=false;
 }
 async function show(event:TaskObservation, follow=false) {
   focus.value=event;
   if (!follow) autoFollow.value=false;
   wipeMedia();
   const seq=mediaGeneration;
-  const results = await Promise.allSettled([
-    event.still ? evidence(event.still) : Promise.resolve(''),
-    event.clip ? evidence(event.clip) : Promise.resolve(''),
-  ]);
-  for (const [idx,result] of results.entries()) {
-    if(result.status==='rejected') {
-      if(seq===mediaGeneration) mediaError.value='部分原始证据无法加载';
-      continue;
+  mediaLoading.value=!!(event.still || event.clip);
+  const fetchEvidence = async (path: string, target: typeof still) => {
+    try {
+      const url=await evidence(path);
+      if(seq!==mediaGeneration || disposed) { URL.revokeObjectURL(url); return; }
+      target.value=url;
+    } catch {
+      if(seq===mediaGeneration && !disposed) mediaError.value='部分原始证据无法加载';
     }
-    if(seq!==mediaGeneration || disposed) { if(result.value) URL.revokeObjectURL(result.value); continue; }
-    if(idx===0) still.value=result.value;
-    else clip.value=result.value;
-  }
+  };
+  await Promise.all([
+    event.still && fetchEvidence(event.still,still),
+    event.clip && fetchEvidence(event.clip,clip),
+  ]);
+  if(seq===mediaGeneration && !disposed) mediaLoading.value=false;
 }
+
 function seek(event:Event) {
   const video = event.currentTarget as HTMLVideoElement;
   const target = (focus.value?.clipOffsetMs ?? 0)/1000;
-  video.currentTime=Math.max(0,Math.min(target,Math.max(0,video.duration-.1)));
+  if (Number.isFinite(video.duration)) video.currentTime=Math.max(0,Math.min(target,Math.max(0,video.duration-.1)));
 }
 async function selectTask(id:string) {
   generation++;
   selected.value=id;
   current.value=undefined;
   inspectedBatch.value='';
+  evidenceMode.value='event';
   rounds.value=[];
   batch.value=undefined;
   rows.value=[];
@@ -204,13 +239,21 @@ async function refresh() {
     const list=await requestClient.get<{items:Task[]}>(api,{ suppressGlobalError:true });
     if (disposed || guarded!==generation) return;
     tasks.value=list.items;
-    if (!id) return;
+    if (!id) {
+      const defaultTask=list.items[0];
+      if(defaultTask) void selectTask(defaultTask.id);
+      else composer.value=true;
+      serviceIssue.value=false;
+      return;
+    }
     const [status, events] = await Promise.all([
       requestClient.get<Task>(`${api}/${id}`,{ suppressGlobalError:true }),
-      requestClient.get<TaskObservation[]>(`${api}/${id}/events`,{params:{size:200},suppressGlobalError:true}),
+      requestClient.get<TaskObservation[]>(`${api}/${id}/events`,{params:{size:eventLimit},suppressGlobalError:true}),
     ]);
     if (disposed || guarded!==generation) return;
     current.value=status;
+    serviceIssue.value=false;
+    lastSynced.value=Date.now();
     rows.value=focusEvents(events,id);
     const last=rows.value.at(-1);
     if (last && (!focus.value || (autoFollow.value && last.eventId!==focus.value.eventId))) void show(last,true);
@@ -226,7 +269,7 @@ async function refresh() {
         }
       } catch { /* A running attempt may not have committed a batch yet. */ }
     }
-  } catch { if(guarded===generation && !disposed) issue.value='任务服务暂不可用'; }
+  } catch { if(guarded===generation && !disposed) serviceIssue.value=true; }
   finally {
     loading=false;
     if (generation!==guarded && !disposed) void refresh();
@@ -258,7 +301,7 @@ async function create() {
   try {
     const accepted=await requestClient.post<{id:string}>(api,data,{headers:{'Idempotency-Key':requestKey},suppressGlobalError:true});
     requestKey='';
-    satellite.value=template.value==='SINGLE_LIVE';
+    composer.value=false;
     await selectTask(accepted.id);
   } catch { issue.value='未能创建任务，请检查模板参数或稍后重试'; }
   finally { busy.value=false; }
@@ -378,8 +421,15 @@ function switchLayers() {
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');
-  node.className=event.eventId===focus.value?.eventId?'task-event-pin active':'task-event-pin';
-  node.title=`${event.channelId} · ${date(event.occurredAt)}`;
+  const active=event.eventId===focus.value?.eventId;
+  node.className=`task-event-pin${active?' active':''}${active && isLock.value?' locked':''}`;
+  node.title=`${cameraName(event.channelId)} · ${date(event.occurredAt)}`;
+  if (active) {
+    const label=document.createElement('span');
+    label.className='task-event-tag';
+    label.textContent=`${isLock.value?'定位确认':'事件点位'} · ${cameraName(event.channelId)}`;
+    node.append(label);
+  }
   node.setAttribute('aria-label',node.title);
   return node;
 }
@@ -387,7 +437,7 @@ function draw() {
   if (!map || !sdk) return;
   switchLayers();
   const signature=JSON.stringify(rows.value.map(r=>[r.eventId,r.position]));
-  const fingerprint=JSON.stringify([signature,focus.value?.eventId]);
+  const fingerprint=JSON.stringify([signature,focus.value?.eventId,isLock.value]);
   if(fingerprint!==rendered) {
     rendered=fingerprint;
     for (const marker of markerShapes) map.remove(marker);
@@ -413,7 +463,7 @@ function draw() {
   }
   routeWork?.sync(eventSegments(rows.value,current.value?.result?.detector).slice(-25));
 }
-watch([rows,focus,satellite,()=>current.value?.result?.detector],draw);
+watch([rows,focus,satellite,isLock,()=>current.value?.result?.detector],draw);
 onMounted(async()=>{
   void refresh();
   void refreshChannels();
@@ -432,138 +482,182 @@ onBeforeUnmount(()=>{
 </script>
 
 <template>
-  <Page title="视觉任务" description="从模板触发合成检测。地图、证据与回放只读已提交的事件。">
-    <div class="task-dashboard">
-      <Card title="任务模板" size="small">
-        <template #extra><Button size="small" :disabled="busy" @click="action('fixture')">启动合成机位</Button></template>
-        <Space wrap>
-          <Select v-model:value="template" :options="modes" aria-label="任务模板" />
-          <Select v-model:value="detector" :options="detectors" aria-label="检测类型" />
-          <Select v-if="detector==='SYNTHETIC_FACE'" v-model:value="subject" :options="actors" aria-label="合成角色" />
+  <Page>
+    <div class="mission-console">
+      <header class="mission-header">
+        <div>
+          <div class="mission-kicker"><span></span> VOGLANDER / VISION OPERATIONS</div>
+          <h1>天眼 · 视觉任务</h1>
+          <p>地图定位、机位直播和事发回放，在一个工作台里完成。</p>
+        </div>
+        <div class="mission-actions">
+          <span class="mission-fixture">合成演练环境</span>
+          <Button type="primary" :aria-expanded="composer" @click="composer=!composer">{{composer?'收起配置':'+ 新建任务'}}</Button>
+        </div>
+      </header>
+
+      <section v-if="composer" class="mission-composer mission-panel" aria-label="新建视觉任务">
+        <div class="mission-section-title"><h2>选择任务模板</h2><Button size="small" :disabled="busy" @click="action('fixture')">启动合成机位</Button></div>
+        <div class="mission-modes" aria-label="任务模板">
+          <button v-for="mode in missionModes" :key="mode.value" type="button" :aria-pressed="template===mode.value"
+            :class="{chosen:template===mode.value}" @click="template=mode.value">
+            <span>{{mode.code}} / TEMPLATE</span><strong>{{mode.label}}</strong><small>{{mode.note}}</small>
+          </button>
+        </div>
+        <div class="mission-fields">
+          <label>检测类型 <Select v-model:value="detector" :options="detectors" aria-label="检测类型" /></label>
+          <label v-if="detector==='SYNTHETIC_FACE'">合成角色 <Select v-model:value="subject" :options="actors" aria-label="合成角色" /></label>
           <template v-if="template==='CONTINUOUS_LIVE'">
-            <label>间隔（秒） <InputNumber v-model:value="seconds" :min="5" :max="300" /></label>
-            <label>时长（秒） <InputNumber v-model:value="duration" :min="5" :max="28800" /></label>
+            <label>间隔（秒） <InputNumber v-model:value="seconds" aria-label="扫描间隔（秒）" :min="5" :max="300" /></label>
+            <label>时长（秒） <InputNumber v-model:value="duration" aria-label="任务时长（秒）" :min="5" :max="28800" /></label>
           </template>
           <template v-if="template==='ARCHIVE'">
-            <label>开始 <Input v-model:value="begin" type="datetime-local" /></label>
-            <label>结束 <Input v-model:value="end" type="datetime-local" /></label>
+            <label>开始 <Input v-model:value="begin" aria-label="开始时间" type="datetime-local" /></label>
+            <label>结束 <Input v-model:value="end" aria-label="结束时间" type="datetime-local" /></label>
           </template>
-          <Select v-model:value="channelIds" mode="multiple" :options="channelOptions" :max-tag-count="2"
-            placeholder="全部授权机位（可限定）" class="min-w-56" @dropdown-visible-change="open=>{ if(open) void refreshChannels(); }" />
+          <label class="mission-channel-field">扫描机位
+            <Select v-model:value="channelIds" mode="multiple" :options="channelOptions" :max-tag-count="2"
+              placeholder="全部授权合成机位" aria-label="扫描机位" @dropdown-visible-change="open=>{ if(open) void refreshChannels(); }" />
+          </label>
           <Button type="primary" :loading="busy" @click="create">发起检测</Button>
-        </Space>
-        <p class="mt-3 text-sm opacity-70">只处理部署预先绑定的合成机位，无需在地图选点。人形检测不做跨机位身份关联。</p>
-        <Alert v-if="notice" :message="notice" type="info" show-icon />
-        <Alert v-if="issue" :message="issue" type="warning" show-icon />
-      </Card>
+        </div>
+        <p class="mission-hint">{{modeInfo.note}} 人形检测不做跨机位身份关联。</p>
+      </section>
+      <Alert v-if="notice" :message="notice" type="info" show-icon />
+      <Alert v-if="issue" :message="issue" type="warning" show-icon />
+      <Alert v-if="serviceIssue" message="任务同步中断，画面保留最后一次同步结果，不代表实时状态。" type="warning" show-icon>
+        <template #action><Button size="small" @click="refresh">重试同步</Button></template>
+      </Alert>
+      <Alert v-if="current?.lastFailure" :message="current.lastFailure" type="warning" show-icon />
 
-      <Card title="任务记录" size="small">
-        <Space wrap>
-          <Select :value="selected || undefined" placeholder="选择任务" class="min-w-52" :options="tasks.map(t=>({
+      <section class="mission-status mission-panel" aria-label="任务记录与进度">
+        <div class="mission-context">
+          <div class="mission-eyebrow">活动任务 / TASK</div>
+          <Select :value="selected || undefined" placeholder="选择任务" aria-label="选择任务" :options="tasks.map(t=>({
             label:`${t.name} · ${statusText[t.state]??t.state} · ${t.id.slice(-8)}`,value:t.id
           }))" @change="value=>selectTask(String(value))" />
-          <Tag v-if="current" :color="terminal.has(current.state)?'default':'processing'">{{statusText[current.state]??current.state}}</Tag>
-          <Tag v-if="current" color="red">{{focusLabel}}</Tag>
-          <Button v-if="current && !terminal.has(current.state) && current.state!=='CANCELLING'" danger :disabled="busy" @click="action('stop')">停止任务</Button>
-
-        </Space>
-        <Progress v-if="current" class="mt-3" :percent="percent" :status="current.state==='FAILED'?'exception':undefined" />
-        <Alert v-if="current?.lastFailure" :message="current.lastFailure" type="warning"/>
-        <div v-if="batch?.results.length" class="mt-2 flex flex-wrap gap-2">
-          <Tag v-for="r in batch.results" :key="r.unitId" :color="r.verdict==='HIT'?'red':r.verdict==='ERROR'?'orange':'default'">
-            {{r.channelId.slice(-6)}} · {{verdictText[r.verdict]??r.verdict}}
-          </Tag>
         </div>
-      </Card>
+        <div class="mission-metric"><span>{{rows.length>=eventLimit?'已载入命中':'命中事件'}}</span><strong>{{rows.length.toString().padStart(2,'0')}}</strong></div>
+        <div class="mission-metric"><span>命中机位</span><strong>{{eventCameras.toString().padStart(2,'0')}}</strong></div>
+        <div class="mission-sync">
+          <span class="mission-chip" :data-tone="signal.tone"><i aria-hidden="true"></i>{{signal.text}}</span>
+          <small v-if="lastSynced">同步于 {{shortTime(lastSynced)}}</small>
+        </div>
+        <Button v-if="canStop" danger :disabled="busy" @click="action('stop')">停止任务</Button>
+        <div v-if="current" class="mission-progress">
+          <span>{{statusText[current.state]??current.state}}</span>
+          <Progress :percent="percent" size="small" :status="current.state==='FAILED'?'exception':undefined" />
+        </div>
+      </section>
 
       <div class="task-observation-grid">
-        <Card title="事件地图" size="small" class="overflow-hidden">
-          <template #extra>
-            <Space wrap>
-              <Button size="small" :disabled="mapBooting || !!mapWarning" @click="fitMap">全部命中</Button>
-              <Button size="small" :disabled="mapBooting || !!mapWarning" :type="satellite?'primary':'default'"
-                @click="satellite=!satellite">卫星视图</Button>
-            </Space>
-          </template>
-          <div class="mb-2"><Tag color="volcano">高德规划路线（非实际行走轨迹）</Tag></div>
-          <p v-if="mapBooting" role="status" class="mb-2 text-sm opacity-75">正在连接高德地图…</p>
-          <Alert v-if="mapWarning" :message="mapWarning" type="warning">
-            <template #action><Button size="small" @click="initMap">重试地图</Button></template>
-          </Alert>
-          <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning">
-            <template #action><Button size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试缺失路段</Button></template>
-          </Alert>
-          <p v-if="satelliteLoading" role="status" class="mb-2 text-sm opacity-75">正在加载卫星底图，当前保留矢量地图…</p>
-          <p v-if="satelliteWarning" class="mb-2 text-sm opacity-75">{{satelliteWarning}}</p>
-          <div class="task-map-shell" :class="{ satellite }">
-            <!-- Vue must not rewrite the provider-owned classes after the SDK mounts. -->
-            <div ref="host" class="task-map"></div>
-            <div v-if="interactive && !satelliteLoading && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
+        <section class="mission-panel mission-map-panel" aria-label="事件地图">
+          <div class="mission-section-title">
+            <div><div class="mission-eyebrow">01 / GEOSPATIAL</div><h2>事件地图</h2></div>
+            <div class="mission-map-actions">
+              <Button size="small" :disabled="mapBooting || !!mapWarning || !rows.length" @click="fitMap">全部命中</Button>
+              <Button size="small" :disabled="mapBooting || !!mapWarning" :aria-pressed="satellite"
+                :type="satellite?'primary':'default'" @click="satellite=!satellite">卫星视图</Button>
+            </div>
           </div>
-          <p v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths" class="mt-2 text-sm opacity-75">
-            已绘制 {{drawnPaths}} 段高德步行规划
-          </p>
-          <p v-if="pendingPaths>0" class="mt-2 text-sm opacity-70">正在获取高德步行路线…</p>
-          <p v-if="focus && !hasCoordinate" class="mt-2 text-sm opacity-70">该事件没有有效的事发时坐标，可查看原始证据。</p>
-        </Card>
-        <Card title="命中证据" size="small">
-          <div v-if="focus" class="space-y-3">
-            <div class="flex flex-wrap gap-2"><Tag :color="isLost?'default':'red'">{{isLost?'最近一次命中（非实时）':'命中'}}</Tag><span>{{date(focus.occurredAt)}}</span></div>
-            <div class="text-xs opacity-75">通道 {{focus.channelId}} · 设备 {{focus.deviceId}}</div>
+          <div class="task-map-shell">
+            <!-- The map SDK owns the classes on the inner container after mounting. -->
+            <div ref="host" class="task-map"></div>
+            <div v-if="mapBooting || mapWarning" class="mission-map-cover">
+              <span class="mission-eyebrow">MAP SERVICE</span>
+              <strong>{{mapBooting?'正在连接高德地图…':'暂时无法加载地图'}}</strong>
+              <span v-if="mapWarning">{{mapWarning}}</span>
+              <Button v-if="mapWarning" size="small" @click="initMap">重试地图</Button>
+            </div>
+            <div v-else class="mission-map-badge" role="status">
+              {{satelliteLoading?'卫星底图加载中':satellite?'卫星底图 · 高德':'路网底图 · 高德'}}
+            </div>
+          </div>
+          <div class="mission-map-legend">
+            <span><i class="legend-dot"></i>机位命中点</span>
+            <span><i class="legend-line"></i>高德规划路线 · 非实际轨迹</span>
+            <span v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths">{{drawnPaths}} 段步行规划</span>
+          </div>
+          <div v-if="pendingPaths>0 || routeWarning || satelliteWarning || (focus && !hasCoordinate)" class="mission-map-note">
+            <span v-if="pendingPaths>0">正在获取高德步行路线…</span>
+            <span v-if="routeWarning">部分路段不可用，未用直线替代。 <Button type="link" size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试路段</Button></span>
+            <span v-if="satelliteWarning">{{satelliteWarning}}</span>
+            <span v-if="focus && !hasCoordinate">该事件缺少事发时坐标，原始证据仍可查看。</span>
+          </div>
+        </section>
+
+        <section class="mission-panel mission-evidence" aria-label="命中证据">
+          <div class="mission-section-title">
+            <div><div class="mission-eyebrow">02 / EVIDENCE</div><h2>命中证据</h2></div>
+            <span v-if="focus" class="mission-counter">{{focusIndex+1}} / {{rows.length}}</span>
+          </div>
+          <template v-if="focus">
+            <div class="mission-evidence-id">
+              <div><h3>{{cameraName(focus.channelId)}}</h3><small>通道尾号 {{focus.channelId.slice(-6)}}</small></div>
+              <div><strong>{{shortTime(Date.parse(focus.occurredAt))}}</strong><small>{{isLost && autoFollow?'最近一次命中 · 非实时':'事件发生时间'}}</small></div>
+            </div>
             <div v-if="still" class="task-snapshot">
               <img :src="still" alt="事件原始截图" />
-              <span class="task-box" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
+              <span class="task-box" aria-hidden="true" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
                 width:`${focus.box.width/640*100}%`,height:`${focus.box.height/360*100}%`}"></span>
+              <span class="mission-evidence-overlay">事发抓拍</span>
             </div>
-            <FacePreview v-if="liveOffer" :key="liveOffer" :offer-url="liveOffer" />
-            <video v-if="clip" :key="clip" :src="clip" class="w-full rounded" controls playsinline preload="metadata" @loadedmetadata="seek"></video>
-            <p v-if="clip" class="text-xs opacity-70">原始画面 · 已定位到事件时间</p>
-            <Alert v-if="mediaError" :message="mediaError" type="warning"/>
-            <p v-if="!still && !clip && !mediaError">正在加载原始证据…</p>
+            <Alert v-if="mediaError" :message="mediaError" type="warning">
+              <template #action><Button size="small" @click="show(focus,autoFollow)">重试证据</Button></template>
+            </Alert>
+            <div class="mission-evidence-controls">
+              <button type="button" :aria-pressed="evidenceMode==='event'" @click="evidenceMode='event'">原始回放</button>
+              <button v-if="liveOffer" type="button" :aria-pressed="evidenceMode==='live'" @click="evidenceMode='live'">机位直播</button>
+            </div>
+            <FacePreview v-if="liveOffer && evidenceMode==='live'" :key="liveOffer" :offer-url="liveOffer" />
+            <template v-else>
+              <video v-if="clip" :key="clip" :src="clip" class="mission-replay" controls playsinline preload="metadata" @loadedmetadata="seek"></video>
+              <p v-if="clip" class="mission-hint">原始画面 · 已定位到事件时间</p>
+              <p v-else class="mission-hint" role="status">{{mediaLoading?'正在读取原始录像…':'此事件没有可播放的录像'}}</p>
+            </template>
+          </template>
+          <div v-else class="mission-empty">
+            <span class="mission-crosshair" aria-hidden="true">⌖</span>
+            <strong>{{running?'等待第一条命中':'暂无命中证据'}}</strong>
+            <span>{{current?'只有任务产生并保存的命中才会出现在这里。':'创建任务，或选择历史任务查看证据。'}}</span>
           </div>
-          <Empty v-else description="还没有可展示的命中事件"/>
-        </Card>
+        </section>
       </div>
 
-      <Card title="命中时间轴" size="small">
-        <div v-if="rows.length" class="task-timeline">
+      <section class="mission-timeline-panel mission-panel" aria-label="命中时间轴">
+        <div class="mission-section-title">
+          <div><div class="mission-eyebrow">03 / CHRONOLOGY</div><h2>命中时间轴</h2></div>
+          <div v-if="rows.length" class="mission-timeline-actions">
+            <Button size="small" :disabled="focusIndex<=0" @click="stepEvidence(-1)">上一条</Button>
+            <Button size="small" :disabled="focusIndex>=rows.length-1" @click="stepEvidence(1)">下一条</Button>
+            <Button size="small" :type="autoFollow?'primary':'default'" :aria-pressed="autoFollow"
+              @click="autoFollow?autoFollow=false:resumeFollow()">{{autoFollow?'跟随最新：开':'跟随最新：关'}}</Button>
+          </div>
+        </div>
+        <div v-if="timeline.length" ref="timelineHost" class="task-timeline">
           <template v-for="tick in timeline" :key="tick.key">
-            <button v-if="tick.event" type="button" class="task-tick"
-              :class="{ selected:focus?.eventId===tick.event.eventId }" @click="show(tick.event)">
-              <strong>{{tick.label}} · {{date(tick.event.occurredAt)}}</strong>
+            <button v-if="tick.event" type="button" class="task-tick" :class="{ selected:focus?.eventId===tick.event.eventId }"
+              :aria-pressed="focus?.eventId===tick.event.eventId" @click="show(tick.event)"
+              @keydown.left.prevent="stepEvidence(-1)" @keydown.right.prevent="stepEvidence(1)">
+              <small><span></span>{{shortTime(tick.at)}} · {{tick.label}}</small>
+              <strong>{{cameraName(tick.event.channelId)}}</strong>
               <small>通道 {{tick.event.channelId.slice(-6)}} · {{mapPosition(tick.event)?'已定位':'位置缺失'}}</small>
             </button>
-            <div v-else class="task-tick"><strong>{{tick.label}}</strong><small>{{new Date(tick.at).toLocaleTimeString()}}</small></div>
+            <div v-else class="task-tick lost"><small><span></span>{{shortTime(tick.at)}}</small><strong>{{tick.label}}</strong><small>没有推测当前位置</small></div>
           </template>
         </div>
-        <Empty v-else description="只展示此任务保存的命中"/>
-      </Card>
+        <div v-else class="mission-hint">尚无事件。命中后，点击时间轴可定位机位并播放原始录像。</div>
+        <details v-if="batch?.results.length" class="mission-batch">
+          <summary>最近一轮机位结果（{{batch.results.length}}）</summary>
+          <div class="mission-batch-tags">
+            <Tag v-for="r in batch.results" :key="r.unitId" :color="r.verdict==='HIT'?'red':r.verdict==='ERROR'?'orange':'default'">
+              {{cameraName(r.channelId)}} · {{verdictText[r.verdict]??r.verdict}}
+            </Tag>
+          </div>
+        </details>
+      </section>
     </div>
   </Page>
 </template>
 
-<style scoped>
-.task-dashboard { display:grid; gap:16px; }
-.task-observation-grid { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(275px, 1fr); gap:16px; }
-/* AMap tiles live in an absolutely positioned 0-width layer. Tailwind's global img max-width
-   otherwise clamps these decoded 256 px tiles to zero. Keep this scoped to the provider tile DOM. */
-.task-map :deep(.amap-layer-tile img) { max-width:none !important; max-height:none !important; }
-.task-map-shell { position:relative; min-height:420px; }
-.task-map { height:420px; background:linear-gradient(125deg,#172333,#29394a); border-radius:8px; }
-.task-reticle { position:absolute; z-index:220; pointer-events:none; left:50%; top:50%; width:48px; height:48px;
-  margin:-24px; border:1px solid #ef4444; border-radius:50%; box-shadow:0 0 14px #ef444480; }
-.task-reticle::after { content:''; position:absolute; left:100%; top:50%; width:min(14vw,120px); border-top:1px dashed #ef4444; }
-.task-snapshot { position:relative; aspect-ratio:16/9; overflow:hidden; border-radius:7px; }
-.task-snapshot img { width:100%; height:100%; object-fit:contain; }
-.task-box { position:absolute; border:2px solid #ef4444; box-shadow:0 0 9px #ef4444aa; }
-.task-timeline { display:flex; gap:10px; overflow-x:auto; padding:4px; }
-.task-tick { display:grid; flex:none; gap:4px; text-align:left; border:1px solid #d1d5db70;
-  border-radius:8px; padding:8px 12px; cursor:pointer; }
-.task-tick.selected { border-color:#ef4444; box-shadow:inset 0 2px #ef4444; }
-:global(.task-event-pin) { display:block; width:13px; height:13px; border-radius:50%; background:#ef4444;
-  border:2px solid white; box-shadow:0 0 0 3px #ef444452; cursor:pointer; }
-:global(.task-event-pin.active) { width:18px; height:18px; box-shadow:0 0 0 6px #ef44446d; }
-@media (max-width:960px) {
-  .task-observation-grid { grid-template-columns:1fr; }
-}
-</style>
+<style scoped src="./mission-console.css"></style>
