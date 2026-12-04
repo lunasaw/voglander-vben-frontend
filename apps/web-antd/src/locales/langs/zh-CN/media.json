@@ -1,4 +1,19 @@
 {
+  "proxyPlayback": {
+    "title": "代理源播放控制",
+    "hint": "操作作用于代理源，会影响所有观看此流的客户端。",
+    "pause": "暂停源",
+    "resume": "恢复源",
+    "seek": "跳转",
+    "speed": "应用倍速",
+    "position": "跳转位置（秒）",
+    "speedValue": "播放倍速",
+    "unsupported": "此源或媒体节点不支持播放控制，仍可正常预览。",
+    "unavailable": "无法查询播放控制，仍可正常预览。",
+    "retry": "重试",
+    "accepted": "媒体节点已接受操作",
+    "rejected": "媒体节点未接受操作，请检查源是否支持"
+  },
   "title": "媒体管理",
   "node": {
     "title": "服务节点管理",
