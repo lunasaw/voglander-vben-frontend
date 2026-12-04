@@ -20,7 +20,7 @@ export interface Surface {
   setZoomAndCenter: (zoom: number, coordinates: Point) => void;
   setLayers: (layers: unknown[]) => void;
 }
-export interface MapLayer { setMap?: (map: Surface | null) => void }
+export interface MapLayer { setMap?: (map: Surface | null) => void; setOpacity?: (value: number) => void }
 export interface AMapSdk {
   Map: new (host: HTMLElement, options: object) => Surface;
   Marker: new (options: object) => Marker;
@@ -65,7 +65,7 @@ function requestSdk(key: string): Promise<AMapSdk> {
     };
     const timeout = setTimeout(fail, 20_000);
     callbacks[callback] = ready;
-    const params = new URLSearchParams({v:'2.0', key, callback, plugin:'AMap.ToolBar,AMap.Scale'});
+    const params = new URLSearchParams({v:'2.0', key, callback, plugin:'AMap.ToolBar,AMap.Scale,AMap.Walking'});
     script.src = `https://webapi.amap.com/maps?${params}`;
     script.async = true;
     script.addEventListener('load', ready, { once: true });

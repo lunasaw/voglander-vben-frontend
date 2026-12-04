@@ -14,6 +14,7 @@ import { loadSdk } from '#/views/device/map/amap';
 
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
+import { satelliteCoverage } from './map-coverage';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { createRouteWork } from './route-work';
 import { evidence } from './workspace';
@@ -76,6 +77,8 @@ const mediaError = ref('');
 const mapWarning = ref('');
 const mapBooting = ref(false);
 const satelliteWarning = ref('');
+const satelliteLoading = ref(false);
+let satelliteTimer:ReturnType<typeof setInterval>|undefined;
 const routeWarning = ref(false);
 const pendingPaths = ref(0);
 const drawnPaths = ref(0);
@@ -326,15 +329,22 @@ function fitMap() {
   if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],false,[48,48,48,48],17);
 }
 
+function clearSatelliteTimer() {
+  if(satelliteTimer) clearInterval(satelliteTimer);
+  satelliteTimer=undefined;
+  satelliteLoading.value=false;
+}
+
 function switchLayers() {
   if(!map || !sdk || priorSatellite===satellite.value) return;
   priorSatellite=satellite.value;
-  satelliteWarning.value='';
+  clearSatelliteTimer();
   if(!satellite.value) {
     layers?.satellite.setMap?.(null);
     layers?.labels.setMap?.(null);
     return;
   }
+  satelliteWarning.value='';
   if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) {
     satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
     priorSatellite=false;
@@ -342,15 +352,29 @@ function switchLayers() {
     return;
   }
   layers??={satellite:new sdk.TileLayer.Satellite({zIndex:10}),labels:new sdk.TileLayer.RoadNet({zIndex:11})};
-  if(!layers.satellite.setMap || !layers.labels.setMap) {
+  if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) {
     satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
     priorSatellite=false;
     satellite.value=false;
     return;
   }
-  // Add satellite above the existing road map without disposing its already loaded tiles.
+  // Warm imagery without replacing or visually mixing the current vector map.
+  layers.satellite.setOpacity(0.001);
   layers.satellite.setMap(map);
-  layers.labels.setMap(map);
+  satelliteLoading.value=true;
+  const start=performance.now();
+  satelliteTimer=setInterval(()=>{
+    if(disposed || !host.value || !map) {clearSatelliteTimer();return;}
+    if(satelliteCoverage(host.value)>=.875) {
+      layers?.satellite.setOpacity?.(1);
+      layers?.labels.setMap?.(map);
+      clearSatelliteTimer();
+    } else if(performance.now()-start>=18_000) {
+      satellite.value=false;
+      satelliteWarning.value='卫星底图加载不完整，已保留矢量地图。可点卫星视图重试。';
+      clearSatelliteTimer();
+    }
+  },220);
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');
@@ -400,6 +424,7 @@ onMounted(async()=>{
 onBeforeUnmount(()=>{
   disposed=true;
   routeWork?.sync([]);
+  clearSatelliteTimer();
   if(timer) clearInterval(timer);
   wipeMedia();
   map?.destroy();
@@ -468,11 +493,12 @@ onBeforeUnmount(()=>{
           <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning">
             <template #action><Button size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试缺失路段</Button></template>
           </Alert>
+          <p v-if="satelliteLoading" role="status" class="mb-2 text-sm opacity-75">正在加载卫星底图，当前保留矢量地图…</p>
           <p v-if="satelliteWarning" class="mb-2 text-sm opacity-75">{{satelliteWarning}}</p>
           <div class="task-map-shell" :class="{ satellite }">
             <!-- Vue must not rewrite the provider-owned classes after the SDK mounts. -->
             <div ref="host" class="task-map"></div>
-            <div v-if="interactive && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
+            <div v-if="interactive && !satelliteLoading && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
           </div>
           <p v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths" class="mt-2 text-sm opacity-75">
             已绘制 {{drawnPaths}} 段高德步行规划
