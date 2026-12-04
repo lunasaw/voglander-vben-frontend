@@ -58,12 +58,12 @@ const schema: VbenFormSchema[] = [
         async (value: string) => {
           return !(await isMenuNameExists(value, formData.value?.id));
         },
-        (value) => ({
-          message: $t('ui.formRules.alreadyExists', [
+        {
+          error: ({ input }) => $t('ui.formRules.alreadyExists', [
             $t('system.menu.menuName'),
-            value,
+            String(input),
           ]),
-        }),
+        },
       ),
   },
   {
@@ -141,12 +141,12 @@ const schema: VbenFormSchema[] = [
         async (value: string) => {
           return !(await isMenuPathExists(value, formData.value?.id));
         },
-        (value) => ({
-          message: $t('ui.formRules.alreadyExists', [
+        {
+          error: ({ input }) => $t('ui.formRules.alreadyExists', [
             $t('system.menu.path'),
-            value,
+            String(input),
           ]),
-        }),
+        },
       ),
   },
   {
@@ -286,18 +286,16 @@ const schema: VbenFormSchema[] = [
   },
   {
     component: 'Input',
-    componentProps: (values) => {
-      return {
-        allowClear: true,
-        class: 'w-full',
-        disabled: values.meta?.badgeType !== 'normal',
-      };
+    componentProps: {
+      allowClear: true,
+      class: 'w-full',
     },
     dependencies: {
+      disabled: (values) => values.meta?.badgeType !== 'normal',
       show: (values) => {
         return values.type !== 'button';
       },
-      triggerFields: ['type'],
+      triggerFields: ['type', 'meta.badgeType'],
     },
     fieldName: 'meta.badge',
     label: $t('system.menu.badge'),
