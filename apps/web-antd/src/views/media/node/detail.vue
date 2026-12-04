@@ -45,6 +45,8 @@ import { $t } from '#/locales';
 import { useNodeStore } from '#/store';
 import { setCurrentNodeKey } from '#/utils/node-state';
 
+import ProtocolDiagnostics from './protocol-diagnostics.vue';
+
 import { isNodeOnline } from './data';
 
 const { hasAccessByCodes } = useAccess();
@@ -1043,6 +1045,8 @@ onUnmounted(() => {
           />
         </Spin>
       </Card>
+
+      <ProtocolDiagnostics :node-key="nodeKey" />
 
       <!-- API列表 -->
       <Card>

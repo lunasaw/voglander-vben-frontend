@@ -116,6 +116,26 @@ export async function getZlmApiList(nodeKey: string) {
   );
 }
 
+export interface ZlmProtocolCount {
+  count: null | number;
+  status: 'available' | 'unavailable' | 'unsupported';
+}
+
+export interface ZlmProtocolStatus {
+  onvifDiscovery: boolean;
+  onvifStreamUri: boolean;
+  rtpReceivers: ZlmProtocolCount;
+  rtpSenderQuery: boolean;
+  webrtcRoomKeepers: ZlmProtocolCount;
+  webrtcRooms: ZlmProtocolCount;
+}
+
+export async function getZlmProtocolStatus(nodeKey: string) {
+  return requestClient.get<ZlmProtocolStatus>(
+    `/api/v1/media-node-capabilities/${encodeURIComponent(nodeKey)}/protocols`,
+  );
+}
+
 /**
  * 获取网络线程负载
  * @param nodeKey 节点Key，通过X-Node-Key header传递

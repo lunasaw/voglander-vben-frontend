@@ -1,4 +1,20 @@
 {
+  "protocolDiagnostics": {
+    "title": "协议诊断",
+    "check": "查询",
+    "refresh": "重新查询",
+    "failed": "无法读取协议状态。其他节点功能不受影响。",
+    "rtpReceivers": "RTP 接收端口",
+    "rtpSenderQuery": "RTP 发送端查询（按流）",
+    "webrtcRooms": "WebRTC 房间",
+    "webrtcRoomKeepers": "WebRTC 房间守护连接",
+    "onvifDiscovery": "ONVIF 发现",
+    "onvifStreamUri": "ONVIF 取流地址",
+    "registered": "节点已注册接口",
+    "unsupported": "当前构建不支持",
+    "unavailable": "查询失败",
+    "note": "只读取当前节点状态，不会扫描设备。接口已注册不代表已验收；0 表示当前没有对象。"
+  },
   "proxyPlayback": {
     "title": "代理源播放控制",
     "hint": "操作作用于代理源，会影响所有观看此流的客户端。",
