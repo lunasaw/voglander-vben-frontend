@@ -1,4 +1,20 @@
 {
+  "protocolDiagnostics": {
+    "title": "Protocol diagnostics",
+    "check": "Check",
+    "refresh": "Check again",
+    "failed": "Could not read protocol status. Other node features are unaffected.",
+    "rtpReceivers": "RTP receivers",
+    "rtpSenderQuery": "RTP sender query (per stream)",
+    "webrtcRooms": "WebRTC rooms",
+    "webrtcRoomKeepers": "WebRTC room keepers",
+    "onvifDiscovery": "ONVIF discovery",
+    "onvifStreamUri": "ONVIF stream URI",
+    "registered": "API registered",
+    "unsupported": "Not supported by this build",
+    "unavailable": "Query failed",
+    "note": "Reads this node only and does not scan for devices. Registered APIs are not proof of interoperability; 0 means there are currently no entries."
+  },
   "proxyPlayback": {
     "title": "Proxy source playback controls",
     "hint": "These commands affect the source and everyone watching this stream.",
