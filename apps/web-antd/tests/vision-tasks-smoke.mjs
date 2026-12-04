@@ -44,7 +44,7 @@ try {
   assert.equal(authenticated.code,0);
   const headers={Authorization:'Bearer '+authenticated.data.accessToken};
   const taskPage=await(await page.request.get(api,{headers})).json();
-  const archive=taskPage.data.items.find(t=>t.name==='演练 · 录像检测' && t.result?.hits>0);
+  const archive=taskPage.data.items.find(t=>t.name==='演练 · 录像检测' && t.result?.detector==='SYNTHETIC_FACE' && t.result?.hits>0);
   assert(archive,'Run backend fixture acceptance before browser smoke');
   await page.getByText('视觉任务',{exact:true}).first().click();
   await page.locator('.ant-select').filter({hasText:'选择任务'}).click();

@@ -20,7 +20,7 @@ describe('persisted event view', ()=>{
 });
 
 
-it('shows a loss only after two complete misses, then a new confirmed camera', () => {
+it('uses a healthy miss to report loss, not a partial round, then records the new hit', () => {
   const north=hit('north','a',1000);
   const west={...hit('west','b',6000), executionId:'e6'};
   expect(trackingPhases([north,west], [
@@ -29,7 +29,7 @@ it('shows a loss only after two complete misses, then a new confirmed camera', (
     {id:'e3',at:3500,outcome:'COMPLETE',processed:5,hits:0,tested:['a:a']},
     {id:'e4',at:4500,outcome:'COMPLETE',processed:5,hits:0,tested:['a:a']},
     {id:'e6',at:6500,outcome:'COMPLETE',processed:5,hits:1},
-  ]).map(x=>[x.phase,x.eventId??null])).toEqual([
-    ['LOCKED','north'],['LOST',null],['REACQUIRED','west'],
+  ] ).map(x=>[x.phase,x.eventId??null,x.at])).toEqual([
+    ['LOCKED','north',1000],['LOST',null,3500],['REACQUIRED','west',6000],
   ]);
 });

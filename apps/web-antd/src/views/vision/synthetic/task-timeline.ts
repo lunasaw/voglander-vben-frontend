@@ -54,7 +54,7 @@ export interface TrackPhase {
   phase: 'LOCKED' | 'LOST' | 'REACQUIRED';
 }
 
-/** Loss requires two successful nonmatching checks of the last camera; an error is not evidence of absence. */
+/** A complete, nonmatching scan of the last camera marks loss; an error is not evidence of absence. */
 export function trackingPhases(events: TaskObservation[], rounds: ScanRound[]): TrackPhase[] {
   const grouped=new Map<string,TaskObservation[]>();
   for(const event of events) {
@@ -65,7 +65,6 @@ export function trackingPhases(events: TaskObservation[], rounds: ScanRound[]): 
   const result:TrackPhase[]=[];
   let camera='';
   let hasSeen=false;
-  let misses=0;
   const allRounds=[...new Map(rounds.map(r=>[r.id,r])).values()].sort((a,b)=>a.at-b.at);
   for(const round of allRounds) {
     const hits=grouped.get(round.id)??[];
@@ -77,17 +76,11 @@ export function trackingPhases(events: TaskObservation[], rounds: ScanRound[]): 
         result.push({phase:hasSeen?'REACQUIRED':'LOCKED',at:Date.parse(event.occurredAt),eventId:event.eventId});
       }
       camera=target;
-      misses=0;
       hasSeen=true;
     } else if(camera && round.outcome==='COMPLETE' && round.hits===0 && round.processed>0
       && round.tested?.includes(camera)) {
-      if(++misses===2) {
-        result.push({phase:'LOST',at:round.at});
-        camera='';
-        misses=0;
-      }
-    } else {
-      misses=0;
+      result.push({phase:'LOST',at:round.at});
+      camera='';
     }
   }
   return result;
