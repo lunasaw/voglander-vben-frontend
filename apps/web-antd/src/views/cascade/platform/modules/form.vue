@@ -40,30 +40,32 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
-  onConfirm: onSubmit,
-  onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      const data = drawerApi.getData<CascadePlatformApi.CascadePlatformVO>();
-      if (data?.id) {
-        localFormData.value = data;
-        isEditMode.value = true;
+const [Drawer, drawerApi] = useVbenDrawer<CascadePlatformApi.CascadePlatformVO>(
+  {
+    onConfirm: onSubmit,
+    onOpenChange(isOpen: boolean) {
+      if (isOpen) {
+        const data = drawerApi.getData();
+        if (data?.id) {
+          localFormData.value = data;
+          isEditMode.value = true;
 
-        // 根据编辑模式设置schema
-        formApi.setState({ schema: usePlatformFormSchema(true) });
+          // 根据编辑模式设置schema
+          formApi.setState({ schema: usePlatformFormSchema(true) });
 
-        // 回填表单数据
-        formApi.setValues(data);
-      } else {
-        // 创建模式设置schema
-        formApi.setState({ schema: usePlatformFormSchema(false) });
-        formApi.resetForm();
-        localFormData.value = {} as CascadePlatformApi.CascadePlatformVO;
-        isEditMode.value = false;
+          // 回填表单数据
+          formApi.setValues(data);
+        } else {
+          // 创建模式设置schema
+          formApi.setState({ schema: usePlatformFormSchema(false) });
+          formApi.resetForm();
+          localFormData.value = {} as CascadePlatformApi.CascadePlatformVO;
+          isEditMode.value = false;
+        }
       }
-    }
+    },
   },
-});
+);
 
 async function onSubmit() {
   const { valid } = await formApi.validate();

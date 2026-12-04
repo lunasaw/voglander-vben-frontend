@@ -111,6 +111,14 @@ const routes: RouteRecordRaw[] = [
             },
           },
           {
+            name: 'FormLabelWidthExample',
+            path: 'label-width',
+            component: () => import('#/views/examples/form/label-width.vue'),
+            meta: {
+              title: $t('examples.form.labelWidth'),
+            },
+          },
+          {
             name: 'FormArrayDemo',
             path: '/form-array-demo',
             component: () => import('#/views/demos/form-array/index.vue'),
@@ -176,6 +184,14 @@ const routes: RouteRecordRaw[] = [
             component: () => import('#/views/examples/vxe-table/form.vue'),
             meta: {
               title: $t('examples.vxeTable.form'),
+            },
+          },
+          {
+            name: 'VxeTableSegmentedExample',
+            path: 'segmented',
+            component: () => import('#/views/examples/vxe-table/segmented.vue'),
+            meta: {
+              title: $t('examples.vxeTable.segmented'),
             },
           },
           {
@@ -359,6 +375,15 @@ const routes: RouteRecordRaw[] = [
         meta: {
           icon: 'mdi:check-circle',
           title: $t('examples.button-group.title'),
+        },
+      },
+      {
+        name: 'TableActionExample',
+        path: 'table-action',
+        component: () => import('#/views/examples/table-action/index.vue'),
+        meta: {
+          icon: 'lucide:mouse-pointer-click',
+          title: $t('examples.tableAction.title'),
         },
       },
       {

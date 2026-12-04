@@ -71,10 +71,11 @@ async function initialize(value: ImageApi.CollectionVO) {
   }
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<ImageApi.CollectionVO>({
   onConfirm: submit,
   onOpenChange(isOpen) {
-    if (isOpen) void initialize(drawerApi.getData<ImageApi.CollectionVO>());
+    const task = drawerApi.getData();
+    if (isOpen && task) void initialize(task);
   },
 });
 

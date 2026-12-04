@@ -45,61 +45,42 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
-  onConfirm: onSubmit,
-  onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      const data = drawerApi.getData<PushProxyApi.PushProxyVO>();
-      if (data) {
-        localFormData.value = data;
-        isEditMode.value = !!data.id;
+const [Drawer, drawerApi] = useVbenDrawer<PushProxyApi.PushProxyVO | undefined>(
+  {
+    onConfirm: onSubmit,
+    onOpenChange(isOpen: boolean) {
+      if (isOpen) {
+        const data = drawerApi.getData();
+        if (data) {
+          localFormData.value = data;
+          isEditMode.value = !!data.id;
 
-        // 根据编辑模式设置schema
-        formApi.setState({ schema: useFormSchema(isEditMode.value) });
+          // 根据编辑模式设置schema
+          formApi.setState({ schema: useFormSchema(isEditMode.value) });
 
-        // 处理编辑模式的数据映射
-        if (data.id) {
-          // 从 extendObj 或 extend 字段中提取扩展配置
-          let extendData: Record<string, any> = {};
-          let showAdvanced = false;
+          // 处理编辑模式的数据映射
+          if (data.id) {
+            // 从 extendObj 或 extend 字段中提取扩展配置
+            let extendData: Record<string, any> = {};
+            let showAdvanced = false;
 
-          if (data.extendObj && typeof data.extendObj === 'object') {
-            extendData = data.extendObj;
-            showAdvanced = true;
-          } else if (data.extend && data.extend.trim()) {
-            try {
-              extendData = JSON.parse(data.extend);
+            if (data.extendObj && typeof data.extendObj === 'object') {
+              extendData = data.extendObj;
               showAdvanced = true;
-            } catch (error) {
-              console.warn('解析extend字段失败:', error);
+            } else if (data.extend && data.extend.trim()) {
+              try {
+                extendData = JSON.parse(data.extend);
+                showAdvanced = true;
+              } catch (error) {
+                console.warn('解析extend字段失败:', error);
+              }
             }
-          }
 
-          // 构建完整的表单数据
-          const formValues = {
-            ...data,
-            showAdvanced,
-            // 将嵌套的扩展字段平铺到表单级别
-            vhost: extendData.vhost || '__defaultVhost__',
-            retryCount: extendData.retryCount ?? -1,
-            rtpType: extendData.rtpType ?? 0,
-            timeoutSec: extendData.timeoutSec ?? 10,
-            autoReconnect: extendData.autoReconnect ?? false,
-            retryInterval: extendData.retryInterval ?? 5,
-            enableMonitor: extendData.enableMonitor ?? false,
-            qualityThreshold: extendData.qualityThreshold ?? 0.8,
-            maxBitrate: extendData.maxBitrate,
-            minBitrate: extendData.minBitrate,
-            enableAuth: extendData.enableAuth ?? false,
-            authUser: extendData.authUser,
-            authPassword: extendData.authPassword,
-            autoStop: extendData.autoStop ?? false,
-            autoStopDelay: extendData.autoStopDelay ?? 300,
-            priority: extendData.priority ?? 1,
-            enableEncrypt: extendData.enableEncrypt ?? false,
-            encryptKey: extendData.encryptKey,
-            // 保留原始嵌套结构用于提交
-            pushProxyExtendReq: {
+            // 构建完整的表单数据
+            const formValues = {
+              ...data,
+              showAdvanced,
+              // 将嵌套的扩展字段平铺到表单级别
               vhost: extendData.vhost || '__defaultVhost__',
               retryCount: extendData.retryCount ?? -1,
               rtpType: extendData.rtpType ?? 0,
@@ -118,23 +99,44 @@ const [Drawer, drawerApi] = useVbenDrawer({
               priority: extendData.priority ?? 1,
               enableEncrypt: extendData.enableEncrypt ?? false,
               encryptKey: extendData.encryptKey,
-            },
-          };
+              // 保留原始嵌套结构用于提交
+              pushProxyExtendReq: {
+                vhost: extendData.vhost || '__defaultVhost__',
+                retryCount: extendData.retryCount ?? -1,
+                rtpType: extendData.rtpType ?? 0,
+                timeoutSec: extendData.timeoutSec ?? 10,
+                autoReconnect: extendData.autoReconnect ?? false,
+                retryInterval: extendData.retryInterval ?? 5,
+                enableMonitor: extendData.enableMonitor ?? false,
+                qualityThreshold: extendData.qualityThreshold ?? 0.8,
+                maxBitrate: extendData.maxBitrate,
+                minBitrate: extendData.minBitrate,
+                enableAuth: extendData.enableAuth ?? false,
+                authUser: extendData.authUser,
+                authPassword: extendData.authPassword,
+                autoStop: extendData.autoStop ?? false,
+                autoStopDelay: extendData.autoStopDelay ?? 300,
+                priority: extendData.priority ?? 1,
+                enableEncrypt: extendData.enableEncrypt ?? false,
+                encryptKey: extendData.encryptKey,
+              },
+            };
 
-          formApi.setValues(formValues);
+            formApi.setValues(formValues);
+          } else {
+            formApi.setValues(localFormData.value);
+          }
         } else {
-          formApi.setValues(localFormData.value);
+          // 创建模式设置schema
+          formApi.setState({ schema: useFormSchema(false) });
+          formApi.resetForm();
+          localFormData.value = {} as PushProxyApi.PushProxyVO;
+          isEditMode.value = false;
         }
-      } else {
-        // 创建模式设置schema
-        formApi.setState({ schema: useFormSchema(false) });
-        formApi.resetForm();
-        localFormData.value = {} as PushProxyApi.PushProxyVO;
-        isEditMode.value = false;
       }
-    }
+    },
   },
-});
+);
 
 async function onSubmit() {
   const { valid } = await formApi.validate();
@@ -226,7 +228,7 @@ const getDrawerTitle = computed(() =>
 // 暴露抽屉API供父组件使用
 defineExpose({
   open: (data?: PushProxyApi.PushProxyVO) => {
-    drawerApi.setData(data || {}).open();
+    drawerApi.setData(data).open();
   },
   close: () => drawerApi.close(),
 });

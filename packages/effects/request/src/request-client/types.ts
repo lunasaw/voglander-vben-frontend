@@ -41,7 +41,11 @@ type RequestContentType =
   | 'application/x-www-form-urlencoded;charset=utf-8'
   | 'multipart/form-data;charset=utf-8';
 
-type RequestClientOptions = CreateAxiosDefaults & ExtendOptions;
+type RequestClientOptions = CreateAxiosDefaults &
+  ExtendOptions & {
+    /** Keep the response-body rejection contract used by legacy API consumers. */
+    unwrapErrorResponse?: boolean;
+  };
 
 /**
  * SSE 请求选项
@@ -55,8 +59,8 @@ interface RequestInterceptorConfig {
   fulfilled?: (
     config: ExtendOptions & InternalAxiosRequestConfig,
   ) =>
-    | (ExtendOptions & InternalAxiosRequestConfig<any>)
-    | Promise<ExtendOptions & InternalAxiosRequestConfig<any>>;
+    | (ExtendOptions & InternalAxiosRequestConfig)
+    | Promise<ExtendOptions & InternalAxiosRequestConfig>;
   rejected?: (error: any) => any;
 }
 

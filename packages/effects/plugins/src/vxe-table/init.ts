@@ -4,6 +4,7 @@ import { defineComponent, watch } from 'vue';
 
 import { usePreferences } from '@vben/preferences';
 
+import { VxeUI } from '@vxe-ui/core';
 import {
   VxeButton,
   VxeCheckbox,
@@ -16,11 +17,8 @@ import {
   VxeRadioGroup,
   VxeSelect,
   VxeTooltip,
-  VxeUI,
   VxeUpload,
 } from 'vxe-pc-ui';
-import enUS from 'vxe-pc-ui/lib/language/en-US'; // 导入默认的语言
-import zhCN from 'vxe-pc-ui/lib/language/zh-CN';
 import {
   VxeColgroup,
   VxeColumn,
@@ -31,21 +29,16 @@ import {
 
 import { injectPluginsOptions } from '../plugins-context';
 import { extendsDefaultFormatter } from './extends'; // 是否加载过
+import { bindVxeLocale } from './locales';
+
+// 按需导入不会经过包入口，需显式引入以注册默认配置与图标
+import 'vxe-pc-ui/es/ui';
+import 'vxe-table/es/ui';
 
 // 是否加载过
 let isInit = false;
 
 let tableFormFactory: ((...args: any[]) => any) | undefined;
-
-function normalizeVxeLocale<T extends Record<string, any>>(localeModule: T) {
-  return (
-    localeModule &&
-    typeof localeModule === 'object' &&
-    'default' in localeModule
-      ? localeModule.default
-      : localeModule
-  ) as T;
-}
 
 export function useTableForm(...args: any[]) {
   const pluginsOptions = injectPluginsOptions();
@@ -105,6 +98,7 @@ export function initVxeTable() {
   VxeUI.component(VxeTooltip);
   VxeUI.component(VxeUpload);
 
+  bindVxeLocale(VxeUI, usePreferences().locale);
   isInit = true;
 }
 
@@ -117,19 +111,12 @@ export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
   if (useVbenFormFromParam) {
     tableFormFactory = useVbenFormFromParam;
   }
-  const { isDark, locale } = usePreferences();
-
-  const localMap = {
-    'zh-CN': normalizeVxeLocale(zhCN),
-    'en-US': normalizeVxeLocale(enUS),
-  };
+  const { isDark } = usePreferences();
 
   watch(
-    [() => isDark.value, () => locale.value],
-    ([isDarkValue, localeValue]) => {
+    isDark,
+    (isDarkValue) => {
       VxeUI.setTheme(isDarkValue ? 'dark' : 'light');
-      VxeUI.setI18n(localeValue, localMap[localeValue]);
-      VxeUI.setLanguage(localeValue);
     },
     {
       immediate: true,

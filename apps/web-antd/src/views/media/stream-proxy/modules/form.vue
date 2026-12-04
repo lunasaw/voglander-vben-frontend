@@ -45,11 +45,13 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<
+  StreamProxyApi.StreamProxyVO | undefined
+>({
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      const data = drawerApi.getData<StreamProxyApi.StreamProxyVO>();
+      const data = drawerApi.getData();
       if (data) {
         localFormData.value = data;
         isEditMode.value = !!data.id;
@@ -176,7 +178,7 @@ const getDrawerTitle = computed(() =>
 // 暴露抽屉API供父组件使用
 defineExpose({
   open: (data?: StreamProxyApi.StreamProxyVO) => {
-    drawerApi.setData(data || {}).open();
+    drawerApi.setData(data).open();
   },
   close: () => drawerApi.close(),
 });

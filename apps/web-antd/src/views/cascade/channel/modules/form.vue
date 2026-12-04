@@ -41,15 +41,15 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<
+  CascadeChannelApi.CascadeChannelVO & {
+    platformOptions?: Array<{ label: string; value: string }>;
+  }
+>({
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      const data = drawerApi.getData<
-        CascadeChannelApi.CascadeChannelVO & {
-          platformOptions?: Array<{ label: string; value: string }>;
-        }
-      >();
+      const data = drawerApi.getData();
 
       // 提取平台选项
       platformOptions.value = data?.platformOptions || [];

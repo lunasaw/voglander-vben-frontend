@@ -4,7 +4,10 @@ import type { HeadConfig } from 'vitepress';
 import { resolve } from 'node:path';
 
 import {
+  injectCssLayerOrder,
+  THIRD_PARTY_CSS_LAYER_RULES,
   viteArchiverPlugin,
+  viteCssLayerPlugin,
   viteDayjsPlugin,
   viteVxeTableImportsPlugin,
 } from '@vben/vite-config';
@@ -31,6 +34,13 @@ export const shared = defineConfig({
       md.use(demoPreviewPlugin);
       md.use(groupIconMdPlugin);
     },
+    // VitePress 2 alpha 会把 code fence 套两层，导致两个复制按钮；只拆掉重复外壳。
+    config(md) {
+      const fence = md.renderer.rules.fence;
+      if (!fence) return;
+      md.renderer.rules.fence = (...args) =>
+        unwrapDuplicateCodeFence(fence(...args));
+    },
   },
   pwa: pwa(),
   srcDir: 'src',
@@ -51,6 +61,8 @@ export const shared = defineConfig({
     ],
   },
   title: 'Vben Admin',
+  // VitePress 构建自行生成 HTML，需在其构建钩子中补上最前置的层序声明。
+  transformHtml: injectCssLayerOrder,
   vite: {
     build: {
       chunkSizeWarningLimit: Infinity,
@@ -72,6 +84,9 @@ export const shared = defineConfig({
     plugins: [
       viteDayjsPlugin(),
       tailwindcss(),
+      // 第三方库样式（vxe / tippy.js / vue-json-pretty）包入 vxe / lib 层，
+      // 使 Tailwind 工具类可覆盖；层序声明见 @vben/tailwind-config 的 theme.css
+      viteCssLayerPlugin(THIRD_PARTY_CSS_LAYER_RULES),
       GitChangelog({
         mapAuthors: [
           {
@@ -184,4 +199,11 @@ function pwa(): PwaOptions {
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
     },
   };
+}
+
+function unwrapDuplicateCodeFence(html: string): string {
+  const nested = html.match(
+    /^<div class="language-[^"]*"><button[^>]*\sclass="copy"[^>]*><\/button><span class="lang">[^<]*<\/span>(<div class="language-[^"]*"[\s\S]*)<\/div>\s*$/,
+  );
+  return nested?.[1] ?? html;
 }

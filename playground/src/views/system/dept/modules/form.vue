@@ -15,6 +15,11 @@ import { useSchema } from '../data';
 
 const emit = defineEmits(['success']);
 const formData = ref<SystemDeptApi.SystemDept>();
+type DeptModalData =
+  | null
+  | SystemDeptApi.SystemDept
+  | { pid: SystemDeptApi.SystemDept['pid'] };
+
 const getTitle = computed(() => {
   return formData.value?.id
     ? $t('ui.actionTitle.edit', [$t('system.dept.name')])
@@ -39,7 +44,7 @@ function resetForm() {
   formApi.setValues(resetData);
 }
 
-const [Modal, modalApi] = useVbenModal({
+const [Modal, modalApi] = useVbenModal<DeptModalData>({
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (valid) {
@@ -66,23 +71,26 @@ const [Modal, modalApi] = useVbenModal({
   },
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = modalApi.getData<SystemDeptApi.SystemDept>();
+      const data = modalApi.getData();
       if (data) {
-        if (data.pid === 0) {
-          data.pid = undefined;
-        }
-        // 过滤permissions数组中的 null 值
-        if (data.permissions && Array.isArray(data.permissions)) {
-          data.permissions = data.permissions.filter(
-            (item: any) => item !== null,
-          );
-        }
-        formData.value = data;
-        formApi.setValues(formData.value);
+        formData.value = 'id' in data ? data : undefined;
+        const formValues = {
+          ...data,
+          ...('permissions' in data && Array.isArray(data.permissions)
+            ? { permissions: data.permissions.filter((item) => item !== null) }
+            : {}),
+          ...(data.pid === 0 ? { pid: undefined } : {}),
+        };
+        formApi.setValues(formValues);
+      } else {
+        formData.value = undefined;
+        formApi.reset();
       }
     }
   },
 });
+
+defineExpose({ modalApi });
 </script>
 
 <template>

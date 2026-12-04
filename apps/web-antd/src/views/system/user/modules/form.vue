@@ -22,7 +22,7 @@ const [Form, formApi] = useVbenForm({
 });
 
 const id = ref<number>();
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<SystemUserApi.UserVO>({
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (!valid) return;
@@ -50,7 +50,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData<SystemUserApi.UserVO>();
+      const data = drawerApi.getData();
       formApi.resetForm();
       if (data?.id) {
         formData.value = data;

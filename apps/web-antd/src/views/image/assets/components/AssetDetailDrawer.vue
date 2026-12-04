@@ -114,7 +114,7 @@ async function loadDetail(asset: ImageApi.AssetVO) {
   ]);
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DrawerPayload>({
   onOpenChange(isOpen) {
     if (!isOpen) {
       request?.abort();
@@ -122,7 +122,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       emit('closed');
       return;
     }
-    const payload = drawerApi.getData<DrawerPayload>();
+    const payload = drawerApi.getData();
+    if (!payload) return;
     canDelete.value = payload.canDelete;
     void loadDetail(payload.asset);
   },
