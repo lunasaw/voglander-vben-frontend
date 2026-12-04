@@ -469,8 +469,9 @@ onBeforeUnmount(()=>{
             <template #action><Button size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试缺失路段</Button></template>
           </Alert>
           <p v-if="satelliteWarning" class="mb-2 text-sm opacity-75">{{satelliteWarning}}</p>
-          <div class="task-map-shell">
-            <div ref="host" class="task-map" :class="{ satellite }"></div>
+          <div class="task-map-shell" :class="{ satellite }">
+            <!-- Vue must not rewrite the provider-owned classes after the SDK mounts. -->
+            <div ref="host" class="task-map"></div>
             <div v-if="interactive && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
           </div>
           <p v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths" class="mt-2 text-sm opacity-75">
@@ -518,6 +519,9 @@ onBeforeUnmount(()=>{
 <style scoped>
 .task-dashboard { display:grid; gap:16px; }
 .task-observation-grid { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(275px, 1fr); gap:16px; }
+/* AMap tiles live in an absolutely positioned 0-width layer. Tailwind's global img max-width
+   otherwise clamps these decoded 256 px tiles to zero. Keep this scoped to the provider tile DOM. */
+.task-map :deep(.amap-layer-tile img) { max-width:none !important; max-height:none !important; }
 .task-map-shell { position:relative; min-height:420px; }
 .task-map { height:420px; background:linear-gradient(125deg,#172333,#29394a); border-radius:8px; }
 .task-reticle { position:absolute; z-index:220; pointer-events:none; left:50%; top:50%; width:48px; height:48px;

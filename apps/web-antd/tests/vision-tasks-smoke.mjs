@@ -86,10 +86,29 @@ try {
     await page.getByRole('button',{name:'卫星视图',exact:true}).click();
     for(let i=0;i<30&&!satelliteTile;i++) await new Promise(resolve=>setTimeout(resolve,1000));
     assert(satelliteTile,'Did not observe a successfully loaded provider satellite tile');
-    await new Promise(resolve=>setTimeout(resolve,4000));
+    await page.waitForFunction(()=>{
+      const host=document.querySelector('.task-map');
+      if(!host) return false;
+      const box=host.getBoundingClientRect();
+      const visible=[...host.querySelectorAll('.amap-layer-tile img')].flatMap(image=>{
+        const url=new URL(image.src,location.href);
+        const rect=image.getBoundingClientRect();
+        const style=getComputedStyle(image);
+        return /^webst/i.test(url.hostname) && image.complete && image.naturalWidth>=128
+          && rect.width>=100 && rect.height>=100 && style.visibility==='visible' && Number(style.opacity)>0 ? [rect] : [];
+      });
+      let covered=0;
+      for(let ix=1;ix<=6;ix++) for(let iy=1;iy<=4;iy++){
+        const x=box.left+box.width*ix/7, y=box.top+box.height*iy/5;
+        if(visible.some(r=>x>=r.left && x<r.right && y>=r.top && y<r.bottom)) covered++;
+      }
+      return covered>=21;
+    },null,{timeout:30000});
+    // Allow the browser to paint the already decoded tile before capturing evidence.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await allRoutes.waitFor();
     await page.screenshot({path:join(out,'04-satellite.png'),animations:'disabled'});
-    console.log('PASS: a real AMap satellite tile with all route overlays retained');
+    console.log('PASS: AMap satellite imagery covers at least 21/24 viewport samples with all four routes retained');
   }
   console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
 } finally {
