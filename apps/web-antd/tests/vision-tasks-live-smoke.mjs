@@ -27,9 +27,10 @@ try {
   await page.locator('input[type=password]').fill(process.env.VOG_ADMIN_PASSWORD);
   await page.getByRole('button',{name:'login',exact:true}).click();
   await page.getByText('视觉任务',{exact:true}).first().click();
-  await page.locator('.ant-select').filter({hasText:'选择任务'}).click();
+  await page.locator('.mission-context .ant-select').click();
   await page.getByText(new RegExp(job.slice(-8))).last().click();
-  await page.getByRole('button',{name:'卫星视图',exact:true}).click();
+  const satellite=page.getByRole('button',{name:'卫星视图',exact:true});
+  if(await satellite.getAttribute('aria-pressed')!=='true') await satellite.click();
   await page.waitForFunction(()=>[...document.querySelectorAll('video')].some(v=>
     v.srcObject instanceof MediaStream&&v.videoWidth===640&&v.videoHeight===360&&v.currentTime>0),null,{timeout:55000});
   await page.screenshot({path:join(directory,'01-live-webrtc.png'),animations:'disabled'});
