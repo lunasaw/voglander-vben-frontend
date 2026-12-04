@@ -4,6 +4,7 @@ import type { FixtureCamera } from './face-map-route';
 import type { AMapSdk, Marker, Point, Surface } from '#/views/device/map/amap';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 
@@ -33,6 +34,8 @@ interface Device {
 }
 interface Overview { webKey: string; bindings: Record<string,string>; devices: Device[] }
 
+const router=useRouter();
+const hasMissionConsole=router.hasRoute('VisionTasks');
 const PREFIX='/api/v1/synthetic-vision/face';
 const MAP='/api/v1/device-map';
 const ACTIONS: Record<string,string> = { locked:'目标锁定', lost:'目标丢失', reacquired:'重新命中',
@@ -397,7 +400,11 @@ onBeforeUnmount(()=>{
 <template>
   <Page title="天眼演练" description="选定一张已登记的合成人脸；按真实观测时间在地图上锁定、丢失、重新命中。">
     <div class="face-shell">
-      <Alert type="info" show-icon message="独立合成演练，只处理五路内置 FFmpeg 流。不接入真人照片或外部摄像头。" />
+      <Alert type="info" show-icon message="这里是独立的五机位合成演练。任务模板、进度和历史证据统一在视觉任务工作台查看。">
+        <template v-if="hasMissionConsole" #action>
+          <Button type="primary" size="small" @click="router.push({name:'VisionTasks'})">打开天眼工作台</Button>
+        </template>
+      </Alert>
       <Alert v-if="failure" type="error" show-icon :message="failure" />
       <Card>
         <div class="face-search">
