@@ -1,3 +1,5 @@
+import { createSdkLoader } from './sdk-loader';
+
 /** Minimal explicit boundary for the AMap JS API 2.0. No third-party API key in the bundle. */
 export type Point = [number, number];
 export interface LngLat { getLng: () => number; getLat: () => number }
@@ -23,40 +25,55 @@ export interface AMapSdk {
   Marker: new (options: object) => Marker;
   Scale?: new (options: object) => unknown;
   ToolBar?: new (options: object) => unknown;
-  TileLayer: { Satellite: new () => unknown; RoadNet: new () => unknown } & (new () => unknown);
+  TileLayer: { Satellite: new (options?: object) => unknown; RoadNet: new (options?: object) => unknown } & (new (options?: object) => unknown);
   convertFrom: (point: Point, kind: 'gps', done: (status: string, result: { locations?: LngLat[] }) => void) => void;
 }
 type AMapWindow = Window & { AMap?: AMapSdk; _AMapSecurityConfig?: { serviceHost: string } };
-let loading: Promise<AMapSdk> | undefined;
 
-export function loadSdk(key: string): Promise<AMapSdk> {
+let startupNumber = 0;
+function sdkReady(candidate?: AMapSdk): candidate is AMapSdk {
+  return !!candidate && typeof candidate.Map === 'function' && typeof candidate.Marker === 'function';
+}
+
+function requestSdk(key: string): Promise<AMapSdk> {
   const host = window as AMapWindow;
-  if (host.AMap) return Promise.resolve(host.AMap);
-  if (loading) return loading;
-  host._AMapSecurityConfig = { serviceHost: `${window.location.origin}/_AMapService` };
-  loading = new Promise((resolve, reject) => {
+  if (sdkReady(host.AMap)) return Promise.resolve(host.AMap);
+  // Configure the provider before evaluating its SDK. The security code stays in the same-origin proxy.
+  host._AMapSecurityConfig = { serviceHost: `${host.location.origin}/_AMapService` };
+  return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    const fail = () => {
-      script.remove();
-      loading = undefined;
-      reject(new Error('高德地图 SDK 加载失败'));
+    const callback = `__voglanderAmapReady${++startupNumber}`;
+    const callbacks = host as unknown as Record<string, unknown>;
+    let done = false;
+    const close = () => {
+      if (done) return false;
+      done = true;
+      clearTimeout(timeout);
+      // Keep a one-time sink for a response that was already downloading when the attempt got discarded.
+      callbacks[callback] = () => { delete callbacks[callback]; };
+      setTimeout(() => { delete callbacks[callback]; }, 60_000);
+      return true;
     };
-    const timeout = setTimeout(fail, 15_000);
-    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.ToolBar,AMap.Scale`;
+    const fail = () => {
+      if (!close()) return;
+      script.remove();
+      reject(new Error('高德地图 SDK 连接超时或初始化失败'));
+    };
+    const ready = () => {
+      if (sdkReady(host.AMap) && close()) resolve(host.AMap);
+    };
+    const timeout = setTimeout(fail, 12_000);
+    callbacks[callback] = ready;
+    const params = new URLSearchParams({v:'2.0', key, callback, plugin:'AMap.ToolBar,AMap.Scale'});
+    script.src = `https://webapi.amap.com/maps?${params}`;
     script.async = true;
-    script.addEventListener('load', () => {
-      clearTimeout(timeout);
-      if (host.AMap) resolve(host.AMap);
-      else fail();
-    }, { once: true });
-    script.addEventListener('error', () => {
-      clearTimeout(timeout);
-      fail();
-    }, { once: true });
+    script.addEventListener('load', ready, { once: true });
+    script.addEventListener('error', fail, { once: true });
     document.head.append(script);
   });
-  return loading;
 }
+
+export const loadSdk = createSdkLoader(requestSdk);
 
 export async function toMapPoint(sdk: AMapSdk, raw: null | Point, datum: string): Promise<null | Point> {
   if (!raw || raw.some((x) => !Number.isFinite(x)) || datum === 'UNKNOWN') return null;

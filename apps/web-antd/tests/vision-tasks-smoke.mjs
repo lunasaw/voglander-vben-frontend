@@ -16,9 +16,16 @@ const browser=await chromium.launch({
 });
 const page=await browser.newPage({viewport:{width:1460,height:1300},reducedMotion:'reduce',ignoreHTTPSErrors:true});
 try {
-  let walkingObserved=false;
+  const walkingRequests=new Set();
+  let satelliteTile=false;
+  let satelliteMode=false;
   page.on('response',async response=>{
-    if(!response.ok() || !new URL(response.url()).pathname.includes('/walking')) return;
+    if(!response.ok()) return;
+    const url=new URL(response.url());
+    if(satelliteMode && /(^|\.)(amap|autonavi)\.com$/.test(url.hostname)
+      && (/^webst/i.test(url.hostname) || /satellite/i.test(url.pathname) || url.searchParams.get('style')==='6')
+      && response.headers()['content-type']?.startsWith('image/')) satelliteTile=true;
+    if(!url.pathname.includes('/walking')) return;
     try {
       const body=await response.text();
       const json=body.startsWith('{') ? body : body.match(/^[\w$.]+\(([\s\S]*)\);?\s*$/)?.[1];
@@ -26,7 +33,7 @@ try {
       const payload=JSON.parse(json);
       const paths=payload.route?.paths;
       const geometry=paths?.flatMap(path=>path.steps??[]).filter(step=>typeof step.polyline==='string').length ?? 0;
-      walkingObserved ||= geometry>0;
+      if(geometry>0) walkingRequests.add([url.searchParams.get('origin'),url.searchParams.get('destination')].join('→'));
       console.log('AMap walking status:', String(payload.infocode ?? payload.status??'unknown'), 'geometry steps:',geometry);
     } catch { /* Report a failed acceptance gate, not request content. */ }
   });
@@ -64,10 +71,23 @@ try {
   await page.screenshot({path:join(out,'02-event-replay.png'),animations:'disabled'});
   if(process.env.VOG_EXPECT_MAP==='1') {
     await page.locator('.task-event-pin').first().waitFor({timeout:35000});
-    for(let i=0;i<35&&!walkingObserved;i++) await new Promise(resolve=>setTimeout(resolve,1000));
-    assert(walkingObserved,'No verified walking geometry returned by AMap');
-    await page.getByTestId('planned-routes').waitFor({timeout:65000});
+    const allRoutes=page.locator('[data-testid="planned-routes"][data-segments="4"]');
+    await allRoutes.waitFor({timeout:75000});
+    assert(walkingRequests.size>=4,'Expected genuine walking geometry for each of the four segments');
+    await page.getByRole('button',{name:'全部命中',exact:true}).click();
+    await allRoutes.waitFor();
+    await hits.first().click();
+    await hits.last().click();
+    await allRoutes.waitFor();
+    console.log('PASS: four provider routes survive timeline scrubbing');
     await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
+    satelliteMode=true;
+    await page.getByRole('button',{name:'卫星视图',exact:true}).click();
+    for(let i=0;i<30&&!satelliteTile;i++) await new Promise(resolve=>setTimeout(resolve,1000));
+    assert(satelliteTile,'Did not observe a successfully loaded provider satellite tile');
+    await allRoutes.waitFor();
+    await page.screenshot({path:join(out,'04-satellite.png'),animations:'disabled'});
+    console.log('PASS: a real AMap satellite tile with all route overlays retained');
   }
   console.log('PASS: menu, persisted task selection, five hits, and two original 640×360 playback seeks');
 } finally {

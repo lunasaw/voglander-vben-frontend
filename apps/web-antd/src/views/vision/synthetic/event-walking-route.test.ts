@@ -42,3 +42,35 @@ describe('event-based route planning', () => {
     expect(await walk([116, 40], [116.1, 40])).toBeNull();
   });
 });
+
+it('retries a transient provider error and keeps a successful route in cache', async () => {
+  const p=(lng:number,lat:number)=>({getLng:()=>lng,getLat:()=>lat});
+  let calls=0;
+  const walk=createWalkingPlanner({plugin:(_, ready)=>ready(),Walking:class {
+    search(_start:Point,_end:Point,done:(status:string,data?:{routes:{steps:{path:ReturnType<typeof p>[]}[]}[]})=>void) {
+      if(++calls===1) return done('error');
+      done('complete',{routes:[{steps:[{path:[p(116,40),p(116.1,40.1)]}]}]});
+    }
+  }},1000);
+  expect(await walk([116,40],[116.1,40.1])).toEqual([[116,40],[116.1,40.1]]);
+  await walk([116,40],[116.1,40.1]);
+  expect(calls).toBe(2);
+});
+
+it('does not cache a failed plan forever or request all segments sequentially', async () => {
+  const calls:{complete:()=>void; start:Point}[]=[];
+  const walk=createWalkingPlanner({plugin:(_, ready)=>ready(), Walking:class {
+    search(from:Point,_:Point,done:(status:string)=>void) {
+      calls.push({start:from,complete:()=>done('no_data')});
+    }
+  }},1000);
+  const first=walk([116,40],[116.1,40]);
+  const second=walk([116.1,40],[116.2,40]);
+  await vi.waitFor(()=>expect(calls).toHaveLength(2));
+  calls[0]!.complete();calls[1]!.complete();
+  expect(await first).toBeNull();expect(await second).toBeNull();
+  const repeat=walk([116,40],[116.1,40]);
+  await vi.waitFor(()=>expect(calls).toHaveLength(3));
+  calls[2]!.complete();
+  expect(await repeat).toBeNull();
+});

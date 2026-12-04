@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AMapSdk, Marker, Surface } from '#/views/device/map/amap';
 import type { ScanRound, TaskObservation } from './task-timeline';
+import type { SegmentState } from './route-work';
 import type { WalkingSdk } from './event-walking-route';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -14,6 +15,7 @@ import { loadSdk } from '#/views/device/map/amap';
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
+import { createRouteWork } from './route-work';
 import { evidence } from './workspace';
 
 type Mode = 'ARCHIVE' | 'CONTINUOUS_LIVE' | 'SINGLE_LIVE';
@@ -72,6 +74,8 @@ const issue = ref('');
 const notice = ref('');
 const mediaError = ref('');
 const mapWarning = ref('');
+const mapBooting = ref(false);
+const satelliteWarning = ref('');
 const routeWarning = ref(false);
 const pendingPaths = ref(0);
 const drawnPaths = ref(0);
@@ -122,14 +126,17 @@ const focusLabel = computed(() => {
 
 let map:Surface|undefined;
 let sdk:MapSdk|undefined;
-let planner:ReturnType<typeof createWalkingPlanner>|undefined;
-let shapes:Marker[]=[];
+let routeWork: ReturnType<typeof createRouteWork> | undefined;
+let markerShapes: Marker[]=[];
+let walkingLines=new Map<string,Marker>();
+let layers: { roads: unknown; satellite?: unknown; labels?: unknown } | undefined;
+let hasFit=false;
 let timer:ReturnType<typeof setInterval>|undefined;
 let disposed=false;
 let generation=0;
 let loading=false;
 let mediaGeneration=0;
-let paint=0;
+
 let rendered='';
 let priorSatellite=false;
 let autoCentered='';
@@ -181,6 +188,7 @@ async function selectTask(id:string) {
   focus.value=undefined;
   autoFollow.value=true;
   autoCentered='';
+  hasFit=false;
   wipeMedia();
   await refresh();
 }
@@ -268,15 +276,72 @@ async function action(kind:'fixture'|'stop') {
   finally { busy.value=false; }
 }
 async function initMap() {
+  if(mapBooting.value || map || disposed) return;
+  mapBooting.value=true;
+  mapWarning.value='';
   try {
     const config=await requestClient.get<{webKey:string}>('/api/v1/device-map',{suppressGlobalError:true});
-    if(!config.webKey) {mapWarning.value='未配置地图服务。事件时间轴和原始证据仍可使用。';return;}
+    if(!config.webKey) {mapWarning.value='该环境未配置高德地图 JS Key。';return;}
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
     map=new sdk.Map(host.value,{viewMode:'2D',zoom:4});
-    planner=createWalkingPlanner(sdk,16_000);
-    await draw();
-  } catch { if(!disposed) mapWarning.value='地图服务不可用，仍可打开原始证据'; }
+    const planner=createWalkingPlanner(sdk,10_000);
+    routeWork=createRouteWork(segment=>planner(segment.start,segment.end), renderRoutes);
+    if(sdk.ToolBar) map.addControl(new sdk.ToolBar({position:'RT'}));
+    if(sdk.Scale) map.addControl(new sdk.Scale({position:'LB'}));
+    draw();
+  } catch {
+    if(!disposed) {
+      map?.destroy();
+      map=undefined;
+      mapWarning.value='高德地图没加载成功。可以重试，或先看事件与原录像。';
+    }
+  } finally {
+    if(!disposed) mapBooting.value=false;
+  }
+}
+
+function renderRoutes(entries:SegmentState[]) {
+  if(!map || disposed) return;
+  routeWarning.value=entries.some(e=>e.state==='failed');
+  pendingPaths.value=entries.filter(e=>e.state==='pending').length;
+  const wanted=new Map<string,SegmentState>(entries.filter(e=>e.state==='ready')
+    .map(e=>[`${e.segment.key}:${e.segment.start}:${e.segment.end}`,e] as const));
+  for(const [key,line] of walkingLines) {
+    if(!wanted.has(key)) { map.remove(line);walkingLines.delete(key); }
+  }
+  if(sdk?.Polyline) {
+    for(const [key,item] of wanted) {
+      if(item.state!=='ready' || walkingLines.has(key)) continue;
+      const line=new sdk.Polyline({path:item.path,strokeColor:'#e11d48',strokeOpacity:0.95,
+        strokeWeight:5,strokeStyle:'dashed',showDir:true,zIndex:50});
+      map.add(line);
+      walkingLines.set(key,line);
+    }
+  } else if(wanted.size) routeWarning.value=true;
+  drawnPaths.value=walkingLines.size;
+}
+
+function fitMap() {
+  if(map && markerShapes.length) map.setFitView(markerShapes,false,[48,48,48,48],17);
+}
+
+function switchLayers() {
+  if(!map || !sdk || priorSatellite===satellite.value) return;
+  priorSatellite=satellite.value;
+  satelliteWarning.value='';
+  if(!layers) layers={roads:new sdk.TileLayer({zIndex:1})};
+  if(!satellite.value) {map.setLayers([layers.roads]);return;}
+  if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) {
+    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
+    priorSatellite=false;
+    satellite.value=false;
+    return;
+  }
+  layers.satellite??=new sdk.TileLayer.Satellite({zIndex:2});
+  layers.labels??=new sdk.TileLayer.RoadNet({zIndex:3});
+  // Keep the provider's vector layer visible for any tiles the satellite layer has not loaded yet.
+  map.setLayers([layers.roads,layers.satellite,layers.labels]);
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');
@@ -285,48 +350,37 @@ function pinContent(event:TaskObservation) {
   node.setAttribute('aria-label',node.title);
   return node;
 }
-async function draw() {
+function draw() {
   if (!map || !sdk) return;
-  const fingerprint=JSON.stringify([rows.value.map(r=>r.eventId),focus.value?.eventId,interactive.value,current.value?.result?.detector]);
-  if(fingerprint===rendered) return;
-  rendered=fingerprint;
-  const guard=++paint;
-  for (const shape of shapes) map.remove(shape);
-  shapes=[];
-  const pins:Marker[]=[];
-  for(const event of rows.value) {
-    const position=mapPosition(event);
-    if(!position) continue;
-    const mark=new sdk.Marker({position,anchor:'center',content:pinContent(event),zIndex:event.eventId===focus.value?.eventId?200:110});
-    mark.on('click',()=>void show(event));
-    map.add(mark);
-    pins.push(mark);
-    shapes.push(mark);
+  switchLayers();
+  const signature=JSON.stringify(rows.value.map(r=>[r.eventId,r.position]));
+  const fingerprint=JSON.stringify([signature,focus.value?.eventId]);
+  if(fingerprint!==rendered) {
+    rendered=fingerprint;
+    for (const marker of markerShapes) map.remove(marker);
+    markerShapes=[];
+    for(const event of rows.value) {
+      const position=mapPosition(event);
+      if(!position) continue;
+      const mark=new sdk.Marker({position,anchor:'center',content:pinContent(event),zIndex:event.eventId===focus.value?.eventId?200:110});
+      mark.on('click',()=>void show(event));
+      map.add(mark);
+      markerShapes.push(mark);
+    }
+    const pos=focus.value && mapPosition(focus.value);
+    if(!hasFit && markerShapes.length) {
+      hasFit=true;
+      autoCentered=focus.value?.eventId??'';
+      if (markerShapes.length===1 && pos) map.setZoomAndCenter(16,pos);
+      else fitMap();
+    } else if(pos && focus.value && autoCentered!==focus.value.eventId) {
+      autoCentered=focus.value.eventId;
+      map.setZoomAndCenter(map.getZoom(),pos);
+    }
   }
-  const pos=focus.value && mapPosition(focus.value);
-  if(pos && focus.value && autoCentered!==focus.value.eventId) {
-    autoCentered=focus.value.eventId;
-    map.setZoomAndCenter(interactive.value?17:15,pos);
-  } else if(!pos && pins.length) map.setFitView(pins,false,[45,45,45,45],16);
-  if(priorSatellite!==interactive.value) {
-    priorSatellite=interactive.value;
-    map.setLayers(interactive.value?[new sdk.TileLayer.Satellite(),new sdk.TileLayer.RoadNet()]:[new sdk.TileLayer()]);
-  }
-  const segments=eventSegments(rows.value,current.value?.result?.detector).slice(-25);
-  routeWarning.value=false;
-  drawnPaths.value=0;
-  pendingPaths.value=segments.length;
-  if(!planner || !sdk.Polyline) {routeWarning.value=!!segments.length;pendingPaths.value=0;return;}
-  for(const segment of segments) {
-    const path=await planner(segment.start,segment.end);
-    if(guard!==paint || disposed || !map || !sdk?.Polyline) return;
-    pendingPaths.value--;
-    if(!path) {routeWarning.value=true;continue;}
-    const line=new sdk.Polyline({path,strokeColor:'#ef4444',strokeWeight:4,strokeStyle:'dashed',showDir:true,zIndex:50});
-    map.add(line);shapes.push(line);drawnPaths.value++;
-  }
+  routeWork?.sync(eventSegments(rows.value,current.value?.result?.detector).slice(-25));
 }
-watch([rows,focus,interactive,()=>current.value?.result?.detector],()=>void draw());
+watch([rows,focus,satellite,()=>current.value?.result?.detector],draw);
 onMounted(async()=>{
   void refresh();
   void refreshChannels();
@@ -336,7 +390,7 @@ onMounted(async()=>{
 });
 onBeforeUnmount(()=>{
   disposed=true;
-  paint++;
+  routeWork?.sync([]);
   if(timer) clearInterval(timer);
   wipeMedia();
   map?.destroy();
@@ -377,7 +431,7 @@ onBeforeUnmount(()=>{
           <Tag v-if="current" :color="terminal.has(current.state)?'default':'processing'">{{statusText[current.state]??current.state}}</Tag>
           <Tag v-if="current" color="red">{{focusLabel}}</Tag>
           <Button v-if="current && !terminal.has(current.state) && current.state!=='CANCELLING'" danger :disabled="busy" @click="action('stop')">停止任务</Button>
-          <Button v-if="current && current.name!=='演练 · 录像检测'" :type="satellite?'primary':'default'" @click="satellite=!satellite">卫星视图</Button>
+
         </Space>
         <Progress v-if="current" class="mt-3" :percent="percent" :status="current.state==='FAILED'?'exception':undefined" />
         <Alert v-if="current?.lastFailure" :message="current.lastFailure" type="warning"/>
@@ -390,11 +444,24 @@ onBeforeUnmount(()=>{
 
       <div class="task-observation-grid">
         <Card title="事件地图" size="small" class="overflow-hidden">
-          <template #extra><Tag color="volcano">高德规划路线（非实际行走轨迹）</Tag></template>
-          <Alert v-if="mapWarning" :message="mapWarning" type="warning" />
-          <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning" />
+          <template #extra>
+            <Space wrap>
+              <Button size="small" :disabled="mapBooting || !!mapWarning" @click="fitMap">全部命中</Button>
+              <Button size="small" :disabled="mapBooting || !!mapWarning" :type="satellite?'primary':'default'"
+                @click="satellite=!satellite">卫星视图</Button>
+            </Space>
+          </template>
+          <div class="mb-2"><Tag color="volcano">高德规划路线（非实际行走轨迹）</Tag></div>
+          <p v-if="mapBooting" role="status" class="mb-2 text-sm opacity-75">正在连接高德地图…</p>
+          <Alert v-if="mapWarning" :message="mapWarning" type="warning">
+            <template #action><Button size="small" @click="initMap">重试地图</Button></template>
+          </Alert>
+          <Alert v-else-if="routeWarning" message="部分高德路线不可用，未用直线替代。" type="warning">
+            <template #action><Button size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试缺失路段</Button></template>
+          </Alert>
+          <p v-if="satelliteWarning" class="mb-2 text-sm opacity-75">{{satelliteWarning}}</p>
           <div class="task-map-shell">
-            <div ref="host" class="task-map" :class="{ satellite:interactive }"></div>
+            <div ref="host" class="task-map" :class="{ satellite }"></div>
             <div v-if="interactive && hasCoordinate && !mapWarning && !isLost && autoFollow" class="task-reticle" aria-hidden="true"></div>
           </div>
           <p v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths" class="mt-2 text-sm opacity-75">
