@@ -3,15 +3,19 @@ import type { ZlmMediaApi } from '#/api/media/zlm-media';
 
 import { computed, ref, watch } from 'vue';
 
+import { useAppConfig } from '@vben/hooks';
 import { Copy, RotateCw, Square } from '@vben/icons';
+import { useAccessStore } from '@vben/stores';
 
 import { Button, message, Modal, Spin } from 'ant-design-vue';
 
+import { buildMediaPreviewUrls } from '#/api/media/media-preview';
 import {
   getZlmMediaInfo,
   getZlmMediaPlayUrls,
   getZlmMediaSnapshotUrl,
 } from '#/api/media/zlm-media';
+import { getCurrentNodeKey } from '#/utils/node-state';
 
 import MediaPlayer from '../views/media/media-player/index.vue';
 
@@ -58,6 +62,20 @@ const visible = computed({
   set: (value) => emit('update:open', value),
 });
 
+const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
+const access = useAccessStore();
+const previewUrls = computed(() => {
+  const target = props.streamParams;
+  const node = props.nodeKey || getCurrentNodeKey();
+  if (!target || !node) return undefined;
+  return buildMediaPreviewUrls(apiURL || '', {
+    node, vhost: target.vhost, app: target.app, stream: target.stream,
+  });
+});
+const previewHeaders = computed(() => access.accessToken
+  ? { Authorization: `Bearer ${access.accessToken}` }
+  : undefined);
+
 const loading = ref(false);
 const playerRef = ref();
 const currentPlayingFormat = ref('');
@@ -82,6 +100,7 @@ const hasPlayUrls = computed(() => {
   if (!playUrls.value) return false;
   const urls = playUrls.value;
   return (
+    previewUrls.value ||
     urls.rtsp ||
     urls.rtmp ||
     urls.httpFlv ||
@@ -117,19 +136,25 @@ const formatTotalBytes = computed(() => {
 
 // 监听流参数变化，自动加载数据
 watch(
-  () => [props.streamParams, props.open],
-  async ([newParams, newOpen], [oldParams, oldOpen]) => {
-    // 只有在模态框从关闭状态打开，且有流参数时才加载数据
-    if (newOpen && newParams && (!oldOpen || !oldParams)) {
-      await loadStreamData();
+  () => [props.streamParams, props.open, props.nodeKey],
+  () => {
+    loadGeneration++;
+    if (props.open && props.streamParams) {
+      currentPlayingFormat.value = previewUrls.value ? 'httpFlv' : '';
+      playUrls.value = null;
+      mediaInfo.value = null;
+      void loadStreamData();
     }
   },
 );
+
+let loadGeneration = 0;
 
 // 加载流数据
 async function loadStreamData() {
   if (!props.streamParams) return;
 
+  const generation = ++loadGeneration;
   loading.value = true;
   try {
     // 并行请求媒体信息和播放地址
@@ -139,6 +164,8 @@ async function loadStreamData() {
         : Promise.resolve(null),
       getZlmMediaPlayUrls(props.streamParams, props.nodeKey),
     ]);
+
+    if (generation !== loadGeneration || !props.open) return;
 
     if (props.showDetails && mediaInfoResponse) {
       mediaInfo.value = mediaInfoResponse;
@@ -154,10 +181,11 @@ async function loadStreamData() {
           : (playUrlsResponse as ZlmMediaApi.PlayUrls);
     }
   } catch (error) {
+    if (generation !== loadGeneration || !props.open) return;
     console.error('加载流数据失败:', error);
     message.error('加载流数据失败，请稍后重试');
   } finally {
-    loading.value = false;
+    if (generation === loadGeneration) loading.value = false;
   }
 }
 
@@ -193,7 +221,7 @@ function handleClose() {
 }
 
 // 播放指定格式
-function playFormat(format: string, _url: string) {
+function playFormat(format: string, _url?: string) {
   // 先校验格式支持
   if (!isFormatSupported(format)) {
     message.warning({
@@ -262,6 +290,7 @@ function handleFormatNotSupported(data: { format: string; message: string }) {
 
 // 获取格式支持状态
 function isFormatSupported(format: string): boolean {
+  if (format === 'webrtc') return !!previewUrls.value && typeof RTCPeerConnection !== 'undefined';
   const supportedFormats = ['hls', 'httpFlv', 'wsFlv', 'httpFmp4'];
 
   // WS-fMP4 需要专门的WebSocket播放器，标准Video.js不支持
@@ -586,6 +615,13 @@ defineExpose({
               (当前: {{ getFormatDisplayName(currentPlayingFormat) }})
             </span>
             <span class="player-action-buttons">
+              <Button v-if="previewUrls" size="small" title="HTTP-FLV 实时预览"
+                :type="currentPlayingFormat === 'httpFlv' ? 'primary' : 'default'"
+                @click="playFormat('httpFlv')">HTTP-FLV</Button>
+              <Button v-if="previewUrls" size="small" title="WebRTC 实时预览"
+                :disabled="!isFormatSupported('webrtc')"
+                :type="currentPlayingFormat === 'webrtc' ? 'primary' : 'default'"
+                @click="playFormat('webrtc')">WebRTC</Button>
               <Button
                 type="text"
                 @click="handleRefreshPlayer"
@@ -632,8 +668,11 @@ defineExpose({
             <MediaPlayer
               ref="playerRef"
               :play-urls="playUrls"
+              :preview-urls="previewUrls"
+              :preview-headers="previewHeaders"
+              :current-format="currentPlayingFormat"
               :height="400"
-              :autoplay="false"
+              :autoplay="!!previewUrls"
               :controls="true"
               :fluid="true"
               @format-not-supported="handleFormatNotSupported"

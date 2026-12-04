@@ -8,6 +8,7 @@ export interface BasePlayerProps {
   autoplay?: boolean;
   controls?: boolean;
   fluid?: boolean;
+  previewHeaders?: Record<string, string>;
 }
 
 export interface BasePlayerEmits {
