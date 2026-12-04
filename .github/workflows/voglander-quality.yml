@@ -1,0 +1,33 @@
+name: Voglander frontend quality
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voglander-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.repository == 'lunasaw/voglander-vben-frontend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Setup Node and pnpm
+        uses: ./.github/actions/setup-node
+      - name: Full application type check
+        run: pnpm --filter @vben/web-antd typecheck
+      - name: Vision workbench regression tests
+        run: pnpm exec vitest run apps/web-antd/src/views/vision/synthetic
+      - name: Build deployable frontend
+        run: pnpm --filter @vben/web-antd build

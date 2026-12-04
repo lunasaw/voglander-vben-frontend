@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const host = process.env.VOG_BASE_URL || 'http://127.0.0.1:8080';
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE || undefined});
+const page = await browser.newPage({viewport:{width:1400,height:1080}});
+const popup = page.locator('.ant-select-dropdown:visible');
+try {
+  await page.goto(host);
+  await page.getByRole('textbox', {name:'请输入用户名'}).fill('admin');
+  await page.locator('input[type=password]').fill(process.env.VOG_ADMIN_PASSWORD);
+  const posted = page.waitForResponse(r => r.url().endsWith('/api/auth/login') && r.request().method()==='POST');
+  await page.getByRole('button',{name:'login',exact:true}).click();
+  assert.equal((await (await posted).json()).code,0);
+  await page.getByText('视觉任务',{exact:true}).first().waitFor();
+  await page.goto(host+'/#/image/collection');
+  await page.getByRole('button',{name:'新建采集',exact:true}).click({timeout:12000});
+  const drawer = page.getByRole('dialog').last();
+  const channel = drawer.locator('.ant-select').filter({hasText:/输入通道 ID 或名称搜索/});
+  const device = drawer.locator('.ant-select').filter({hasText:/输入设备 ID 或名称搜索/});
+  const isDisabled = (control) => control.getByRole('combobox').isDisabled();
+  assert(await isDisabled(channel), 'Channel field should require a selected device');
+  await device.click();
+  await popup.locator('.ant-select-item-option').first().click({timeout:10000});
+  await channel.and(drawer.locator('.ant-select:not(.ant-select-disabled)')).waitFor({timeout:5000});
+  await channel.click();
+  await popup.locator('.ant-select-item-option').first().waitFor({timeout:10000});
+  await page.goto(host+'/#/system/menu');
+  await page.getByRole('button',{name:/创建菜单|新建菜单|新增菜单/}).first().click({timeout:12000});
+  const menu = page.getByRole('dialog').last();
+  const badge = menu.getByRole('textbox',{name:'徽章内容'});
+  assert(await badge.isDisabled(), 'Badge input starts disabled unless textual mode');
+  await menu.getByRole('combobox',{name:'徽标类型'}).click({timeout:5000});
+  await popup.getByText('文字',{exact:true}).click({timeout:5000});
+  await badge.and(menu.locator('input:not([disabled])')).waitFor({timeout:5000});
+  console.log('PASS capture device/channel dependency and menu badge controls');
+} catch (error) {
+  const forms = await page.locator('[role=dialog]').allTextContents();
+  console.log(page.url(), forms.map(s=>s.slice(0,1200)), (await page.locator('body').innerText()).slice(0,1100));
+  throw error;
+} finally { await browser.close(); }
