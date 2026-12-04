@@ -11,16 +11,31 @@ export function visibleCoverage(view: Box, tiles: Box[]) {
   return covered/24;
 }
 
-/** Availability is based on decoded, laid-out imagery, not request success. */
-export function satelliteCoverage(host: HTMLElement) {
-  const tiles=[...host.querySelectorAll<HTMLImageElement>('.amap-layer-tile img')].flatMap(image=>{
-    let url:URL;
-    try { url=new URL(image.src,location.href); } catch { return []; }
-    if(!/(^|\.)((amap|autonavi)\.com)$/.test(url.hostname)
-      || (!/^webst/i.test(url.hostname) && !/satellite/i.test(url.pathname) && url.searchParams.get('style')!=='6')
-      || !image.complete || image.naturalWidth<128) return [];
-    const rect=image.getBoundingClientRect();
-    return rect.width>=100&&rect.height>=100?[rect]:[];
+export type BaseLayer = 'road' | 'satellite';
+export const MIN_TILE_COVERAGE = 21 / 24;
+
+export function tileKind(url: URL, ownOrigin: string): BaseLayer | undefined {
+  if (!/(^|\.)(amap|autonavi)\.com$/.test(url.hostname)
+    && !(url.origin === ownOrigin && url.pathname.startsWith('/_AMapService/'))) return;
+  const style = url.searchParams.get('style');
+  if (style === '6' || /satellite/i.test(url.pathname) || /^webst\d*\./i.test(url.hostname)) return 'satellite';
+  if (/\/(?:appmaptile|tile)(?:[./]|$)/i.test(url.pathname) && (!style || ['7','8'].includes(style))) return 'road';
+}
+
+/** Check decoded provider images, not SDK readiness or overlays. */
+export function baseLayerCoverage(host: HTMLElement, layer: BaseLayer, warming = false) {
+  const ownOrigin = host.ownerDocument.location.origin;
+  const tiles = [...host.querySelectorAll<HTMLImageElement>('.amap-layer-tile img')].flatMap(image => {
+    let url: URL;
+    try { url = new URL(image.currentSrc || image.src, ownOrigin); } catch { return []; }
+    if (tileKind(url, ownOrigin) !== layer || !image.complete || image.naturalWidth < 128) return [];
+    for (let element: HTMLElement | null = image; element && element !== host; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      if (style.visibility !== 'visible' || style.display === 'none'
+        || Number(style.opacity) < (warming ? .001 : .9)) return [];
+    }
+    const rect = image.getBoundingClientRect();
+    return rect.width >= 100 && rect.height >= 100 ? [rect] : [];
   });
-  return visibleCoverage(host.getBoundingClientRect(),tiles);
+  return visibleCoverage(host.getBoundingClientRect(), tiles);
 }
