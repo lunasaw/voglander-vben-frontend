@@ -56,11 +56,11 @@ async function loadList() {
   }
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{ platformId?: string }>({
   footer: false,
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      const data = drawerApi.getData<{ platformId?: string }>();
+      const data = drawerApi.getData();
       platformId.value = data?.platformId ?? '';
       list.value = [];
       loadList();

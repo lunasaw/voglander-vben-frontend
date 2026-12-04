@@ -42,14 +42,14 @@ function parseChannels(): CascadeChannelApi.BatchBindItem[] {
     .filter((item) => item.localChannelId);
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{
+  platformId?: string;
+  platformOptions?: Array<{ label: string; value: string }>;
+}>({
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      const data = drawerApi.getData<{
-        platformId?: string;
-        platformOptions?: Array<{ label: string; value: string }>;
-      }>();
+      const data = drawerApi.getData();
       platformOptions.value = data?.platformOptions ?? [];
       platformId.value = data?.platformId ?? '';
       channelsText.value = '';

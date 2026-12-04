@@ -33,13 +33,13 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DeviceApi.DeviceVO>({
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
       return;
     }
-    const data = drawerApi.getData<DeviceApi.DeviceVO>();
+    const data = drawerApi.getData();
     if (data?.id) {
       // 回填：仅取后端可更新字段，时间/通道等运行态不入表单。
       formApi.setValues({

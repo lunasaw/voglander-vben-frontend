@@ -47,10 +47,10 @@ const deviceEvents = computed(() => {
   });
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DeviceDrawerData>({
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData<DeviceDrawerData>();
+      const data = drawerApi.getData();
       current.value = data ?? null;
       autoLive.value = !!data?.__autoLive;
     } else {

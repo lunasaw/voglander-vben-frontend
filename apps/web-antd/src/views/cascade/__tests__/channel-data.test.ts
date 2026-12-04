@@ -37,7 +37,12 @@ describe('cascade/channel/data', () => {
     it('编辑模式下身份字段只读（platformId/localDeviceId/localChannelId）', () => {
       const schema = useChannelFormSchema(true, []);
       for (const f of ['platformId', 'localDeviceId', 'localChannelId']) {
-        const field = schema.find((s) => s.fieldName === f);
+        const field = schema
+          .filter(
+            (s): s is Extract<typeof s, { fieldName: string }> =>
+              s.fieldName !== undefined,
+          )
+          .find((s) => s.fieldName === f);
         expect((field?.componentProps as any)?.disabled).toBe(true);
       }
     });

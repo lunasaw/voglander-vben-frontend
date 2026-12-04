@@ -7,7 +7,7 @@ import type {
 } from '@vben-core/form-ui';
 
 import type { VxeGridProps } from './types';
-import type { ViewedRowHelper } from './use-viewed-row';
+import type { ViewedRowHelper } from './viewed-row';
 
 import { toRaw } from 'vue';
 
@@ -23,10 +23,12 @@ import {
 function getDefaultState(): VxeGridProps {
   return {
     class: '',
+    formClass: '',
     gridClass: '',
     gridOptions: {},
     gridEvents: {},
     formOptions: undefined,
+    segmented: false,
     showSearchForm: true,
   };
 }
@@ -34,7 +36,7 @@ function getDefaultState(): VxeGridProps {
 export class VxeGridApi<
   T extends Record<string, any> = any,
   D extends BaseFormComponentType = BaseFormComponentType,
-  P extends Record<string, any> = Record<never, never>,
+  P extends Record<string, any> = Record<string, never>,
   TFormValues extends FormValues = FormValues,
   TSubmitValues extends FormValues = TFormValues,
 > {
@@ -55,15 +57,7 @@ export class VxeGridApi<
 
   private stateHandler: StateHandler;
 
-  constructor(
-    options: VxeGridProps<
-      T,
-      D,
-      P,
-      TFormValues,
-      TSubmitValues
-    > = {} as VxeGridProps<T, D, P, TFormValues, TSubmitValues>,
-  ) {
+  constructor(options: VxeGridProps<T, D, P, TFormValues, TSubmitValues> = {}) {
     const storeState = { ...options };
 
     const defaultState = getDefaultState();

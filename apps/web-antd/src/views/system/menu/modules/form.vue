@@ -59,10 +59,11 @@ const schema: VbenFormSchema[] = [
           return !(await isMenuNameExists(value, formData.value?.id));
         },
         {
-          error: ({ input }) => $t('ui.formRules.alreadyExists', [
-            $t('system.menu.menuName'),
-            String(input),
-          ]),
+          error: ({ input }) =>
+            $t('ui.formRules.alreadyExists', [
+              $t('system.menu.menuName'),
+              String(input),
+            ]),
         },
       ),
   },
@@ -142,10 +143,11 @@ const schema: VbenFormSchema[] = [
           return !(await isMenuPathExists(value, formData.value?.id));
         },
         {
-          error: ({ input }) => $t('ui.formRules.alreadyExists', [
-            $t('system.menu.path'),
-            String(input),
-          ]),
+          error: ({ input }) =>
+            $t('ui.formRules.alreadyExists', [
+              $t('system.menu.path'),
+              String(input),
+            ]),
         },
       ),
   },
@@ -441,11 +443,11 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<SystemMenuApi.SystemMenu>({
   onConfirm: onSubmit,
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData<SystemMenuApi.SystemMenu>();
+      const data = drawerApi.getData();
       if (data?.type === 'link') {
         data.linkSrc = data.meta?.link;
       } else if (data?.type === 'embedded') {

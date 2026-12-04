@@ -29,7 +29,8 @@
     "file": "文件",
     "crop-image": "裁剪图片",
     "upload-image": "点击上传图片",
-    "collapsible": "单项表单折叠"
+    "collapsible": "单项表单折叠",
+    "labelWidth": "Label 自动宽度"
   },
   "vxeTable": {
     "title": "Vxe 表格",
@@ -42,7 +43,11 @@
     "editRow": "行编辑",
     "custom-cell": "自定义单元格",
     "form": "搜索表单",
+    "segmented": "分段布局",
     "viewed": "行标记"
+  },
+  "tableAction": {
+    "title": "表格操作"
   },
   "captcha": {
     "title": "验证码",
