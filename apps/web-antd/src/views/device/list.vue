@@ -4,6 +4,7 @@ import type {
   VxeTableGridOptions,
 } from '#/adapter/vxe-table';
 import type { DeviceApi } from '#/api/device';
+import type { OnvifCamera } from '#/api/media/onvif';
 
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -11,7 +12,7 @@ import { useRouter } from 'vue-router';
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 
-import { Button, message, Modal } from 'ant-design-vue';
+import { Button, message, Modal, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -20,6 +21,11 @@ import {
   deleteDeviceChannelBatch,
   getDevicePage,
 } from '#/api/device';
+import {
+  getOnvifDevice,
+  loadOnvifNodes,
+  loadOnvifState,
+} from '#/api/media/onvif';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 
@@ -29,6 +35,7 @@ import {
   useColumns,
   useGridFormSchema,
 } from './data';
+import OnvifDetail from '../media/onvif/detail.vue';
 import DeviceDetail from './modules/device-detail.vue';
 import DeviceForm from './modules/device-form.vue';
 
@@ -43,6 +50,38 @@ import DeviceForm from './modules/device-form.vue';
  */
 const { hasAccessByCodes } = useAccess();
 const router = useRouter();
+const onvifPrefix = 'onvif-';
+function isOnvifAsset(row: DeviceApi.DeviceVO) {
+  return row.type === 3 && row.deviceId.startsWith(onvifPrefix);
+}
+const onvifOpen = ref(false);
+const onvifCamera = ref<null | OnvifCamera>(null);
+const onvifState = ref({ enabled: false, nativeUri: false });
+const onvifNodes = ref<{ id: string; name: string }[]>([]);
+let onvifRequest = 0;
+async function openOnvif(row?: DeviceApi.DeviceVO) {
+  if (!hasAccessByCodes(['Media:Onvif:List'])) {
+    message.error($t('device.msg.noPermission'));
+    return;
+  }
+  if (!row) {
+    void router.push('/media/onvif');
+    return;
+  }
+  const request = ++onvifRequest;
+  try {
+    const result = await Promise.all([
+      getOnvifDevice(row.deviceId.slice(onvifPrefix.length)),
+      loadOnvifState(),
+      loadOnvifNodes(),
+    ]);
+    if (request !== onvifRequest) return;
+    [onvifCamera.value, onvifState.value, onvifNodes.value] = result;
+    onvifOpen.value = true;
+  } catch {
+    if (request === onvifRequest) message.error($t('media.onvif.loadError'));
+  }
+}
 
 // 态势带统计源：total 取服务端总数，在线/离线/通道按「当前页」统计（与用户所见一致）。
 const totalDevices = ref(0);
@@ -52,7 +91,7 @@ const onlineCount = computed(
   () => pageRows.value.filter((r) => r.status === 1).length,
 );
 const offlineCount = computed(
-  () => pageRows.value.filter((r) => r.status !== 1).length,
+  () => pageRows.value.filter((r) => !isOnvifAsset(r) && r.status !== 1).length,
 );
 const channelTotal = computed(() =>
   pageRows.value.reduce((sum, r) => sum + (r.channelCount ?? 0), 0),
@@ -144,6 +183,10 @@ watch(events, (list) => {
 });
 
 function onActionClick(e: OnActionClickParams<DeviceApi.DeviceVO>) {
+  if (isOnvifAsset(e.row)) {
+    openOnvif(e.row);
+    return;
+  }
   switch (e.code) {
     case 'delete': {
       onDelete(e.row);
@@ -213,6 +256,10 @@ function onBatchDelete() {
     message.warning($t('device.msg.batchDeleteEmpty'));
     return;
   }
+  if (records.some((row) => isOnvifAsset(row))) {
+    message.warning($t('media.onvif.manageInOnvif'));
+    return;
+  }
   const ids = records.map((r) => r.id);
   Modal.confirm({
     content: $t('device.msg.batchDeleteConfirm', [ids.length]),
@@ -252,6 +299,14 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 <template>
   <Page auto-content-height>
     <DetailDrawer @success="onRefresh" />
+    <OnvifDetail
+      v-if="onvifOpen"
+      v-model:open="onvifOpen"
+      :key="onvifCamera?.id"
+      :camera="onvifCamera"
+      :state="onvifState"
+      :node-options="onvifNodes"
+    />
     <FormDrawer @success="onRefresh" />
 
     <div class="fleet" :class="{ 'is-active': hasOnline }">
@@ -301,6 +356,12 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
         <Grid :table-title="$t('device.fleet.roster')">
           <template #toolbar-tools>
             <Button
+              v-if="hasAccessByCodes(['Media:Onvif:List'])"
+              @click="openOnvif()"
+            >
+              {{ $t('media.onvif.title') }}
+            </Button>
+            <Button
               v-if="hasAccessByCodes(['Device:Device:Delete'])"
               danger
               type="primary"
@@ -310,9 +371,29 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
             </Button>
           </template>
           <!-- 通道数可点击钻取：>0 渲染为链接 → /device/channel/:deviceId -->
+          <template #connectionStatus="{ row }">
+            <Tag v-if="isOnvifAsset(row)">{{
+              $t('media.onvif.checkInDetails')
+            }}</Tag>
+            <Tag v-else :color="row.status === 1 ? 'green' : 'red'">
+              {{
+                $t(
+                  row.status === 1
+                    ? 'device.status.online'
+                    : 'device.status.offline',
+                )
+              }}
+            </Tag>
+          </template>
           <template #channelCount="{ row }">
             <a
-              v-if="(row.channelCount ?? 0) > 0"
+              v-if="isOnvifAsset(row)"
+              class="channel-link"
+              @click="openOnvif(row)"
+              >{{ $t('media.onvif.profile') }}</a
+            >
+            <a
+              v-else-if="(row.channelCount ?? 0) > 0"
               class="channel-link"
               @click="onChannelClick(row)"
             >

@@ -260,19 +260,9 @@ export function useColumns<T = DeviceApi.DeviceVO>(
     {
       field: 'statusName',
       title: $t('device.field.status'),
-      width: 90,
+      width: 110,
       align: 'center',
-      cellRender: {
-        name: 'CellTag',
-        options: [
-          {
-            color: 'success',
-            label: $t('device.status.online'),
-            value: '在线',
-          },
-          { color: 'error', label: $t('device.status.offline'), value: '离线' },
-        ],
-      },
+      slots: { default: 'connectionStatus' },
     },
     {
       field: 'typeName',
@@ -305,7 +295,16 @@ export function useColumns<T = DeviceApi.DeviceVO>(
       field: 'keepaliveTime',
       title: $t('device.field.keepaliveTime'),
       width: 170,
-      formatter: ({ cellValue }: { cellValue?: number }) => formatMs(cellValue),
+      formatter: ({
+        cellValue,
+        row,
+      }: {
+        cellValue?: number;
+        row: DeviceApi.DeviceVO;
+      }) =>
+        row.type === 3 && row.deviceId.startsWith('onvif-')
+          ? '–'
+          : formatMs(cellValue),
     },
     {
       field: 'registerTime',

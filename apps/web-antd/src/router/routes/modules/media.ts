@@ -50,6 +50,15 @@ const routes: RouteRecordRaw[] = [
         component: () => import('#/views/media/stream-proxy/list.vue'),
       },
       {
+        path: '/media/onvif',
+        name: 'media.onvif',
+        meta: {
+          icon: 'mdi:cctv',
+          title: $t('media.onvif.title'),
+        },
+        component: () => import('#/views/media/onvif/index.vue'),
+      },
+      {
         path: '/media/push-proxy',
         name: 'media.pushProxy',
         meta: {
