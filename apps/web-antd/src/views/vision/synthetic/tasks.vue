@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AMapSdk, Marker, Surface } from '#/views/device/map/amap';
+import type { AMapSdk, MapLayer, Marker, Surface } from '#/views/device/map/amap';
 import type { ScanRound, TaskObservation } from './task-timeline';
 import type { SegmentState } from './route-work';
 import type { WalkingSdk } from './event-walking-route';
@@ -129,7 +129,7 @@ let sdk:MapSdk|undefined;
 let routeWork: ReturnType<typeof createRouteWork> | undefined;
 let markerShapes: Marker[]=[];
 let walkingLines=new Map<string,Marker>();
-let layers: { roads: unknown; satellite?: unknown; labels?: unknown } | undefined;
+let layers: { satellite: MapLayer; labels: MapLayer } | undefined;
 let hasFit=false;
 let timer:ReturnType<typeof setInterval>|undefined;
 let disposed=false;
@@ -323,25 +323,34 @@ function renderRoutes(entries:SegmentState[]) {
 }
 
 function fitMap() {
-  if(map && markerShapes.length) map.setFitView(markerShapes,false,[48,48,48,48],17);
+  if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],false,[48,48,48,48],17);
 }
 
 function switchLayers() {
   if(!map || !sdk || priorSatellite===satellite.value) return;
   priorSatellite=satellite.value;
   satelliteWarning.value='';
-  if(!layers) layers={roads:new sdk.TileLayer({zIndex:1})};
-  if(!satellite.value) {map.setLayers([layers.roads]);return;}
+  if(!satellite.value) {
+    layers?.satellite.setMap?.(null);
+    layers?.labels.setMap?.(null);
+    return;
+  }
   if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) {
     satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
     priorSatellite=false;
     satellite.value=false;
     return;
   }
-  layers.satellite??=new sdk.TileLayer.Satellite({zIndex:2});
-  layers.labels??=new sdk.TileLayer.RoadNet({zIndex:3});
-  // Keep the provider's vector layer visible for any tiles the satellite layer has not loaded yet.
-  map.setLayers([layers.roads,layers.satellite,layers.labels]);
+  layers??={satellite:new sdk.TileLayer.Satellite({zIndex:10}),labels:new sdk.TileLayer.RoadNet({zIndex:11})};
+  if(!layers.satellite.setMap || !layers.labels.setMap) {
+    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
+    priorSatellite=false;
+    satellite.value=false;
+    return;
+  }
+  // Add satellite above the existing road map without disposing its already loaded tiles.
+  layers.satellite.setMap(map);
+  layers.labels.setMap(map);
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');

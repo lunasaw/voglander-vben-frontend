@@ -20,12 +20,13 @@ export interface Surface {
   setZoomAndCenter: (zoom: number, coordinates: Point) => void;
   setLayers: (layers: unknown[]) => void;
 }
+export interface MapLayer { setMap?: (map: Surface | null) => void }
 export interface AMapSdk {
   Map: new (host: HTMLElement, options: object) => Surface;
   Marker: new (options: object) => Marker;
   Scale?: new (options: object) => unknown;
   ToolBar?: new (options: object) => unknown;
-  TileLayer: { Satellite: new (options?: object) => unknown; RoadNet: new (options?: object) => unknown } & (new (options?: object) => unknown);
+  TileLayer: { Satellite: new (options?: object) => MapLayer; RoadNet: new (options?: object) => MapLayer } & (new (options?: object) => MapLayer);
   convertFrom: (point: Point, kind: 'gps', done: (status: string, result: { locations?: LngLat[] }) => void) => void;
 }
 type AMapWindow = Window & { AMap?: AMapSdk; _AMapSecurityConfig?: { serviceHost: string } };
@@ -62,7 +63,7 @@ function requestSdk(key: string): Promise<AMapSdk> {
     const ready = () => {
       if (sdkReady(host.AMap) && close()) resolve(host.AMap);
     };
-    const timeout = setTimeout(fail, 12_000);
+    const timeout = setTimeout(fail, 20_000);
     callbacks[callback] = ready;
     const params = new URLSearchParams({v:'2.0', key, callback, plugin:'AMap.ToolBar,AMap.Scale'});
     script.src = `https://webapi.amap.com/maps?${params}`;

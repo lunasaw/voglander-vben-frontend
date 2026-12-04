@@ -70,7 +70,7 @@ try {
     v.videoWidth===640&&v.currentTime>0));
   await page.screenshot({path:join(out,'02-event-replay.png'),animations:'disabled'});
   if(process.env.VOG_EXPECT_MAP==='1') {
-    await page.locator('.task-event-pin').first().waitFor({timeout:35000});
+    await page.locator('.task-event-pin').first().waitFor({timeout:55000});
     const allRoutes=page.locator('[data-testid="planned-routes"][data-segments="4"]');
     await allRoutes.waitFor({timeout:75000});
     assert(walkingRequests.size>=4,'Expected genuine walking geometry for each of the four segments');
@@ -79,12 +79,14 @@ try {
     await hits.first().click();
     await hits.last().click();
     await allRoutes.waitFor();
+    await page.getByRole('button',{name:'全部命中',exact:true}).click();
     console.log('PASS: four provider routes survive timeline scrubbing');
     await page.screenshot({path:join(out,'03-walking-planner.png'),animations:'disabled'});
     satelliteMode=true;
     await page.getByRole('button',{name:'卫星视图',exact:true}).click();
     for(let i=0;i<30&&!satelliteTile;i++) await new Promise(resolve=>setTimeout(resolve,1000));
     assert(satelliteTile,'Did not observe a successfully loaded provider satellite tile');
+    await new Promise(resolve=>setTimeout(resolve,4000));
     await allRoutes.waitFor();
     await page.screenshot({path:join(out,'04-satellite.png'),animations:'disabled'});
     console.log('PASS: a real AMap satellite tile with all route overlays retained');
