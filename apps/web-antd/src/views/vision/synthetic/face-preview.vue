@@ -6,7 +6,7 @@ import { Button } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
 
-const props=defineProps<{camera:FixtureCamera;run:string}>();
+const props=defineProps<{camera?:FixtureCamera;run?:string;offerUrl?:string}>();
 const video=ref<HTMLVideoElement>();
 const status=ref('正在连接机位直播');
 const failed=ref(false);
@@ -53,12 +53,12 @@ async function connect(){
     await rtc.setLocalDescription(await rtc.createOffer());
     if(signal.aborted)return;
     const data=await requestClient.post<{sdp:string}>(
-      `/api/v1/synthetic-vision/face/${props.run}/live/${props.camera}`,
+      props.offerUrl ?? `/api/v1/synthetic-vision/face/${props.run}/live/${props.camera}`,
       {sdp:rtc.localDescription?.sdp},{signal,suppressGlobalError:true});
     if(!signal.aborted) await rtc.setRemoteDescription({type:'answer',sdp:data.sdp});
   }catch{if(!signal.aborted)fail();}
 }
-watch(()=>[props.run,props.camera,video.value],()=>{if(video.value)void connect();},{flush:'post',immediate:true});
+watch(()=>[props.run,props.camera,props.offerUrl,video.value],()=>{if(video.value)void connect();},{flush:'post',immediate:true});
 onBeforeUnmount(close);
 </script>
 

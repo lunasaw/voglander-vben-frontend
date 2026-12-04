@@ -12,6 +12,8 @@ import { Alert, Button, Card, Empty, Input, Modal, Space, Tag } from 'ant-design
 import { requestClient } from '#/api/request';
 import { loadSdk, toMapPoint } from '#/views/device/map/amap';
 
+import { createWalkingPlanner, walkSegments } from './event-walking-route';
+import type { WalkingSdk } from './event-walking-route';
 import { CAMERAS, observedRoute, ZONES } from './face-map-route';
 import FacePreview from './face-preview.vue';
 import { evidence, time } from './workspace';
@@ -41,6 +43,7 @@ const selected=ref('');
 const filter=ref('');
 const failure=ref('');
 const mapAlert=ref('');
+const routingUnavailable=ref(false);
 const job=ref<Run>();
 const runId=ref('');
 const busy=ref(false);
@@ -96,9 +99,15 @@ const zoneFilter=ref<''|FixtureCamera>('');
 const overview=ref<Overview>();
 const pts=ref<Record<string,Point>>({});
 let map:Surface|undefined;
-type GeoSdk = AMapSdk & { Polygon: new (options: object) => Marker };
+type GeoSdk = AMapSdk & WalkingSdk & {
+  Polygon: new (options: object) => Marker;
+  Polyline?: new (options: object) => Marker;
+};
 let sdk:GeoSdk|undefined;
 let labels:Marker[]=[];
+let planWalk:ReturnType<typeof createWalkingPlanner>|undefined;
+let routeVersion=0;
+const streets=new Map<string,{line?:Marker; unavailable?:boolean}>();
 const historical=new Map<number,Marker>();
 const observedPoints=new Map<number,Point>();
 const requestedPins=new Set<number>();
@@ -187,6 +196,7 @@ async function start(){
     active.value=undefined;
     historical.forEach(marker=>map?.remove(marker));
     historical.clear();
+    clearPlannedRoute();
     observedPoints.clear();
     requestedPins.clear();
     await status();
@@ -207,6 +217,7 @@ async function baseMap(){
     await nextTick();
     sdk=await loadSdk(overview.value.webKey) as GeoSdk;
     if(!view.value||!serving)return;
+    planWalk=createWalkingPlanner(sdk);
     map=new sdk.Map(view.value,{zoom:16,viewMode:'2D',mapStyle:'amap://styles/darkblue',resizeEnable:true});
     map.on('complete',()=>{ready.value=true;});
     if(sdk.Scale)map.addControl(new sdk.Scale({position:'LB'}));
@@ -281,6 +292,32 @@ function refreshRoutePins(){
     marker.setContent(label);
   }
 }
+function clearPlannedRoute(){
+  routeVersion++;
+  for(const segment of streets.values()) if(segment.line) map?.remove(segment.line);
+  streets.clear();
+  routingUnavailable.value=false;
+}
+function refreshPlannedRoute(){
+  if(!map||!sdk||!planWalk)return;
+  const version=routeVersion;
+  for(const leg of walkSegments(progress.value,observedPoints)){
+    if(streets.has(leg.key))continue;
+    streets.set(leg.key,{});
+    void planWalk(leg.start,leg.end).then(path=>{
+      if(version!==routeVersion||!serving||!map||!sdk)return;
+      if(!path||!sdk.Polyline){
+        streets.set(leg.key,{unavailable:true});
+        routingUnavailable.value=true;
+        return;
+      }
+      const line=new sdk.Polyline({path,strokeColor:'#fa456a',strokeOpacity:.85,strokeWeight:4,
+        strokeStyle:'dashed',lineJoin:'round',zIndex:450});
+      map.add(line);
+      streets.set(leg.key,{line});
+    });
+  }
+}
 async function locate(e:Recorded,focus=true){
   if(!map||!sdk||!e.camera)return;
   const task=runId.value;
@@ -308,6 +345,7 @@ async function locate(e:Recorded,focus=true){
       historical.set(e.id,marker);
       observedPoints.set(e.id,real);
       refreshRoutePins();
+      refreshPlannedRoute();
     }
     if(focus&&seq===mapEpoch)map.setZoomAndCenter(Math.max(17,map.getZoom()),real);
   }catch{if(focus&&seq===mapEpoch)mapAlert.value='历史机位坐标不可用。';}
@@ -351,6 +389,7 @@ onBeforeUnmount(()=>{
   clearInterval(timer);
   clearEvidence();
   refs.forEach(uri=>URL.revokeObjectURL(uri));
+  clearPlannedRoute();
   map?.destroy();map=undefined;
 });
 </script>
@@ -390,11 +429,12 @@ onBeforeUnmount(()=>{
             <small>常规 {{ roster?.period??5 }} 秒 · 命中机位 {{ roster?.lockedPeriod??1 }} 秒</small>
           </div>
           <Alert v-if="mapAlert" type="warning" show-icon :message="mapAlert" />
+          <Alert v-if="routingUnavailable" type="warning" show-icon message="部分高德步行规划不可用，只显示已确认命中点。" />
           <div class="face-map-frame" :class="{'face-scanning':running&&phase!=='reacquired'}">
             <div ref="view" class="face-map" aria-label="演练区域地图"></div>
             <div v-if="running&&phase!=='reacquired'" class="face-sweep" aria-hidden="true"></div>
           </div>
-          <p class="face-caption">红字编号是已见顺序，箭头只指向下一已确认机位，盲区不连线。<br />事件时间轴 · 点击命中节点回放</p>
+          <p class="face-caption">红色编号为已确认命中。红色虚线为高德步行规划路线，不是实际行走轨迹。<br />事件时间轴 · 点击命中节点回放</p>
           <div class="face-route-flow" role="group" aria-label="事件时间轴">
             <button v-for="e in progress.filter(r=>['locked','lost','reacquired'].includes(r.kind))"
               :key="e.id" type="button" :class="['route-step',e.kind]" :data-kind="e.kind"
