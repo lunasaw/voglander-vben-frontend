@@ -46,7 +46,7 @@ const details = ref<null | OnvifInformation>(null);
 const streamUri = ref<null | { address: string; parametersHidden: boolean }>(
   null,
 );
-const preview = ref<null | OnvifPreview>(null);
+const preview = ref<null | (OnvifPreview & { cameraId: string })>(null);
 const action = ref('');
 const format = ref('httpFlv');
 const timer = ref<ReturnType<typeof setTimeout>>();
@@ -84,13 +84,12 @@ const profileOptions = computed(() => [
 ]);
 async function detachPreview() {
   const instance = preview.value;
-  const id = selected.value?.id;
   preview.value = null;
   if (timer.value) clearTimeout(timer.value);
   timer.value = undefined;
-  if (instance && id) {
+  if (instance) {
     try {
-      await stopOnvif(id, instance.stream);
+      await stopOnvif(instance.cameraId, instance.stream);
     } catch {
       /* The server-side lease expires even if this request fails. */
     }
@@ -138,7 +137,7 @@ async function request(kind: 'inspect' | 'preview' | 'resolve') {
         void stopOnvif(id, result.stream).catch(() => {});
         return;
       }
-      preview.value = result;
+      preview.value = { ...result, cameraId: id };
       timer.value = setTimeout(
         () => {
           operationError.value = tr('expired');
