@@ -15,7 +15,7 @@ import { loadSdk } from '#/views/device/map/amap';
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
 import { missionModes, missionSignal, progressPercent } from './mission-state';
-import { satelliteCoverage } from './map-coverage';
+import { baseLayerCoverage, MIN_TILE_COVERAGE } from './map-coverage';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { createRouteWork } from './route-work';
 import { evidence } from './workspace';
@@ -28,6 +28,7 @@ interface Task {
   lastExecutionId?:string; lastFailure?:string;
   result?: {hits:number; errors:number; outcome:string; detector?:Detector; template?:Mode};
 }
+interface EventPage { items: TaskObservation[]; before: string | null }
 interface Batch {
   results: {unitId:string;deviceId:string;channelId:string;verdict:string}[];
 }
@@ -63,6 +64,14 @@ const current = ref<Task>();
 const rows = ref<TaskObservation[]>([]);
 const timelineHost = ref<HTMLElement>();
 const eventLimit=200;
+const olderCursor=ref<string | null>(null);
+const olderLoading=ref(false);
+const olderError=ref(false);
+const legacyHistory=ref(false);
+let recentEvents: TaskObservation[]=[];
+let recentCursor: string | null=null;
+let extendedHistory=false;
+let olderVersion=0;
 const batch = ref<Batch>();
 const inspectedBatch = ref('');
 const rounds=ref<ScanRound[]>([]);
@@ -76,7 +85,9 @@ const mediaError = ref('');
 const mapWarning = ref('');
 const mapBooting = ref(false);
 const satelliteWarning = ref('');
-const satelliteLoading = ref(false);
+const satelliteState = ref<'loading'|'ready'|'idle'>('idle');
+const roadState = ref<'loading'|'ready'|'unavailable'>('loading');
+let roadTimer: ReturnType<typeof setInterval> | undefined;
 let satelliteTimer:ReturnType<typeof setInterval>|undefined;
 const routeWarning = ref(false);
 const pendingPaths = ref(0);
@@ -149,6 +160,12 @@ watch(() => focus.value?.eventId, async () => {
 });
 function resumeFollow() {
   autoFollow.value=true;
+  extendedHistory=false;
+  olderVersion++;
+  olderLoading.value=false;
+  olderError.value=false;
+  olderCursor.value=recentCursor;
+  rows.value=recentEvents;
   const last=rows.value.at(-1);
   if (last && last.eventId!==focus.value?.eventId) void show(last,true);
 }
@@ -223,12 +240,58 @@ async function selectTask(id:string) {
   rounds.value=[];
   batch.value=undefined;
   rows.value=[];
+  recentEvents=[];
+  recentCursor=null;
+  olderCursor.value=null;
+  olderLoading.value=false;
+  olderError.value=false;
+  legacyHistory.value=false;
+  extendedHistory=false;
   focus.value=undefined;
   autoFollow.value=true;
   autoCentered='';
   hasFit=false;
   wipeMedia();
   await refresh();
+}
+async function recentPage(id: string): Promise<EventPage & { legacy?: boolean }> {
+  try {
+    return await requestClient.get<EventPage>(`${api}/${id}/event-page`,{params:{size:eventLimit},suppressGlobalError:true});
+  } catch (error) {
+    // Safe rolling deployments: the old API reports the oldest chunk only.
+    const status=(error as { response?: { status?: number }; status?: number })?.response?.status
+      ?? (error as { status?: number })?.status;
+    if (status!==404) throw error;
+    const items=await requestClient.get<TaskObservation[]>(`${api}/${id}/events`,{params:{size:eventLimit},suppressGlobalError:true});
+    return {items,before:null,legacy:true};
+  }
+}
+async function loadOlder() {
+  const cursor=olderCursor.value;
+  const id=selected.value;
+  const version=generation;
+  if(!cursor || !id || olderLoading.value) return;
+  const attempt=++olderVersion;
+  olderLoading.value=true;
+  olderError.value=false;
+  autoFollow.value=false;
+  extendedHistory=true;
+  const timeline=timelineHost.value;
+  const anchor=timeline?.querySelector<HTMLElement>('button.task-tick');
+  const priorLeft=anchor?.getBoundingClientRect().left;
+  try {
+    const page=await requestClient.get<EventPage>(`${api}/${id}/event-page`,{
+      params:{size:eventLimit,before:cursor},suppressGlobalError:true,
+    });
+    if(disposed || version!==generation || attempt!==olderVersion) return;
+    rows.value=focusEvents([...page.items,...rows.value],id);
+    olderCursor.value=page.before;
+    await nextTick();
+    if (timeline && anchor?.isConnected && priorLeft!==undefined) {
+      timeline.scrollLeft+=anchor.getBoundingClientRect().left-priorLeft;
+    }
+  } catch { if(version===generation && attempt===olderVersion && !disposed) olderError.value=true; }
+  finally { if(version===generation && attempt===olderVersion && !disposed) olderLoading.value=false; }
 }
 async function refresh() {
   if (loading || disposed) return;
@@ -246,16 +309,26 @@ async function refresh() {
       serviceIssue.value=false;
       return;
     }
-    const [status, events] = await Promise.all([
+    const [status, page] = await Promise.all([
       requestClient.get<Task>(`${api}/${id}`,{ suppressGlobalError:true }),
-      requestClient.get<TaskObservation[]>(`${api}/${id}/events`,{params:{size:eventLimit},suppressGlobalError:true}),
+      recentPage(id),
     ]);
     if (disposed || guarded!==generation) return;
     current.value=status;
     serviceIssue.value=false;
     lastSynced.value=Date.now();
-    rows.value=focusEvents(events,id);
-    const last=rows.value.at(-1);
+    recentEvents=focusEvents(page.items,id);
+    recentCursor=page.before;
+    legacyHistory.value=!!page.legacy && recentEvents.length>=eventLimit;
+    const keepManual = !autoFollow.value && !!focus.value
+      && !recentEvents.some(event=>event.eventId===focus.value?.eventId);
+    if(extendedHistory || keepManual) {
+      rows.value=focusEvents([...rows.value,...recentEvents],id);
+    } else {
+      rows.value=recentEvents;
+      olderCursor.value=recentCursor;
+    }
+    const last=recentEvents.at(-1);
     if (last && (!focus.value || (autoFollow.value && last.eventId!==focus.value.eventId))) void show(last,true);
     if(status.lastExecutionId && status.lastExecutionId!==inspectedBatch.value && status.result) {
       try {
@@ -330,7 +403,10 @@ async function initMap() {
     if(!config.webKey) {mapWarning.value='该环境未配置高德地图 JS Key。';return;}
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
-    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true});
+    // Explicitly use the official raster road layer. That gives us independently verifiable
+    // image coverage instead of inferring paint from the vector SDK's lifecycle event.
+    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true,layers:[new sdk.TileLayer()]});
+    monitorRoad();
     const planner=createWalkingPlanner(sdk,10_000);
     routeWork=createRouteWork(segment=>planner(segment.start,segment.end), renderRoutes);
     if(sdk.ToolBar) map.addControl(new sdk.ToolBar({position:'RT'}));
@@ -338,8 +414,7 @@ async function initMap() {
     draw();
   } catch {
     if(!disposed) {
-      map?.destroy();
-      map=undefined;
+      resetMap();
       mapWarning.value='高德地图没加载成功。可以重试，或先看事件与原录像。';
     }
   } finally {
@@ -372,10 +447,51 @@ function fitMap() {
   if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],true,[48,48,48,48],17);
 }
 
+function monitorRoad() {
+  if (roadTimer) clearInterval(roadTimer);
+  roadState.value='loading';
+  let uncoveredAt=performance.now();
+  roadTimer=setInterval(() => {
+    if (!host.value || !map) return;
+    if (baseLayerCoverage(host.value,'road')>=MIN_TILE_COVERAGE) {
+      uncoveredAt=0;
+      roadState.value='ready';
+      return;
+    }
+    if (!uncoveredAt) uncoveredAt=performance.now();
+    roadState.value=performance.now()-uncoveredAt>=12_000?'unavailable':'loading';
+  },500);
+}
+
 function clearSatelliteTimer() {
   if(satelliteTimer) clearInterval(satelliteTimer);
   satelliteTimer=undefined;
-  satelliteLoading.value=false;
+  satelliteState.value='idle';
+}
+
+function resetMap() {
+  routeWork?.sync([]);
+  routeWork=undefined;
+  if (roadTimer) clearInterval(roadTimer);
+  roadTimer=undefined;
+  clearSatelliteTimer();
+  map?.destroy();
+  map=undefined;
+  markerShapes=[];
+  walkingLines.clear();
+  layers=undefined;
+  rendered='';
+  drawnPaths.value=0;
+  pendingPaths.value=0;
+  routeWarning.value=false;
+  autoCentered='';
+  priorSatellite=false;
+  hasFit=false;
+}
+
+function retryMap() {
+  resetMap();
+  void initMap();
 }
 
 function switchLayers() {
@@ -390,36 +506,40 @@ function switchLayers() {
     return;
   }
   satelliteWarning.value='';
-  if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) {
-    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
-    priorSatellite=false;
+  const fallback=() => {
+    clearSatelliteTimer();
     satellite.value=false;
-    return;
-  }
+    satelliteWarning.value='卫星底图未能完整显示。可以重试，事件和录像不受影响。';
+  };
+  if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) { fallback(); return; }
   layers??={satellite:new sdk.TileLayer.Satellite({zIndex:10}),labels:new sdk.TileLayer.RoadNet({zIndex:11})};
-  if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) {
-    satelliteWarning.value='卫星图层暂未就绪，当前保留高德路网底图。';
-    priorSatellite=false;
-    satellite.value=false;
-    return;
-  }
-  // Warm imagery without replacing or visually mixing the current vector map.
+  if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) { fallback(); return; }
   layers.satellite.setOpacity(0.001);
   layers.satellite.setMap(map);
-  satelliteLoading.value=true;
-  const start=performance.now();
+  const active=layers;
+  satelliteState.value='loading';
+  let uncoveredAt=performance.now();
   satelliteTimer=setInterval(()=>{
     if(disposed || !host.value || !map) {clearSatelliteTimer();return;}
-    if(satelliteCoverage(host.value)>=.875) {
-      layers?.satellite.setOpacity?.(1);
-      layers?.labels.setMap?.(map);
-      clearSatelliteTimer();
-    } else if(performance.now()-start>=24_000) {
-      satellite.value=false;
-      satelliteWarning.value='卫星底图加载不完整，已保留矢量地图。可点卫星视图重试。';
-      clearSatelliteTimer();
+    if(baseLayerCoverage(host.value,'satellite',true)>=MIN_TILE_COVERAGE) {
+      if(satelliteState.value!=='ready') {
+        active.satellite.setOpacity?.(1);
+        active.labels.setMap?.(map);
+      }
+      if (baseLayerCoverage(host.value,'satellite')>=MIN_TILE_COVERAGE) {
+        satelliteState.value='ready';
+        uncoveredAt=0;
+        return;
+      }
     }
-  },220);
+    if (satelliteState.value==='ready') {
+      active.satellite.setOpacity?.(.001);
+      active.labels.setMap?.(null);
+      satelliteState.value='loading';
+    }
+    if (!uncoveredAt) uncoveredAt=performance.now();
+    if(performance.now()-uncoveredAt>=24_000) fallback();
+  },350);
 }
 function pinContent(event:TaskObservation) {
   const node=document.createElement('span');
@@ -475,11 +595,9 @@ onMounted(async()=>{
 });
 onBeforeUnmount(()=>{
   disposed=true;
-  routeWork?.sync([]);
-  clearSatelliteTimer();
   if(timer) clearInterval(timer);
   wipeMedia();
-  map?.destroy();
+  resetMap();
 });
 </script>
 
@@ -571,8 +689,11 @@ onBeforeUnmount(()=>{
               <span v-if="mapWarning">{{mapWarning}}</span>
               <Button v-if="mapWarning" size="small" @click="initMap">重试地图</Button>
             </div>
-            <div v-else class="mission-map-badge" role="status">
-              {{satelliteLoading?'卫星底图加载中':satellite && rows.some(mapPosition)?'卫星底图 · 高德':'路网底图 · 高德'}}
+            <div v-else class="mission-map-badge" data-testid="map-base-status" role="status">
+              {{satelliteState==='ready'?'卫星底图 · 高德':
+                satelliteState==='loading'?'正在加载卫星底图…':
+                roadState==='ready'?'路网底图 · 高德':
+                roadState==='loading'?'正在加载路网底图…':'底图不可用 · 仅显示定位图层'}}
             </div>
           </div>
           <div class="mission-map-legend">
@@ -580,9 +701,13 @@ onBeforeUnmount(()=>{
             <span><i class="legend-line"></i>高德规划路线 · 非实际轨迹</span>
             <span v-if="drawnPaths>0" data-testid="planned-routes" :data-segments="drawnPaths">{{drawnPaths}} 段步行规划</span>
           </div>
-          <div v-if="pendingPaths>0 || routeWarning || satelliteWarning || (focus && !hasCoordinate)" class="mission-map-note">
+          <div v-if="pendingPaths>0 || routeWarning || satelliteWarning || (focus && !hasCoordinate) || (!mapWarning && roadState==='unavailable' && satelliteState!=='ready')" class="mission-map-note">
             <span v-if="pendingPaths>0">正在获取高德步行路线…</span>
             <span v-if="routeWarning">部分路段不可用，未用直线替代。 <Button type="link" size="small" :disabled="pendingPaths>0" @click="routeWork?.retry()">重试路段</Button></span>
+            <span v-if="!mapWarning && roadState==='unavailable' && satelliteState!=='ready'">
+              底图没出画，机位、已规划路线和原始录像仍可查看。
+              <Button type="link" size="small" :disabled="mapBooting" @click="retryMap">重试底图</Button>
+            </span>
             <span v-if="satelliteWarning">{{satelliteWarning}}</span>
             <span v-if="focus && !hasCoordinate">该事件缺少事发时坐标，原始证据仍可查看。</span>
           </div>
@@ -599,7 +724,7 @@ onBeforeUnmount(()=>{
               <div><strong>{{shortTime(Date.parse(focus.occurredAt))}}</strong><small>{{isLost && autoFollow?'最近一次命中 · 非实时':'事件发生时间'}}</small></div>
             </div>
             <div v-if="still" class="task-snapshot">
-              <img :src="still" alt="事件原始截图" />
+              <img :src="still" alt="事件原始截图" @error="mediaError='原始截图无法显示'" />
               <span class="task-box" aria-hidden="true" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
                 width:`${focus.box.width/640*100}%`,height:`${focus.box.height/360*100}%`}"></span>
               <span class="mission-evidence-overlay">事发抓拍</span>
@@ -613,7 +738,7 @@ onBeforeUnmount(()=>{
             </div>
             <FacePreview v-if="liveOffer && evidenceMode==='live'" :key="liveOffer" :offer-url="liveOffer" />
             <template v-else>
-              <video v-if="clip" :key="clip" :src="clip" class="mission-replay" controls playsinline preload="metadata" @loadedmetadata="seek"></video>
+              <video v-if="clip" :key="clip" :src="clip" class="mission-replay" controls playsinline preload="metadata" @loadedmetadata="seek" @error="mediaError='原始录像无法播放'"></video>
               <p v-if="clip" class="mission-hint">原始画面 · 已定位到事件时间</p>
               <p v-else class="mission-hint" role="status">{{mediaLoading?'正在读取原始录像…':'此事件没有可播放的录像'}}</p>
             </template>
@@ -630,6 +755,7 @@ onBeforeUnmount(()=>{
         <div class="mission-section-title">
           <div><div class="mission-eyebrow">03 / 历史记录</div><h2>命中时间轴</h2></div>
           <div v-if="rows.length" class="mission-timeline-actions">
+            <Button v-if="olderCursor" size="small" :loading="olderLoading" @click="loadOlder">加载更早事件</Button>
             <Button size="small" :disabled="focusIndex<=0" @click="stepEvidence(-1)">上一条</Button>
             <Button size="small" :disabled="focusIndex>=rows.length-1" @click="stepEvidence(1)">下一条</Button>
             <Button size="small" :type="autoFollow?'primary':'default'" :aria-pressed="autoFollow"
@@ -639,6 +765,7 @@ onBeforeUnmount(()=>{
         <div v-if="timeline.length" ref="timelineHost" class="task-timeline">
           <template v-for="tick in timeline" :key="tick.key">
             <button v-if="tick.event" type="button" class="task-tick" :class="{ selected:focus?.eventId===tick.event.eventId }"
+              :data-event-id="tick.event.eventId"
               :data-event-kind="tick.label==='目标锁定' || tick.label==='重新命中' ? 'lock' : undefined"
               :aria-pressed="focus?.eventId===tick.event.eventId" @click="show(tick.event)"
               @keydown.left.prevent="stepEvidence(-1)" @keydown.right.prevent="stepEvidence(1)">
@@ -650,6 +777,8 @@ onBeforeUnmount(()=>{
           </template>
         </div>
         <div v-else class="mission-hint">尚无事件。命中后，点击时间轴可定位机位并播放原始录像。</div>
+        <p v-if="olderError" class="mission-hint" role="status">更早事件未能加载，当前回放不受影响。可再试一次。</p>
+        <p v-if="legacyHistory" class="mission-hint" role="status">当前服务暂只返回最早一批事件，升级后可浏览完整时间轴。</p>
         <details v-if="batch?.results.length" class="mission-batch">
           <summary>最近一轮机位结果（{{batch.results.length}}）</summary>
           <div class="mission-batch-tags">

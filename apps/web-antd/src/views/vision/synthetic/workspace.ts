@@ -46,6 +46,10 @@ export async function evidence(id: string) {
     headers: { Authorization: `Bearer ${token}` },
     responseType: 'blob',
   });
+  const expected = id.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg';
+  if (!(result.data instanceof Blob) || result.data.size === 0 || result.data.type.split(';')[0] !== expected) {
+    throw new Error('原始证据不可用或格式错误');
+  }
   return URL.createObjectURL(result.data);
 }
 
