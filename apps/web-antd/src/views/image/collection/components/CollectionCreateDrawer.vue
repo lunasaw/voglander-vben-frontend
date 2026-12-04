@@ -99,19 +99,24 @@ function formSchema(): VbenFormSchema[] {
     },
     {
       component: 'Select',
-      componentProps: (values) => ({
+      componentProps: ({ rootValues }) => ({
         allowClear: true,
-        disabled: !values.deviceId,
         filterOption: false,
         loading: camera.channelLoading.value,
         onPopupScroll: (event: Event) =>
           reachedBottom(event) && camera.loadMoreChannels(),
-        onSearch: (keyword: string) =>
-          camera.searchChannels(values.deviceId as string, keyword),
+        onSearch: (keyword: string) => {
+          const deviceId = rootValues?.deviceId;
+          if (typeof deviceId === 'string' && deviceId) camera.searchChannels(deviceId, keyword);
+        },
         options: camera.channels.value,
         placeholder: $t('image.collections.camera.channelPlaceholder'),
         showSearch: true,
       }),
+      dependencies: {
+        disabled: (values) => !values.deviceId,
+        triggerFields: ['deviceId'],
+      },
       fieldName: 'channelId',
       label: $t('image.collections.field.channelId'),
     },
