@@ -514,9 +514,9 @@ function switchLayers() {
   if(!sdk.TileLayer.Satellite || !sdk.TileLayer.RoadNet) { fallback(); return; }
   layers??={satellite:new sdk.TileLayer.Satellite({zIndex:10}),labels:new sdk.TileLayer.RoadNet({zIndex:11})};
   if(!layers.satellite.setMap || !layers.labels.setMap || !layers.satellite.setOpacity) { fallback(); return; }
+  layers.satellite.setOpacity(0.001);
+  layers.satellite.setMap(map);
   const active=layers;
-  active.satellite.setOpacity(0.001);
-  active.satellite.setMap(map);
   satelliteState.value='loading';
   let uncoveredAt=performance.now();
   satelliteTimer=setInterval(()=>{
