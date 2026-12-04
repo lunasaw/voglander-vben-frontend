@@ -330,7 +330,7 @@ async function initMap() {
     if(!config.webKey) {mapWarning.value='该环境未配置高德地图 JS Key。';return;}
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
-    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4});
+    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true,mapStyle:'amap://styles/darkblue'});
     const planner=createWalkingPlanner(sdk,10_000);
     routeWork=createRouteWork(segment=>planner(segment.start,segment.end), renderRoutes);
     if(sdk.ToolBar) map.addControl(new sdk.ToolBar({position:'RT'}));
@@ -369,7 +369,7 @@ function renderRoutes(entries:SegmentState[]) {
 }
 
 function fitMap() {
-  if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],false,[48,48,48,48],17);
+  if(map && markerShapes.length) map.setFitView([...markerShapes,...walkingLines.values()],true,[48,48,48,48],17);
 }
 
 function clearSatelliteTimer() {
@@ -380,6 +380,8 @@ function clearSatelliteTimer() {
 
 function switchLayers() {
   if(!map || !sdk || priorSatellite===satellite.value) return;
+  // Warm the viewport we will actually show, not the initial country-level overview.
+  if(satellite.value && !markerShapes.length) return;
   priorSatellite=satellite.value;
   clearSatelliteTimer();
   if(!satellite.value) {
@@ -412,7 +414,7 @@ function switchLayers() {
       layers?.satellite.setOpacity?.(1);
       layers?.labels.setMap?.(map);
       clearSatelliteTimer();
-    } else if(performance.now()-start>=18_000) {
+    } else if(performance.now()-start>=24_000) {
       satellite.value=false;
       satelliteWarning.value='卫星底图加载不完整，已保留矢量地图。可点卫星视图重试。';
       clearSatelliteTimer();
@@ -435,7 +437,6 @@ function pinContent(event:TaskObservation) {
 }
 function draw() {
   if (!map || !sdk) return;
-  switchLayers();
   const signature=JSON.stringify(rows.value.map(r=>[r.eventId,r.position]));
   const fingerprint=JSON.stringify([signature,focus.value?.eventId,isLock.value]);
   if(fingerprint!==rendered) {
@@ -461,6 +462,7 @@ function draw() {
       map.setZoomAndCenter(map.getZoom(),pos);
     }
   }
+  switchLayers();
   routeWork?.sync(eventSegments(rows.value,current.value?.result?.detector).slice(-25));
 }
 watch([rows,focus,satellite,isLock,()=>current.value?.result?.detector],draw);
@@ -556,7 +558,7 @@ onBeforeUnmount(()=>{
             <div><div class="mission-eyebrow">01 / GEOSPATIAL</div><h2>事件地图</h2></div>
             <div class="mission-map-actions">
               <Button size="small" :disabled="mapBooting || !!mapWarning || !rows.length" @click="fitMap">全部命中</Button>
-              <Button size="small" :disabled="mapBooting || !!mapWarning" :aria-pressed="satellite"
+              <Button size="small" :disabled="mapBooting || !!mapWarning || !rows.some(mapPosition)" :aria-pressed="satellite"
                 :type="satellite?'primary':'default'" @click="satellite=!satellite">卫星视图</Button>
             </div>
           </div>
@@ -570,7 +572,7 @@ onBeforeUnmount(()=>{
               <Button v-if="mapWarning" size="small" @click="initMap">重试地图</Button>
             </div>
             <div v-else class="mission-map-badge" role="status">
-              {{satelliteLoading?'卫星底图加载中':satellite?'卫星底图 · 高德':'路网底图 · 高德'}}
+              {{satelliteLoading?'卫星底图加载中':satellite && rows.some(mapPosition)?'卫星底图 · 高德':'路网底图 · 高德'}}
             </div>
           </div>
           <div class="mission-map-legend">

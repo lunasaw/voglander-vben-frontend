@@ -54,7 +54,7 @@
 .mission-progress :deep(.ant-progress) { flex:1; margin:0; }
 .task-observation-grid { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(255px,1fr); gap:12px; }
 .mission-map-panel,.mission-evidence { padding:12px; display:flex; flex-direction:column; gap:9px; }
-.task-map-shell { position:relative; overflow:hidden; border:1px solid #38485a; border-radius:6px; flex:1; min-height:412px; isolation:isolate; }
+.task-map-shell { position:relative; overflow:hidden; border:1px solid #38485a; border-radius:6px; height:clamp(412px,42vh,520px); flex:none; isolation:isolate; }
 .task-map { position:absolute; inset:0; background:#13233a; }
 .task-map :deep(.amap-layer-tile img) { max-width:none !important; max-height:none !important; }
 .mission-map-cover { position:absolute; inset:0; z-index:250; display:grid; align-content:center; justify-items:center; text-align:center; gap:8px; padding:16px;
@@ -104,4 +104,4 @@ button.task-tick { cursor:pointer; }
 @media (prefers-reduced-motion:reduce) { :global(.task-event-pin.locked::before) { animation:none; } }
 @media (max-width:1050px) { .mission-status { grid-template-columns:minmax(145px,1.8fr) repeat(2,minmax(60px,1fr)) auto; } .mission-sync { grid-column:auto; } }
 @media (max-width:850px) { .task-observation-grid { grid-template-columns:1fr; } .mission-evidence { max-width:100%; } }
-@media (max-width:600px) { .mission-console{padding:8px;gap:8px;} .mission-header{align-items:start;flex-direction:column;padding:8px;} .mission-status{grid-template-columns:repeat(2,minmax(0,1fr));} .mission-context{grid-column:1/-1;} .mission-modes{grid-template-columns:1fr;} .task-map-shell{min-height:315px;} }
+@media (max-width:600px) { .mission-console{padding:8px;gap:8px;} .mission-header{align-items:start;flex-direction:column;padding:8px;} .mission-status{grid-template-columns:repeat(2,minmax(0,1fr));} .mission-context{grid-column:1/-1;} .mission-modes{grid-template-columns:1fr;} .task-map-shell{height:315px;} }
