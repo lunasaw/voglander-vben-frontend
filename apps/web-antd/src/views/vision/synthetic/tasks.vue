@@ -330,7 +330,7 @@ async function initMap() {
     if(!config.webKey) {mapWarning.value='该环境未配置高德地图 JS Key。';return;}
     sdk=await loadSdk(config.webKey) as MapSdk;
     if(!host.value || disposed) return;
-    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true,mapStyle:'amap://styles/darkblue'});
+    map=new sdk.Map(host.value,{viewMode:'2D',zoom:4,resizeEnable:true});
     const planner=createWalkingPlanner(sdk,10_000);
     routeWork=createRouteWork(segment=>planner(segment.start,segment.end), renderRoutes);
     if(sdk.ToolBar) map.addControl(new sdk.ToolBar({position:'RT'}));
@@ -488,7 +488,7 @@ onBeforeUnmount(()=>{
     <div class="mission-console">
       <header class="mission-header">
         <div>
-          <div class="mission-kicker"><span></span> VOGLANDER / VISION OPERATIONS</div>
+          <div class="mission-kicker"><span></span> 视频智能 / 事件工作台</div>
           <h1>天眼 · 视觉任务</h1>
           <p>地图定位、机位直播和事发回放，在一个工作台里完成。</p>
         </div>
@@ -503,7 +503,7 @@ onBeforeUnmount(()=>{
         <div class="mission-modes" aria-label="任务模板">
           <button v-for="mode in missionModes" :key="mode.value" type="button" :aria-pressed="template===mode.value"
             :class="{chosen:template===mode.value}" @click="template=mode.value">
-            <span>{{mode.code}} / TEMPLATE</span><strong>{{mode.label}}</strong><small>{{mode.note}}</small>
+            <span>模板 {{mode.code}}</span><strong>{{mode.label}}</strong><small>{{mode.note}}</small>
           </button>
         </div>
         <div class="mission-fields">
@@ -534,7 +534,7 @@ onBeforeUnmount(()=>{
 
       <section class="mission-status mission-panel" aria-label="任务记录与进度">
         <div class="mission-context">
-          <div class="mission-eyebrow">活动任务 / TASK</div>
+          <div class="mission-eyebrow">活动任务</div>
           <Select :value="selected || undefined" placeholder="选择任务" aria-label="选择任务" :options="tasks.map(t=>({
             label:`${t.name} · ${statusText[t.state]??t.state} · ${t.id.slice(-8)}`,value:t.id
           }))" @change="value=>selectTask(String(value))" />
@@ -555,7 +555,7 @@ onBeforeUnmount(()=>{
       <div class="task-observation-grid">
         <section class="mission-panel mission-map-panel" aria-label="事件地图">
           <div class="mission-section-title">
-            <div><div class="mission-eyebrow">01 / GEOSPATIAL</div><h2>事件地图</h2></div>
+            <div><div class="mission-eyebrow">01 / 空间定位</div><h2>事件地图</h2></div>
             <div class="mission-map-actions">
               <Button size="small" :disabled="mapBooting || !!mapWarning || !rows.length" @click="fitMap">全部命中</Button>
               <Button size="small" :disabled="mapBooting || !!mapWarning || !rows.some(mapPosition)" :aria-pressed="satellite"
@@ -566,7 +566,7 @@ onBeforeUnmount(()=>{
             <!-- The map SDK owns the classes on the inner container after mounting. -->
             <div ref="host" class="task-map"></div>
             <div v-if="mapBooting || mapWarning" class="mission-map-cover">
-              <span class="mission-eyebrow">MAP SERVICE</span>
+              <span class="mission-eyebrow">地图服务</span>
               <strong>{{mapBooting?'正在连接高德地图…':'暂时无法加载地图'}}</strong>
               <span v-if="mapWarning">{{mapWarning}}</span>
               <Button v-if="mapWarning" size="small" @click="initMap">重试地图</Button>
@@ -590,7 +590,7 @@ onBeforeUnmount(()=>{
 
         <section class="mission-panel mission-evidence" aria-label="命中证据">
           <div class="mission-section-title">
-            <div><div class="mission-eyebrow">02 / EVIDENCE</div><h2>命中证据</h2></div>
+            <div><div class="mission-eyebrow">02 / 原始画面</div><h2>命中证据</h2></div>
             <span v-if="focus" class="mission-counter">{{focusIndex+1}} / {{rows.length}}</span>
           </div>
           <template v-if="focus">
@@ -628,7 +628,7 @@ onBeforeUnmount(()=>{
 
       <section class="mission-timeline-panel mission-panel" aria-label="命中时间轴">
         <div class="mission-section-title">
-          <div><div class="mission-eyebrow">03 / CHRONOLOGY</div><h2>命中时间轴</h2></div>
+          <div><div class="mission-eyebrow">03 / 历史记录</div><h2>命中时间轴</h2></div>
           <div v-if="rows.length" class="mission-timeline-actions">
             <Button size="small" :disabled="focusIndex<=0" @click="stepEvidence(-1)">上一条</Button>
             <Button size="small" :disabled="focusIndex>=rows.length-1" @click="stepEvidence(1)">下一条</Button>
@@ -639,6 +639,7 @@ onBeforeUnmount(()=>{
         <div v-if="timeline.length" ref="timelineHost" class="task-timeline">
           <template v-for="tick in timeline" :key="tick.key">
             <button v-if="tick.event" type="button" class="task-tick" :class="{ selected:focus?.eventId===tick.event.eventId }"
+              :data-event-kind="tick.label==='目标锁定' || tick.label==='重新命中' ? 'lock' : undefined"
               :aria-pressed="focus?.eventId===tick.event.eventId" @click="show(tick.event)"
               @keydown.left.prevent="stepEvidence(-1)" @keydown.right.prevent="stepEvidence(1)">
               <small><span></span>{{shortTime(tick.at)}} · {{tick.label}}</small>
