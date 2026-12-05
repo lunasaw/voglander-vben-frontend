@@ -34,6 +34,7 @@ import OnvifPtz from './onvif-ptz.vue';
 import OnvifEventPanel from './OnvifEventPanel.vue';
 import OnvifPerson from './onvif-person.vue';
 import OnvifCloudRecording from './cloud-recording-panel.vue';
+import DeviceRecordingPanel from './device-recording-panel.vue';
 
 const props = defineProps<{
   camera: null | OnvifCamera;
@@ -321,6 +322,14 @@ onBeforeUnmount(() => {
           :profile="profile === nativeProfile ? undefined : profile"
           :credentials="auth"
           :can-operate="canOperate"
+        />
+        <DeviceRecordingPanel
+          v-if="open && details"
+          :key="'device-recording-' + selected.id"
+          :active="open"
+          :camera-id="selected.id"
+          :can-operate="canOperate"
+          :credentials="auth"
         />
         <OnvifPerson
           v-if="open && canOperate"

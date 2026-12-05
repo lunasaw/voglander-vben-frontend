@@ -31,6 +31,7 @@ import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 import MediaPlayer from '../media/media-player/index.vue';
 import OnvifCloudRecording from './onvif-cloud-recording.vue';
+import DeviceRecordingPanel from '../media/onvif/device-recording-panel.vue';
 
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const { hasAccessByCodes } = useAccess();
@@ -328,6 +329,14 @@ onMounted(refresh);
         </Card>
         <Card title="模拟云端录像">
           <OnvifCloudRecording :owned="server.owned" :can-operate="canOperate" />
+          <DeviceRecordingPanel
+            v-if="server.owned"
+            active
+            lab
+            camera-id="lab-device-archive"
+            :can-operate="canOperate"
+            :credentials="{ username: '', password: '' }"
+          />
         </Card>
         <Card title="模拟人形检测">
           <section aria-label="模拟人形检测" class="space-y-3">
