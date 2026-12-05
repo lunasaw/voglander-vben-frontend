@@ -86,6 +86,7 @@ async function openOnvif(row?: DeviceApi.DeviceVO) {
 // 态势带统计源：total 取服务端总数，在线/离线/通道按「当前页」统计（与用户所见一致）。
 const totalDevices = ref(0);
 const pageRows = ref<DeviceApi.DeviceVO[]>([]);
+let visibleDeviceIds = new Set<string>();
 
 const onlineCount = computed(
   () => pageRows.value.filter((r) => r.status === 1).length,
@@ -136,6 +137,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
           // 同步态势带统计（服务端分页：在线/离线/通道为当前页口径）。
           totalDevices.value = resp?.total ?? 0;
           pageRows.value = resp?.items ?? [];
+          visibleDeviceIds = new Set(pageRows.value.map((r) => r.deviceId));
           return resp;
         },
       },
@@ -170,14 +172,19 @@ const { events } = useSseEvents(() => [
   'device.offline',
   'device.keepalive',
   'device.catalog',
-]);
+], {
+  accept: (_topic, data) => typeof data.deviceId === 'string' && visibleDeviceIds.has(data.deviceId),
+  batchMs: 200,
+});
 
+let lastEventSeq = -1;
 watch(events, (list) => {
+  const relevant = list.filter((event) => event.seq > lastEventSeq && visibleDeviceIds.has(event.data.deviceId));
+  lastEventSeq = list.at(-1)?.seq ?? lastEventSeq;
+  if (!relevant.length) return;
   const rows = gridApi.grid?.getData?.() as DeviceApi.DeviceVO[] | undefined;
-  if (!rows || rows.length === 0) {
-    return;
-  }
-  const next = mergeDeviceEvents(rows, list);
+  if (!rows || rows.length === 0) return;
+  const next = mergeDeviceEvents(rows, relevant);
   gridApi.setGridOptions({ data: next });
   pageRows.value = next; // 态势带随事件实时重算
 });
