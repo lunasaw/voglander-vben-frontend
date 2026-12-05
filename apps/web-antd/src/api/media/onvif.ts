@@ -47,6 +47,7 @@ export interface OnvifCredentials {
 
 export function loadOnvifState() {
   return requestClient.get<{
+    credentialManagement: boolean;
     discovery: boolean;
     enabled: boolean;
     nativeUri: boolean;

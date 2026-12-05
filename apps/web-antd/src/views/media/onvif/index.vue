@@ -4,7 +4,6 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccess } from '@vben/access';
 import { Page } from '@vben/common-ui';
-import { useUserStore } from '@vben/stores';
 import {
   Alert,
   Button,
@@ -38,14 +37,13 @@ const { hasAccessByCodes } = useAccess();
 const route = useRoute();
 const router = useRouter();
 const canOperate = computed(() => hasAccessByCodes(['Media:Onvif:Operate']));
-const me = useUserStore();
-const credentialAdmin = computed(() => canOperate.value && String(me.userInfo?.userId) === '1');
 const activeTab = ref('managed');
 const pendingCount = ref(0);
 const credentialPanel = ref<InstanceType<typeof CredentialDiscovery>>();
 const rows = ref<OnvifCamera[]>([]);
 const nodes = ref<{ id: string; name: string }[]>([]);
-const state = ref({ discovery: false, enabled: false, nativeUri: false });
+const state = ref({ credentialManagement: false, discovery: false, enabled: false, nativeUri: false });
+const credentialAdmin = computed(() => canOperate.value && state.value.credentialManagement);
 const loading = ref(false);
 const loadError = ref(false);
 const search = ref('');
