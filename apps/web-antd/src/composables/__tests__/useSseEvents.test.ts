@@ -65,12 +65,12 @@ class FakeEventSource {
 }
 
 /** 在组件上下文中挂载 composable，返回其 API + wrapper（用于 unmount）。 */
-function mountSse(topics: () => string[]) {
+function mountSse(topics: () => string[], options?: Parameters<typeof useSseEvents>[1]) {
   let api!: ReturnType<typeof useSseEvents>;
   const wrapper = mount(
     defineComponent({
       setup() {
-        api = useSseEvents(topics);
+        api = useSseEvents(topics, options);
         return () => h('div');
       },
     }),
@@ -266,5 +266,38 @@ describe('useSseEvents —— restart 与 clear', () => {
 
     es.emit('device.register', frame); // clear 后 seen 已重置，可再次进入
     expect(api.events.value).toHaveLength(1);
+  });
+});
+
+describe('useSseEvents — scoped batching', () => {
+  it('filters off-page events, preserves order and batches once', () => {
+    vi.useFakeTimers();
+    const { api, wrapper } = mountSse(() => ['device.keepalive'], {
+      accept: (_topic, data) => data.deviceId === 'visible',
+      batchMs: 200,
+    });
+    const es = FakeEventSource.last();
+    for (let ts = 0; ts < 10_000; ts++) {
+      es.emit('device.keepalive', JSON.stringify({ deviceId: 'off-page', ts }));
+    }
+    for (const ts of [10, 20]) es.emit('device.keepalive', JSON.stringify({ deviceId: 'visible', ts }));
+    expect(api.events.value).toHaveLength(0);
+    vi.advanceTimersByTime(200);
+    expect(api.events.value.map((x) => x.ts)).toEqual([10, 20]);
+    wrapper.unmount();
+  });
+
+  it('drops pending updates if the consumer is cleared or unmounted', () => {
+    vi.useFakeTimers();
+    const { api, wrapper } = mountSse(() => ['device.keepalive'], { batchMs: 200 });
+    const es = FakeEventSource.last();
+    es.emit('device.keepalive', '{"ts":1}');
+    api.clear();
+    vi.advanceTimersByTime(200);
+    expect(api.events.value).toHaveLength(0);
+    es.emit('device.keepalive', '{"ts":2}');
+    wrapper.unmount();
+    vi.advanceTimersByTime(200);
+    expect(api.events.value).toHaveLength(0);
   });
 });
