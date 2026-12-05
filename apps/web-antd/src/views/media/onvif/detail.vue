@@ -29,6 +29,10 @@ import {
 import { $t } from '#/locales';
 import MediaPlayer from '../media-player/index.vue';
 
+import OnvifPresence from './onvif-presence.vue';
+import OnvifPtz from './onvif-ptz.vue';
+import OnvifEventPanel from './OnvifEventPanel.vue';
+
 const props = defineProps<{
   camera: null | OnvifCamera;
   open: boolean;
@@ -180,6 +184,12 @@ onBeforeUnmount(() => {
           selected.node
         }}</Descriptions.Item>
       </Descriptions>
+      <OnvifPresence
+        v-if="open"
+        :camera-id="selected.id"
+        :credentials="auth"
+        :can-operate="canOperate"
+      />
       <Alert
         v-if="!canOperate"
         show-icon
@@ -287,6 +297,21 @@ onBeforeUnmount(() => {
             autoplay
           />
         </template>
+        <OnvifPtz
+          v-if="open && canOperate && details"
+          :key="'ptz-' + selected.id"
+          :camera-id="selected.id"
+          :credentials="auth"
+          :profile="profile"
+          :disabled="!!action"
+        />
+        <OnvifEventPanel
+          v-if="open"
+          :key="'event-' + selected.id"
+          :device-id="selected.id"
+          :can-operate="canOperate"
+          :credentials="auth"
+        />
       </template>
     </div>
   </Drawer>

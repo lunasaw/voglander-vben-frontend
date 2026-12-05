@@ -1,5 +1,19 @@
 {
   "onvif": {
+    "presence": {
+      "title": "ONVIF reachability",
+      "probe": "Check connection",
+      "checked": "Last checked",
+      "lastSeen": "Last reachable",
+      "error": "Could not complete the connection check.",
+      "state_unknown": "Not checked",
+      "state_online": "Online",
+      "state_offline": "Offline",
+      "state_unreachable": "Temporarily unreachable",
+      "state_unverified": "Unverified response",
+      "state_authentication-required": "Authentication required",
+      "state_identity-changed": "Device identity changed"
+    },
     "credentials": {
       "managed": "Managed devices",
       "pending": "Pending verification",
