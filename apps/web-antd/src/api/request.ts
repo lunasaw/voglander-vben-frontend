@@ -4,6 +4,7 @@
 import type { RequestClientConfig, RequestClientOptions } from '@vben/request';
 
 import { useAppConfig } from '@vben/hooks';
+import { i18n } from '@vben/locales';
 import { preferences } from '@vben/preferences';
 import {
   authenticateResponseInterceptor,
@@ -24,6 +25,7 @@ const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
 function createRequestClient(baseURL: string, options?: RequestClientOptions) {
   const client = new RequestClient({
+    unwrapErrorResponse: true,
     ...options,
     baseURL,
   });
@@ -67,7 +69,8 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
       const accessStore = useAccessStore();
 
       config.headers.Authorization = formatToken(accessStore.accessToken);
-      config.headers['Accept-Language'] = preferences.app.locale;
+      config.headers['Accept-Language'] =
+        i18n.global.locale.value || preferences.app.locale;
 
       if (config.url?.includes('/zlm/api')) {
         const currentNodeKey = getCurrentNodeKey();
@@ -122,7 +125,10 @@ export const requestClient = createRequestClient(apiURL, {
   responseReturn: 'data',
 });
 
-export const baseRequestClient = new RequestClient({ baseURL: apiURL });
+export const baseRequestClient = new RequestClient({
+  baseURL: apiURL,
+  unwrapErrorResponse: true,
+});
 
 export interface ApiRequestErrorMeta {
   businessCode?: string;
@@ -208,7 +214,8 @@ export async function requestWithErrorMeta<T>(
       suppressGlobalError: true,
       url,
     };
-    return await requestClient.instance.request<T, T>(requestConfig);
+    // The configured interceptor unwraps successful API envelopes.
+    return (await requestClient.instance.request(requestConfig)) as T;
   } catch (error) {
     throw new ApiRequestError(toApiRequestErrorMeta(error));
   }

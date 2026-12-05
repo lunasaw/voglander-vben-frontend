@@ -2,7 +2,10 @@ import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorMessageResponseInterceptor } from './preset-interceptors';
+import {
+  defaultResponseInterceptor,
+  errorMessageResponseInterceptor,
+} from './preset-interceptors';
 import { RequestClient } from './request-client';
 
 describe('requestClient', () => {
@@ -66,6 +69,7 @@ describe('requestClient', () => {
   });
 
   it('shows global errors by default and can suppress them per request', async () => {
+    requestClient = new RequestClient({ unwrapErrorResponse: true });
     const notify = vi.fn();
     requestClient.addResponseInterceptor(
       errorMessageResponseInterceptor(notify),
@@ -82,6 +86,38 @@ describe('requestClient', () => {
       requestClient.get('/test/scoped-error', { suppressGlobalError: true }),
     ).rejects.toEqual({ message: 'scoped' });
     expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it('should preserve response metadata when an interceptor rejects', async () => {
+    requestClient.addResponseInterceptor(
+      defaultResponseInterceptor({
+        codeField: 'code',
+        dataField: 'data',
+        successCode: 0,
+      }),
+    );
+    requestClient.addResponseInterceptor(errorMessageResponseInterceptor());
+    mock.onGet('/test/interceptor-error').reply(200, {
+      code: 1001,
+      data: null,
+      message: 'request failed',
+    });
+
+    await expect(
+      requestClient.get('/test/interceptor-error', {
+        responseReturn: 'data',
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        data: {
+          code: 1001,
+          data: null,
+          message: 'request failed',
+        },
+        status: 200,
+      },
+      status: 200,
+    });
   });
 
   it('should successfully upload a file', async () => {

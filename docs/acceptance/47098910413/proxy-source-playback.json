@@ -1,0 +1,33 @@
+{
+  "anonymous_http": 401,
+  "browser_flv_first_frame": true,
+  "browser_brightness_before": 33,
+  "browser_brightness_after": 151,
+  "baseline": {
+    "frames": 15,
+    "min_marker": 3,
+    "max_marker": 4
+  },
+  "paused": {
+    "frames": 0,
+    "min_marker": null,
+    "max_marker": null
+  },
+  "resumed": {
+    "frames": 13,
+    "min_marker": 5,
+    "max_marker": 6
+  },
+  "before_seek": 5,
+  "seek_landing": 20,
+  "double_speed": {
+    "frames": 38,
+    "min_marker": 20,
+    "max_marker": 24
+  },
+  "zlm_version": {
+    "branchName": "master",
+    "buildTime": "2026-12-02T09:22:33",
+    "commitHash": "a962dde"
+  }
+}

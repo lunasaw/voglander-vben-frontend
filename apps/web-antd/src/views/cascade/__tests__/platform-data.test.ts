@@ -56,7 +56,12 @@ describe('cascade/platform/data', () => {
 
     it('编辑模式下 platformId 只读', () => {
       const schema = usePlatformFormSchema(true);
-      const platformIdField = schema.find((s) => s.fieldName === 'platformId');
+      const platformIdField = schema
+        .filter(
+          (s): s is Extract<typeof s, { fieldName: string }> =>
+            s.fieldName !== undefined,
+        )
+        .find((s) => s.fieldName === 'platformId');
       expect((platformIdField?.componentProps as any)?.disabled).toBe(true);
     });
 
@@ -68,7 +73,14 @@ describe('cascade/platform/data', () => {
         'platformPort',
         'localClientId',
       ]) {
-        expect(schema.find((s) => s.fieldName === f)?.rules).toBeTruthy();
+        expect(
+          schema
+            .filter(
+              (s): s is Extract<typeof s, { fieldName: string }> =>
+                s.fieldName !== undefined,
+            )
+            .find((s) => s.fieldName === f)?.rules,
+        ).toBeTruthy();
       }
     });
   });

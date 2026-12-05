@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 import { useAppConfig } from '@vben/hooks';
 
-import { Alert, Button } from 'ant-design-vue';
+import { Alert, Button, Checkbox } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
 
@@ -22,6 +22,11 @@ const busy=ref(false);
 const error=ref('');
 const playing=ref('');
 const source=ref('');
+const seekAt=ref('');
+const continuePlayback=ref(true);
+const playlist=computed(() =>
+  (clips.value ?? []).slice(0,200).reverse());
+let offsetSeconds=0;
 let work:AbortController|undefined;
 let media:AbortController|undefined;
 function time(value:string){return new Date(value).toLocaleString();}
@@ -46,7 +51,8 @@ async function list(){
   }catch{if(!op.signal.aborted)error.value='云录像查询不可用。请确认本站点已启用云录像及点播权限。';}
   finally{if(!op.signal.aborted)busy.value=false;}
 }
-async function play(clip:Clip){
+async function play(clip:Clip, offset=0){
+  offsetSeconds=offset;
   media?.abort();
   const op=new AbortController();
   media=op;
@@ -63,6 +69,40 @@ async function play(clip:Clip){
     source.value=url.href;
   }catch{if(!op.signal.aborted){playing.value='';error.value='录像已移除或无法取得播放凭证。';}}
 }
+function seek(){
+  const target=new Date(seekAt.value).getTime();
+  if(!Number.isFinite(target)){
+    error.value='请选择要跳转的时间。';
+    return;
+  }
+  // Adjacent files can overlap at whole-second resolution. Prefer the newer file.
+  const clip=clips.value?.slice(0,200).find(({closedAt,startedAt}) =>
+    Date.parse(startedAt)<=target && target<Date.parse(closedAt));
+  if(!clip){
+    error.value='所选时间没有已完成的录像。';
+    return;
+  }
+  void play(clip,(target-Date.parse(clip.startedAt))/1000);
+}
+function videoLoaded(event:Event){
+  const video=event.currentTarget as HTMLVideoElement;
+  if(offsetSeconds>0){
+    // Filesystem close time may be later than the final media frame.
+    if(offsetSeconds>=video.duration){
+      video.pause();
+      error.value='所选时间已超出该片段的实际播放时长。';
+      return;
+    }
+    video.currentTime=offsetSeconds;
+  }
+  offsetSeconds=0;
+}
+function playNext(){
+  if(!continuePlayback.value)return;
+  const index=playlist.value.findIndex(({key})=>key===playing.value);
+  const next=index<0?undefined:playlist.value[index+1];
+  if(next)void play(next);
+}
 onBeforeUnmount(()=>{work?.abort(); media?.abort();});
 </script>
 
@@ -77,6 +117,11 @@ onBeforeUnmount(()=>{work?.abort(); media?.abort();});
     <Alert v-if="error" :message="error" type="error" show-icon />
     <template v-if="clips">
       <p v-if="clips.length>200">仅显示最近 200 个片段，请缩短查询时段。</p>
+      <form v-if="clips.length" class="cloud-tools" @submit.prevent="seek">
+        <label>录像时间 <input v-model="seekAt" required step="1" type="datetime-local" /></label>
+        <Button html-type="submit">跳转到录像时间</Button>
+        <Checkbox v-model:checked="continuePlayback">按时间继续播放后续片段</Checkbox>
+      </form>
       <ul v-if="clips.length" class="cloud-clips">
         <li v-for="clip in clips.slice(0,200)" :key="clip.key">
           {{ time(clip.startedAt) }} → {{ time(clip.closedAt) }}
@@ -86,7 +131,8 @@ onBeforeUnmount(()=>{work?.abort(); media?.abort();});
       <p v-else>这个时段没有已完成的云录像。</p>
     </template>
     <video v-if="source" :key="source" :src="source" aria-label="云端录像视频" referrerpolicy="no-referrer"
-      autoplay muted playsinline controls @error="error='录像播放失败。可重新打开该片段取得新凭证。'"></video>
+      autoplay muted playsinline controls
+      @loadedmetadata="videoLoaded" @ended="playNext" @error="error='录像播放失败。可重新打开该片段取得新凭证。'"></video>
   </section>
 </template>
 
@@ -94,5 +140,5 @@ onBeforeUnmount(()=>{work?.abort(); media?.abort();});
 .cloud-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:.65rem 0}
 .cloud-clips{max-height:12rem;overflow:auto}
 .cloud-clips li{padding:.25rem 0}
-video{display:block;width:100%;aspect-ratio:16/9;background:#0b111a}
+video{display:block;width:100%;aspect-ratio:16/9;background:hsl(var(--background-deep))}
 </style>

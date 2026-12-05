@@ -45,6 +45,8 @@ import { $t } from '#/locales';
 import { useNodeStore } from '#/store';
 import { setCurrentNodeKey } from '#/utils/node-state';
 
+import ProtocolDiagnostics from './protocol-diagnostics.vue';
+
 import { isNodeOnline } from './data';
 
 const { hasAccessByCodes } = useAccess();
@@ -74,6 +76,8 @@ const nodeSelectorRef = ref<InstanceType<typeof NodeSelector>>();
 // 数据状态
 const versionData = ref<null | ZlmQueryApi.Version>(null);
 const apiListData = ref<string[]>([]);
+const apiSearchText = ref('');
+const apiListFailed = ref(false);
 const threadsLoadData = ref<ZlmQueryApi.ThreadLoad[]>([]);
 const workThreadsLoadData = ref<ZlmQueryApi.ThreadLoad[]>([]);
 const statisticData = ref<null | ZlmQueryApi.ImportantObjectNum>(null);
@@ -109,15 +113,23 @@ async function fetchVersion() {
 
 // 获取API列表
 async function fetchApiList() {
+  const requestedNode = nodeKey.value;
   apiListLoading.value = true;
+  apiListFailed.value = false;
   try {
-    const data = await getZlmApiList(nodeKey.value);
-    apiListData.value = data;
-  } catch (error) {
-    console.error('获取API列表失败:', error);
-    message.error('获取API列表失败');
+    const data = await getZlmApiList(requestedNode);
+    if (requestedNode === nodeKey.value) {
+      apiListData.value = data;
+    }
+  } catch {
+    if (requestedNode === nodeKey.value) {
+      apiListData.value = [];
+      apiListFailed.value = true;
+    }
   } finally {
-    apiListLoading.value = false;
+    if (requestedNode === nodeKey.value) {
+      apiListLoading.value = false;
+    }
   }
 }
 
@@ -588,10 +600,10 @@ const statisticTableData = computed(() => {
 
 // 转换API列表数据为表格数据
 const apiListTableData = computed(() => {
-  return apiListData.value.map((api, index) => ({
-    key: index,
-    api,
-  }));
+  const term = apiSearchText.value.trim().toLowerCase();
+  return apiListData.value
+    .filter((api) => api.toLowerCase().includes(term))
+    .map((api) => ({ api, key: api }));
 });
 
 // 配置分组顺序（按照原始配置文件的顺序）
@@ -1034,6 +1046,8 @@ onUnmounted(() => {
         </Spin>
       </Card>
 
+      <ProtocolDiagnostics :node-key="nodeKey" />
+
       <!-- API列表 -->
       <Card>
         <template #title>
@@ -1050,10 +1064,24 @@ onUnmounted(() => {
             </Button>
           </div>
         </template>
+        <Input
+          v-model:value="apiSearchText"
+          :aria-label="$t('media.node.query.filterApis')"
+          :placeholder="$t('media.node.query.filterApis')"
+          allow-clear
+          class="mb-3"
+        />
         <Spin :spinning="apiListLoading">
           <Table
             :columns="apiListColumns"
             :data-source="apiListTableData"
+            :locale="{
+              emptyText: $t(
+                apiListFailed
+                  ? 'media.node.query.apiLoadFailed'
+                  : 'media.node.query.noMatchingApis',
+              ),
+            }"
             :pagination="false"
             size="small"
             :scroll="{ y: 260 }"

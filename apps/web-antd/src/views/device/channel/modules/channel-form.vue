@@ -34,13 +34,13 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DeviceApi.DeviceChannelVO>({
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
       return;
     }
-    const data = drawerApi.getData<DeviceApi.DeviceChannelVO>();
+    const data = drawerApi.getData();
     if (data?.id) {
       // 回填：身份字段只读展示 + 可编辑 name/status。
       formApi.setValues({

@@ -47,7 +47,7 @@ const selected = ref(props.currentFormat);
 const reload = ref(0);
 
 const available = computed<Partial<ZlmMediaApi.PlayUrls>>(() => {
-  if (!props.playUrls) return {};
+  if (!props.playUrls && !props.previewUrls) return {};
   // Raw ZLM URLs are still displayed/copied by the detail panel, but only
   // the managed URLs may use this browser's bearer token.
   return { ...props.playUrls, webrtc: undefined, ...props.previewUrls };
@@ -56,16 +56,22 @@ const info = computed(() => {
   const url = available.value[selected.value as keyof ZlmMediaApi.PlayUrls];
   if (url) {
     const playerInfo = getPlayerForFormat(selected.value);
-    if (playerInfo.supported) return { format: selected.value, url, playerInfo };
+    if (playerInfo.supported)
+      return { format: selected.value, url, playerInfo };
   }
   return getBestFormat(available.value);
 });
-const player = computed(() => info.value
-  ? playerComponents[info.value.playerInfo.component as keyof typeof playerComponents]
-  : undefined);
+const player = computed(() =>
+  info.value
+    ? playerComponents[
+        info.value.playerInfo.component as keyof typeof playerComponents
+      ]
+    : undefined,
+);
 const managedHeaders = computed(() => {
   const row = info.value;
-  const expected = row && props.previewUrls?.[row.format as keyof ManagedPreviewUrls];
+  const expected =
+    row && props.previewUrls?.[row.format as keyof ManagedPreviewUrls];
   return expected && row?.url === expected ? props.previewHeaders : undefined;
 });
 
@@ -90,10 +96,13 @@ function playFormat(format: string) {
   selected.value = format;
 }
 
-watch(() => props.currentFormat, (format) => {
-  if (format) playFormat(format);
-  else selected.value = '';
-});
+watch(
+  () => props.currentFormat,
+  (format) => {
+    if (format) playFormat(format);
+    else selected.value = '';
+  },
+);
 
 function handlePlayerError(error: { code?: number; message: string }) {
   message.error({ content: `播放器错误: ${error.message}`, duration: 5 });
@@ -147,6 +156,14 @@ defineExpose({
 </template>
 
 <style scoped>
-.media-player-manager { position: relative; width: 100%; }
-.player-wrapper { width: 100%; overflow: hidden; background: #000; border-radius: 8px; }
+.media-player-manager {
+  position: relative;
+  width: 100%;
+}
+.player-wrapper {
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  border-radius: 8px;
+}
 </style>

@@ -107,7 +107,8 @@ function formSchema(): VbenFormSchema[] {
           reachedBottom(event) && camera.loadMoreChannels(),
         onSearch: (keyword: string) => {
           const deviceId = rootValues?.deviceId;
-          if (typeof deviceId === 'string' && deviceId) camera.searchChannels(deviceId, keyword);
+          if (typeof deviceId === 'string' && deviceId)
+            camera.searchChannels(deviceId, keyword);
         },
         options: camera.channels.value,
         placeholder: $t('image.collections.camera.channelPlaceholder'),
@@ -233,7 +234,7 @@ function confirmUnknownClose() {
   });
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DrawerPayload>({
   async onBeforeClose() {
     return submit.isUnknownResult.value ? confirmUnknownClose() : true;
   },
@@ -243,7 +244,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       reset();
       return;
     }
-    void initialize(drawerApi.getData<DrawerPayload>() ?? {});
+    void initialize(drawerApi.getData() ?? {});
   },
 });
 
@@ -323,7 +324,7 @@ const cameraError = computed(
         :message="$t('image.collections.create.constraintsError')"
       >
         <template #action>
-          <a @click="initialize(drawerApi.getData())">{{
+          <a @click="initialize(drawerApi.getData() ?? {})">{{
             $t('common.retry')
           }}</a>
         </template>

@@ -43,11 +43,15 @@ class RequestClient {
   public download: FileDownloader['download'];
 
   public readonly instance: AxiosInstance;
+  private readonly unwrapErrorResponse: boolean;
   // 是否正在刷新token
   public isRefreshing = false;
   public postSSE: SSE['postSSE'];
   // 刷新token队列
-  public refreshTokenQueue: ((token: string) => void)[] = [];
+  public refreshTokenQueue: ((
+    token: null | string,
+    error?: unknown,
+  ) => void)[] = [];
   public requestSSE: SSE['requestSSE'];
   public upload: FileUploader['upload'];
 
@@ -65,7 +69,8 @@ class RequestClient {
       // 默认超时时间
       timeout: 10_000,
     };
-    const { ...axiosConfig } = options;
+    const { unwrapErrorResponse = false, ...axiosConfig } = options;
+    this.unwrapErrorResponse = unwrapErrorResponse;
     const requestConfig = merge(axiosConfig, defaultConfig);
     requestConfig.paramsSerializer = getParamsSerializer(
       requestConfig.paramsSerializer,
@@ -155,8 +160,17 @@ class RequestClient {
           : {}),
       });
       return response as T;
-    } catch (error: any) {
-      throw error.response ? error.response.data : error;
+    } catch (error) {
+      if (
+        this.unwrapErrorResponse &&
+        error &&
+        typeof error === 'object' &&
+        'response' in error
+      ) {
+        const response = error.response as AxiosResponse | undefined;
+        if (response) throw response.data;
+      }
+      throw error;
     }
   }
 }

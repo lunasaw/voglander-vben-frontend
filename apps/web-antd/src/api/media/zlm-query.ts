@@ -108,24 +108,32 @@ export async function getZlmVersion(nodeKey?: string) {
 
 /**
  * 获取API列表
- * @param nodeKey 节点Key，通过X-Node-Key header传递
- * @param key 搜索关键字
+ * @param nodeKey 媒体节点标识
  */
-export async function getZlmApiList(nodeKey?: string, key?: string) {
-  const headers: Record<string, string> = {};
-  if (nodeKey) {
-    headers['X-Node-Key'] = nodeKey;
-  }
+export async function getZlmApiList(nodeKey: string) {
+  return requestClient.get<string[]>(
+    `/api/v1/media-node-capabilities/${encodeURIComponent(nodeKey)}`,
+  );
+}
 
-  const params: Record<string, any> = {};
-  if (key) {
-    params.key = key;
-  }
+export interface ZlmProtocolCount {
+  count: null | number;
+  status: 'available' | 'unavailable' | 'unsupported';
+}
 
-  return requestClient.get<string[]>('/zlm/api/api/list', {
-    headers,
-    params,
-  });
+export interface ZlmProtocolStatus {
+  onvifDiscovery: boolean;
+  onvifStreamUri: boolean;
+  rtpReceivers: ZlmProtocolCount;
+  rtpSenderQuery: boolean;
+  webrtcRoomKeepers: ZlmProtocolCount;
+  webrtcRooms: ZlmProtocolCount;
+}
+
+export async function getZlmProtocolStatus(nodeKey: string) {
+  return requestClient.get<ZlmProtocolStatus>(
+    `/api/v1/media-node-capabilities/${encodeURIComponent(nodeKey)}/protocols`,
+  );
 }
 
 /**

@@ -2,11 +2,10 @@ import type {
   VxeGridListeners,
   VxeGridPropTypes,
   VxeGridProps as VxeTableGridProps,
-  VxeTablePropTypes,
   VxeUIExport,
 } from 'vxe-table';
 
-import type { Ref } from 'vue';
+import type { CSSProperties, Ref, StyleValue } from 'vue';
 
 import type { ClassType, DeepPartial } from '@vben/types';
 
@@ -17,6 +16,7 @@ import type {
 } from '@vben-core/form-ui';
 
 import type { VxeGridApi } from './api';
+import type { ViewedRowOptions } from './viewed-row';
 
 import { useVbenForm } from '@vben-core/form-ui';
 
@@ -38,96 +38,57 @@ export interface VxeTableGridOptions<T = any> extends VxeTableGridProps<T> {
   toolbarConfig?: ToolbarConfigOptions;
 }
 
+/**
+ * 分段表面的可定制样式(仅背景与圆角;垂直 padding/border/margin 不在
+ * VXE 的高度排除算法内,刻意不开放)。长度必须是 CSS 长度字符串
+ * (如 '12px'):数字会原样写入 CSS 变量,自定义属性不追加单位,
+ * 无单位的非零圆角会被浏览器丢弃
+ */
+export interface GridSurfaceStyle {
+  backgroundColor?: string;
+  borderRadius?: string;
+}
+
+export interface GridSectionOptions {
+  /**
+   * 上段(表单表面)显式表面配置,优先于模式预设与 formClass
+   */
+  form?: GridSurfaceStyle;
+  /**
+   * 下段(VXE body wrapper)显式表面配置,优先于模式默认值
+   */
+  body?: GridSurfaceStyle;
+  /**
+   * 双卡间距;CSS 长度,默认 0.5rem,不接受负数
+   */
+  gap?: string;
+  /**
+   * 双卡全屏时的根节点背景,默认 hsl(var(--background-deep))
+   */
+  fullscreenBackgroundColor?: CSSProperties['backgroundColor'];
+}
+
 export interface SeparatorOptions {
   show?: boolean;
   backgroundColor?: string;
-}
-
-/**
- * 自定义存储适配器接口
- * 用户可接入任意后端（API、IndexedDB wrapper、第三方库等）
- */
-export interface ViewedRowStorageAdapter {
-  /** 读取所有已查看的 key 列表 */
-  getKeys(): Promise<Array<number | string>>;
-
-  /** 移除所有已查看数据 */
-  removeKeys(): Promise<void>;
-
-  /** 持久化已查看的 key 列表 */
-  setKeys(keys: Array<number | string>): Promise<void>;
-}
-
-/**
- * 已读行持久化 — 公共基础字段
- */
-interface ViewedRowPersistBase {
-  /** 持久化数据的存活时间（毫秒） */
-  ttl?: number;
-  /** 最大缓存数量，超出时淘汰最早标记的 key（FIFO），默认 100 */
-  maxSize?: number;
-}
-
-/**
- * 已读行持久化配置（按 type 区分的联合类型）
- *
- * - 'memory'          → 仅内存，不持久化
- * - 'localStorage'    → 使用 localStorage 整体存储，key 必传
- * - 'sessionStorage'  → 使用 sessionStorage 整体存储，key 必传
- * - 'indexedDB'       → 使用 IndexedDB 单条存储，key 必传
- * - 'custom'          → 用户自定义存储适配器，storage 必传
- */
-export type ViewedRowPersistOptions =
-  | ({
-      /** IndexedDB 数据库名称，默认 'viewed-table-db' */
-      dbName?: string;
-      /** IndexedDB 数据库版本，默认 1 */
-      dbVersion?: number;
-      /** 存储 key / prefix（必传） */
-      key: string;
-      /** IndexedDB 对象存储名称，默认 'viewed-table-row' */
-      storeName?: string;
-      type: 'indexedDB';
-    } & ViewedRowPersistBase)
-  | ({
-      /** 存储 key（必传） */
-      key: string;
-      type: 'localStorage' | 'sessionStorage';
-    } & ViewedRowPersistBase)
-  | ({
-      /** 自定义存储适配器（必传） */
-      storage: ViewedRowStorageAdapter;
-      type: 'custom';
-    } & ViewedRowPersistBase)
-  | (ViewedRowPersistBase & {
-      type: 'memory';
-    });
-
-/**
- * 已查看row设置
- */
-export interface ViewedRowOptions<T = any> {
-  /** 点击 CellOperation 中匹配的 code 时，自动将该行标记为已读 */
-  actionCodes?: string | string[];
-  /** 行唯一标识字段，默认取 gridOptions.rowConfig.keyField，最终兜底 'id' */
-  keyField?: string;
-  /** 已查看的行key列表 */
-  viewedKeys?: Array<number | string> | Ref<Array<number | string>>;
   /**
-   * 持久化配置
-   * - 传 string：使用内置 localStorage，值为 storage key（向后兼容）
-   * - 传 object：高级配置
-   * - 不传：不持久化（等同于 memory）
+   * 分隔条 class,按"预设 class → 用户 class"合并
    */
-  persist?: string | ViewedRowPersistOptions;
-  rowClassName?: VxeTablePropTypes.RowClassName<T>;
-  rowStyle?: VxeTablePropTypes.RowStyle<T>;
+  class?: ClassType;
+  /**
+   * 分隔条 style,按"backgroundColor → 用户 style"合成
+   */
+  style?: StyleValue;
+  /**
+   * 是否扩展到 Grid 内边距外沿(通栏);默认模式为 true,其他模式为 false
+   */
+  fullBleed?: boolean;
 }
 
 export interface VxeGridProps<
   T extends Record<string, any> = any,
   D extends BaseFormComponentType = BaseFormComponentType,
-  P extends Record<string, any> = Record<never, never>,
+  P extends Record<string, any> = Record<string, never>,
   TFormValues extends FormValues = FormValues,
   TSubmitValues extends FormValues = TFormValues,
 > {
@@ -172,6 +133,23 @@ export interface VxeGridProps<
    */
   separator?: boolean | SeparatorOptions;
   /**
+   * 分段模式:
+   * - false / 缺省: 通栏色带(默认外观)
+   * - zone: 单卡双区,上段为卡内圆角面板
+   * - card: 双独立卡片,上/下段各为独立圆角卡片
+   */
+  segmented?: 'card' | 'zone' | false;
+  /**
+   * 分段表面配置(两段背景/圆角、双卡间距、全屏底色)
+   */
+  sectionOptions?: GridSectionOptions;
+  /**
+   * 表单外层表面 class,用于 padding/背景/圆角,也作用于自定义 form slot。
+   * 与 formOptions.wrapperClass(字段栅格)、commonConfig.formItemClass
+   * (字段)、actionWrapperClass(按钮组)作用于不同节点,优先于模式预设。
+   */
+  formClass?: ClassType;
+  /**
    * 已读行功能
    */
   viewedRowOptions?: boolean | ViewedRowOptions<T>;
@@ -180,7 +158,7 @@ export interface VxeGridProps<
 export type ExtendedVxeGridApi<
   D extends Record<string, any> = any,
   F extends BaseFormComponentType = BaseFormComponentType,
-  P extends Record<string, any> = Record<never, never>,
+  P extends Record<string, any> = Record<string, never>,
   TFormValues extends FormValues = FormValues,
   TSubmitValues extends FormValues = TFormValues,
 > = VxeGridApi<D, F, P, TFormValues, TSubmitValues> & {

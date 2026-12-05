@@ -133,7 +133,7 @@ watch(sse.events, (events) => {
   if (eventTaskId === currentTaskId.value) detailRefresher.notify();
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<ImageApi.CollectionVO>({
   onOpenChange(isOpen) {
     if (!isOpen) {
       request?.abort();
@@ -142,7 +142,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       emit('closed');
       return;
     }
-    const task = drawerApi.getData<ImageApi.CollectionVO>();
+    const task = drawerApi.getData();
+    if (!task) return;
     collection.value = task;
     currentTaskId.value = task.taskId;
     sse.restart();
