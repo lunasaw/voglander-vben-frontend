@@ -300,9 +300,9 @@ export function useColumns<T = DeviceApi.DeviceVO>(
         row,
       }: {
         cellValue?: number;
-        row: DeviceApi.DeviceVO;
+        row?: DeviceApi.DeviceVO;
       }) =>
-        row.type === 3 && row.deviceId.startsWith('onvif-')
+        row?.type === 3 && row.deviceId?.startsWith('onvif-')
           ? '–'
           : formatMs(cellValue),
     },
