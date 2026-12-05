@@ -1,5 +1,19 @@
 {
   "onvif": {
+    "presence": {
+      "title": "ONVIF 连通状态",
+      "probe": "检测连通性",
+      "checked": "最近检测",
+      "lastSeen": "最近成功",
+      "error": "未能完成检测，请检查设备或媒体配置。",
+      "state_unknown": "尚未检测",
+      "state_online": "在线",
+      "state_offline": "离线",
+      "state_unreachable": "暂未连通",
+      "state_unverified": "响应无法验证",
+      "state_authentication-required": "需验证账号",
+      "state_identity-changed": "设备身份已变化"
+    },
     "credentials": {
       "managed": "已纳管设备",
       "pending": "待确认",

@@ -29,6 +29,13 @@ import {
 import { $t } from '#/locales';
 import MediaPlayer from '../media-player/index.vue';
 
+import OnvifPresence from './onvif-presence.vue';
+import OnvifPtz from './onvif-ptz.vue';
+import OnvifEventPanel from './OnvifEventPanel.vue';
+import OnvifPerson from './onvif-person.vue';
+import OnvifCloudRecording from './cloud-recording-panel.vue';
+import DeviceRecordingPanel from './device-recording-panel.vue';
+
 const props = defineProps<{
   camera: null | OnvifCamera;
   open: boolean;
@@ -180,6 +187,12 @@ onBeforeUnmount(() => {
           selected.node
         }}</Descriptions.Item>
       </Descriptions>
+      <OnvifPresence
+        v-if="open"
+        :camera-id="selected.id"
+        :credentials="auth"
+        :can-operate="canOperate"
+      />
       <Alert
         v-if="!canOperate"
         show-icon
@@ -287,6 +300,42 @@ onBeforeUnmount(() => {
             autoplay
           />
         </template>
+        <OnvifPtz
+          v-if="open && canOperate && details"
+          :key="'ptz-' + selected.id"
+          :camera-id="selected.id"
+          :credentials="auth"
+          :profile="profile"
+          :disabled="!!action"
+        />
+        <OnvifEventPanel
+          v-if="open"
+          :key="'event-' + selected.id"
+          :device-id="selected.id"
+          :can-operate="canOperate"
+          :credentials="auth"
+        />
+        <OnvifCloudRecording
+          v-if="open && details"
+          :key="'cloud-' + selected.id"
+          :device-id="selected.id"
+          :profile="profile === nativeProfile ? undefined : profile"
+          :credentials="auth"
+          :can-operate="canOperate"
+        />
+        <DeviceRecordingPanel
+          v-if="open && details"
+          :key="'device-recording-' + selected.id"
+          :active="open"
+          :camera-id="selected.id"
+          :can-operate="canOperate"
+          :credentials="auth"
+        />
+        <OnvifPerson
+          v-if="open && canOperate"
+          :key="'person-' + selected.id"
+          :camera-id="selected.id"
+        />
       </template>
     </div>
   </Drawer>

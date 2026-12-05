@@ -5,6 +5,7 @@ import type { SegmentState } from './route-work';
 import type { WalkingSdk } from './event-walking-route';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 import { Alert, Button, Input, InputNumber, Progress, Select, Tag } from 'ant-design-vue';
@@ -35,6 +36,7 @@ interface Batch {
 type MapSdk = AMapSdk & WalkingSdk & { Polyline?: new (options: object) => Marker };
 
 const api = '/api/v1/synthetic-vision/tasks';
+const route = useRoute();
 const terminal = new Set(['CANCELLED','COMPLETED','FAILED','PARTIAL_COMPLETED']);
 const detectors = [{ label:'合成角色匹配',value:'SYNTHETIC_FACE' },{ label:'YOLO 人形检测',value:'PERSON' }];
 const actors = [{ label:'橙衣角色 A',value:'amber' },{ label:'蓝衣角色 B',value:'navy' }];
@@ -77,6 +79,7 @@ const inspectedBatch = ref('');
 const rounds=ref<ScanRound[]>([]);
 const focus = ref<TaskObservation>();
 const still = ref('');
+const stillSize = ref<{ height:number; width:number }>();
 const clip = ref('');
 const busy = ref(false);
 const issue = ref('');
@@ -125,7 +128,7 @@ const timeline=computed(()=>[
 const liveOffer = computed(() => {
   const event=focus.value;
   const t=current.value;
-  if(!event || !t || serviceIssue.value || isLost.value || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
+  if(!event || event.deviceId.startsWith('onvif-') || !t || serviceIssue.value || isLost.value || t.result?.template==='ARCHIVE' || !autoFollow.value || t.lastExecutionId!==event.executionId
     || t.state==='CANCELLED' || t.state==='CANCELLING') return;
   return `${api}/${t.id}/events/${event.eventId}/preview`;
 });
@@ -200,6 +203,7 @@ function wipeMedia() {
   if(still.value) URL.revokeObjectURL(still.value);
   if(clip.value) URL.revokeObjectURL(clip.value);
   still.value='';
+  stillSize.value=undefined;
   clip.value='';
   mediaError.value='';
   mediaLoading.value=false;
@@ -230,6 +234,13 @@ function seek(event:Event) {
   const video = event.currentTarget as HTMLVideoElement;
   const target = (focus.value?.clipOffsetMs ?? 0)/1000;
   if (Number.isFinite(video.duration)) video.currentTime=Math.max(0,Math.min(target,Math.max(0,video.duration-.1)));
+}
+
+function readStillSize(event:Event) {
+  const image = event.currentTarget as HTMLImageElement;
+  if (image.src===still.value && image.naturalWidth && image.naturalHeight) {
+    stillSize.value={height:image.naturalHeight,width:image.naturalWidth};
+  }
 }
 async function selectTask(id:string) {
   generation++;
@@ -303,8 +314,10 @@ async function refresh() {
     if (disposed || guarded!==generation) return;
     tasks.value=list.items;
     if (!id) {
+      const requestedTask=route.query.task;
       const defaultTask=list.items[0];
-      if(defaultTask) void selectTask(defaultTask.id);
+      if(typeof requestedTask==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(requestedTask)) void selectTask(requestedTask);
+      else if(defaultTask) void selectTask(defaultTask.id);
       else composer.value=true;
       serviceIssue.value=false;
       return;
@@ -723,10 +736,10 @@ onBeforeUnmount(()=>{
               <div><h3>{{cameraName(focus.channelId)}}</h3><small>通道尾号 {{focus.channelId.slice(-6)}}</small></div>
               <div><strong>{{shortTime(Date.parse(focus.occurredAt))}}</strong><small>{{isLost && autoFollow?'最近一次命中 · 非实时':'事件发生时间'}}</small></div>
             </div>
-            <div v-if="still" class="task-snapshot">
-              <img :src="still" alt="事件原始截图" @error="mediaError='原始截图无法显示'" />
-              <span class="task-box" aria-hidden="true" :style="{left:`${focus.box.x/640*100}%`,top:`${focus.box.y/360*100}%`,
-                width:`${focus.box.width/640*100}%`,height:`${focus.box.height/360*100}%`}"></span>
+            <div v-if="still" class="task-snapshot" :style="stillSize ? {aspectRatio:`${stillSize.width} / ${stillSize.height}`} : undefined">
+              <img :src="still" alt="事件原始截图" @load="readStillSize" @error="mediaError='原始截图无法显示'" />
+              <span v-if="stillSize" class="task-box" aria-hidden="true" :style="{left:`${focus.box.x/stillSize.width*100}%`,top:`${focus.box.y/stillSize.height*100}%`,
+                width:`${focus.box.width/stillSize.width*100}%`,height:`${focus.box.height/stillSize.height*100}%`}"></span>
               <span class="mission-evidence-overlay">事发抓拍</span>
             </div>
             <Alert v-if="mediaError" :message="mediaError" type="warning">
