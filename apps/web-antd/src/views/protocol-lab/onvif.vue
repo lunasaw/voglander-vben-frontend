@@ -30,6 +30,7 @@ import { requestClient } from '#/api/request';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 import MediaPlayer from '../media/media-player/index.vue';
+import OnvifCloudRecording from './onvif-cloud-recording.vue';
 
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const { hasAccessByCodes } = useAccess();
@@ -46,6 +47,11 @@ const serverError = ref(false);
 const controlError = ref(false);
 const labPreview = ref<OnvifPreview>();
 const previewError = ref(false);
+const labPerson = ref<{ enabled: boolean; owned: boolean }>();
+const detection = ref<{ verdict: 'HIT' | 'MISS'; capturedAt: string; score?: number; box?: {
+  x: number; y: number; width: number; height: number;
+} }>();
+const detectionError = ref(false);
 const previewFormat = ref('httpFlv');
 const access = useAccessStore();
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
@@ -77,6 +83,7 @@ const date = new Intl.DateTimeFormat(undefined, {
 async function refresh() {
   try {
     server.value = await loadOnvifLabServer();
+    await refreshPerson();
   } catch {
     serverError.value = true;
   }
@@ -87,7 +94,10 @@ async function useServer(start: boolean) {
   controlError.value = false;
   serverError.value = false;
   try {
-    if (start) server.value = await startOnvifLabServer();
+    if (start) {
+      server.value = await startOnvifLabServer();
+      await refreshPerson();
+    }
     else {
       await releasePreview();
       await stopOnvifLabServer();
@@ -113,6 +123,30 @@ async function run() {
     clientError.value = true;
   } finally {
     form.password = '';
+    action.value = '';
+  }
+}
+async function refreshPerson() {
+  detection.value = undefined;
+  detectionError.value = false;
+  labPerson.value = await requestClient.get<{enabled: boolean; owned: boolean}>(
+    '/api/v1/onvif/lab/person', { suppressGlobalError: true },
+  ).catch(() => undefined);
+}
+async function detectLane(substream: boolean) {
+  if (!labPerson.value?.enabled || !server.value.owned || !canOperate.value || action.value) return;
+  action.value = 'detect';
+  detectionError.value = false;
+  detection.value = undefined;
+  try {
+    detection.value = await requestClient.post(
+      `/api/v1/onvif/lab/person?substream=${substream}`, undefined, {
+        suppressGlobalError: true,
+      },
+    );
+  } catch {
+    detectionError.value = true;
+  } finally {
     action.value = '';
   }
 }
@@ -290,6 +324,26 @@ onMounted(refresh);
             <Alert v-if="previewError" show-icon type="error" message="预览未启动，请检查 Lab 媒体节点和模拟源。" />
             <MediaPlayer v-if="labPreview && previewUrls" :key="labPreview.stream" :preview-headers="headers"
               :preview-urls="previewUrls" :current-format="previewFormat" autoplay />
+          </section>
+        </Card>
+        <Card title="模拟云端录像">
+          <OnvifCloudRecording :owned="server.owned" :can-operate="canOperate" />
+        </Card>
+        <Card title="模拟人形检测">
+          <section aria-label="模拟人形检测" class="space-y-3">
+            <p class="text-muted-foreground">从当前模拟 Server 抓取一帧，只检查有没有人形。不识别身份，不写入正式事件。</p>
+            <Alert v-if="!labPerson?.enabled" type="info" show-icon message="Lab 人形检测未启用或分析服务未配置。" />
+            <Space v-else wrap>
+              <Button :disabled="!canOperate || !server.owned || !!action" @click="detectLane(false)">检测模拟主码流</Button>
+              <Button :disabled="!canOperate || !server.owned || !!action" @click="detectLane(true)">检测模拟辅码流</Button>
+            </Space>
+            <Alert v-if="detectionError" show-icon type="error" message="未完成抓图或分析，请检查模拟源、媒体节点和分析服务。" />
+            <Space v-if="detection" role="status" wrap>
+              <Tag :color="detection.verdict === 'HIT' ? 'success' : 'default'">{{ detection.verdict === 'HIT' ? '检测到人形' : '未检测到人形' }}</Tag>
+              <time :datetime="detection.capturedAt">{{ new Date(detection.capturedAt).toLocaleString() }}</time>
+              <span v-if="detection.score != null">置信度 {{ Math.round(detection.score * 100) }}%</span>
+              <span v-if="detection.box">检测框 {{ detection.box.width }} × {{ detection.box.height }} px</span>
+            </Space>
           </section>
         </Card>
         <Card title="设备控制验收" class="xl:col-span-2">

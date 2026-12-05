@@ -8,8 +8,9 @@ import { requestClient } from '#/api/request';
 
 const props = defineProps<{
   canOperate: boolean;
-  credentials: OnvifCredentials;
-  deviceId: string;
+  credentials?: OnvifCredentials;
+  deviceId?: string;
+  labFixture?: boolean;
   profile?: string;
 }>();
 interface RecorderState {
@@ -23,8 +24,10 @@ interface Clip {
   key: string;
   startedAt: string;
 }
-const api = computed(
-  () => `/api/v1/onvif/devices/${encodeURIComponent(props.deviceId)}/cloud-recording`,
+const api = computed(() =>
+  props.labFixture
+    ? '/api/v1/onvif/lab/cloud-recording'
+    : `/api/v1/onvif/devices/${encodeURIComponent(props.deviceId || '')}/cloud-recording`,
 );
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 const state = ref<RecorderState>();
@@ -79,7 +82,9 @@ async function change(action: 'start' | 'stop') {
         `${api.value}/${action}`,
         {
           profile: props.profile,
-          ...(action === 'start' ? { credentials: { ...props.credentials } } : {}),
+          ...(action === 'start' && !props.labFixture
+            ? { credentials: { ...props.credentials } }
+            : {}),
         },
         { suppressGlobalError: true },
       ),
@@ -153,7 +158,7 @@ function applyOffset(event: Event) {
   offsetSeconds = 0;
 }
 watch(
-  () => [props.deviceId, props.profile],
+  () => [props.deviceId, props.profile, props.labFixture],
   (_, __, onCleanup) => {
     onCleanup(() => {
       generation++;
@@ -172,9 +177,12 @@ watch(
 </script>
 
 <template>
-  <section aria-label="云端录像" class="space-y-3">
-    <h3 class="font-medium">云端录像</h3>
-    <p>平台录制所选码流，与设备自带录像独立。分段完成或停止后可查询对应片段。</p>
+  <section :aria-label="labFixture ? 'Lab 云端录像' : '云端录像'" class="space-y-3">
+    <h3 class="font-medium">{{ labFixture ? 'Lab 云端录像' : '云端录像' }}</h3>
+    <p v-if="labFixture">
+      仅录制本次模拟 Server 的测试码流，单次最长 2 分钟，不进入正式设备录像列表。
+    </p>
+    <p v-else>平台录制所选码流，与设备自带录像独立。分段完成或停止后可查询对应片段。</p>
     <p v-if="state?.reason">{{ state.reason }}</p>
     <Alert v-if="failure" :message="failure" type="error" show-icon />
     <Button v-if="!state && failure" @click="refresh">刷新状态</Button>
