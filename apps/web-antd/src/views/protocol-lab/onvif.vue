@@ -1,9 +1,11 @@
 <script lang="ts" setup>
-import type { OnvifLabServer } from '#/api/media/onvif';
+import type { OnvifLabServer, OnvifPreview } from '#/api/media/onvif';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useAccess } from '@vben/access';
 import { Page } from '@vben/common-ui';
+import { useAppConfig } from '@vben/hooks';
+import { useAccessStore } from '@vben/stores';
 import {
   Alert,
   Button,
@@ -12,6 +14,7 @@ import {
   Empty,
   Form,
   Input,
+  Select,
   Space,
   Tag,
   Timeline,
@@ -22,9 +25,11 @@ import {
   startOnvifLabServer,
   stopOnvifLabServer,
 } from '#/api/media/onvif';
+import { buildMediaPreviewUrls } from '#/api/media/media-preview';
 import { requestClient } from '#/api/request';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
+import MediaPlayer from '../media/media-player/index.vue';
 
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const { hasAccessByCodes } = useAccess();
@@ -39,6 +44,15 @@ const form = reactive({ address: '', password: '', username: '' });
 const result = ref<Awaited<ReturnType<typeof runOnvifLabClient>>>();
 const serverError = ref(false);
 const controlError = ref(false);
+const labPreview = ref<OnvifPreview>();
+const previewError = ref(false);
+const previewFormat = ref('httpFlv');
+const access = useAccessStore();
+const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
+const headers = computed(() => access.accessToken ? { Authorization: `Bearer ${access.accessToken}` } : undefined);
+const previewUrls = computed(() => labPreview.value ? buildMediaPreviewUrls(apiURL || '', labPreview.value) : undefined);
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+let mounted = true;
 const controlResult = ref<Record<string, boolean>>();
 const controlLabels: Record<string, string> = {
   ptzMovementAndStop: '云台移动与停止',
@@ -75,6 +89,7 @@ async function useServer(start: boolean) {
   try {
     if (start) server.value = await startOnvifLabServer();
     else {
+      await releasePreview();
       await stopOnvifLabServer();
       await refresh();
     }
@@ -101,6 +116,32 @@ async function run() {
     action.value = '';
   }
 }
+async function releasePreview() {
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = undefined;
+  const active = labPreview.value;
+  labPreview.value = undefined;
+  if (active) await requestClient.delete(`/api/v1/onvif/lab/server/preview/${active.stream}`, {
+    suppressGlobalError: true,
+  }).catch(() => {});
+}
+async function previewLane(lane: 'main' | 'sub') {
+  if (action.value || !server.value.owned || !canOperate.value) return;
+  action.value = 'preview';
+  previewError.value = false;
+  try {
+    await releasePreview();
+    const active = await requestClient.post<OnvifPreview>(`/api/v1/onvif/lab/server/preview/${lane}`);
+    labPreview.value = active;
+    if (!mounted) return void releasePreview();
+    previewTimer = setTimeout(() => void releasePreview(), Math.max(0, active.expiresAt - Date.now()));
+  } catch {
+    previewError.value = true;
+  } finally {
+    action.value = '';
+  }
+}
+onBeforeUnmount(() => { mounted = false; void releasePreview(); });
 async function verifyControls() {
   if (!canOperate.value || !server.value.owned || action.value) return;
   action.value = 'controls';
@@ -237,6 +278,20 @@ onMounted(refresh);
           />
         </Card>
       </div>
+        <Card title="模拟码流验收">
+          <section aria-label="模拟码流验收" class="space-y-3">
+            <p class="text-muted-foreground">使用设备详情同款播放器，检验主辅码流的 HTTP-FLV 和 WebRTC 出画。</p>
+            <Space wrap>
+              <Button :disabled="!canOperate || !server.owned || !!action" @click="previewLane('main')">预览模拟主码流</Button>
+              <Button :disabled="!canOperate || !server.owned || !!action" @click="previewLane('sub')">预览模拟辅码流</Button>
+              <Select v-model:value="previewFormat" :options="[{ label: 'HTTP-FLV', value: 'httpFlv' }, { label: 'WebRTC', value: 'webrtc' }]" />
+              <Button v-if="labPreview" @click="releasePreview">停止模拟预览</Button>
+            </Space>
+            <Alert v-if="previewError" show-icon type="error" message="预览未启动，请检查 Lab 媒体节点和模拟源。" />
+            <MediaPlayer v-if="labPreview && previewUrls" :key="labPreview.stream" :preview-headers="headers"
+              :preview-urls="previewUrls" :current-format="previewFormat" autoplay />
+          </section>
+        </Card>
         <Card title="设备控制验收" class="xl:col-span-2">
           <p class="text-muted-foreground mb-3">
             仅对你启动的模拟 Server 执行，读取真实云台位置与 PullPoint 通知，不会纳管设备。
