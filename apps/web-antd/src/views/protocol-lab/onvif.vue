@@ -22,6 +22,7 @@ import {
   startOnvifLabServer,
   stopOnvifLabServer,
 } from '#/api/media/onvif';
+import { requestClient } from '#/api/request';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 
@@ -37,6 +38,13 @@ const { events, status } = useSseEvents(() => ['onviflab.trace']);
 const form = reactive({ address: '', password: '', username: '' });
 const result = ref<Awaited<ReturnType<typeof runOnvifLabClient>>>();
 const serverError = ref(false);
+const controlError = ref(false);
+const controlResult = ref<Record<string, boolean>>();
+const controlLabels: Record<string, string> = {
+  ptzMovementAndStop: '云台移动与停止',
+  presetLifecycle: '预置位保存、调用与删除',
+  pullPointLifecycle: '事件订阅、接收、续订与退订',
+};
 const clientError = ref(false);
 const action = ref('');
 const cutoff = ref(-1);
@@ -61,6 +69,8 @@ async function refresh() {
 }
 async function useServer(start: boolean) {
   action.value = 'server';
+  controlResult.value = undefined;
+  controlError.value = false;
   serverError.value = false;
   try {
     if (start) server.value = await startOnvifLabServer();
@@ -88,6 +98,21 @@ async function run() {
     clientError.value = true;
   } finally {
     form.password = '';
+    action.value = '';
+  }
+}
+async function verifyControls() {
+  if (!canOperate.value || !server.value.owned || action.value) return;
+  action.value = 'controls';
+  controlError.value = false;
+  controlResult.value = undefined;
+  try {
+    controlResult.value = await requestClient.post<Record<string, boolean>>(
+      '/api/v1/onvif/lab/client/verify-controls',
+    );
+  } catch {
+    controlError.value = true;
+  } finally {
     action.value = '';
   }
 }
@@ -212,6 +237,20 @@ onMounted(refresh);
           />
         </Card>
       </div>
+        <Card title="设备控制验收" class="xl:col-span-2">
+          <p class="text-muted-foreground mb-3">
+            仅对你启动的模拟 Server 执行，读取真实云台位置与 PullPoint 通知，不会纳管设备。
+          </p>
+          <Button :disabled="!canOperate || !server.owned || !!action" :loading="action === 'controls'" @click="verifyControls">
+            验证云台、预置位与事件
+          </Button>
+          <Alert v-if="controlError" class="mt-3" show-icon type="error" message="未能完成控制验收，请检查模拟 Server。" />
+          <ul v-if="controlResult" aria-label="设备控制验收结果" class="mt-3 space-y-2">
+            <li v-for="(label, key) in controlLabels" :key="key">{{ label }}：
+              <Tag :color="controlResult[key] ? 'success' : 'error'">{{ controlResult[key] ? '通过' : '未通过' }}</Tag>
+            </li>
+          </ul>
+        </Card>
       <Card :title="tr('labEvents')">
         <template #extra>
           <Space>
