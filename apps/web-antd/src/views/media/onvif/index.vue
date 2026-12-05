@@ -16,6 +16,7 @@ import {
   Select,
   Space,
   Table,
+  Tabs,
   Tag,
   message,
 } from 'ant-design-vue';
@@ -29,15 +30,20 @@ import {
 } from '#/api/media/onvif';
 import { $t } from '#/locales';
 import OnvifDetail from './detail.vue';
+import CredentialDiscovery from './credential-discovery.vue';
 
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const { hasAccessByCodes } = useAccess();
 const route = useRoute();
 const router = useRouter();
 const canOperate = computed(() => hasAccessByCodes(['Media:Onvif:Operate']));
+const activeTab = ref('managed');
+const pendingCount = ref(0);
+const credentialPanel = ref<InstanceType<typeof CredentialDiscovery>>();
 const rows = ref<OnvifCamera[]>([]);
 const nodes = ref<{ id: string; name: string }[]>([]);
-const state = ref({ discovery: false, enabled: false, nativeUri: false });
+const state = ref({ credentialManagement: false, discovery: false, enabled: false, nativeUri: false });
+const credentialAdmin = computed(() => canOperate.value && state.value.credentialManagement);
 const loading = ref(false);
 const loadError = ref(false);
 const search = ref('');
@@ -158,7 +164,14 @@ onMounted(async () => {
 
 <template>
   <Page :title="tr('title')" :description="tr('subtitle')">
-    <Card>
+    <div v-if="credentialAdmin" class="flex flex-wrap items-center justify-between gap-2">
+      <Tabs v-model:active-key="activeTab">
+        <Tabs.TabPane key="managed" :tab="tr('credentials.managed')" />
+        <Tabs.TabPane key="pending" :tab="tr('credentials.pending') + (pendingCount ? ' (' + pendingCount + ')' : '')" />
+      </Tabs>
+      <Button @click="credentialPanel?.openRules()">{{ tr('credentials.title') }}</Button>
+    </div>
+    <Card v-show="activeTab === 'managed'">
       <Alert
         v-if="loadError || (!state.enabled && !loading)"
         class="mb-4"
@@ -186,7 +199,7 @@ onMounted(async () => {
             v-if="canOperate"
             :disabled="!state.discovery"
             :title="tr('discoveryHint')"
-            @click="discoverOpen = true"
+            @click="credentialAdmin ? (activeTab = 'pending') : (discoverOpen = true)"
           >
             {{ tr('discover') }}
           </Button>
@@ -240,6 +253,15 @@ onMounted(async () => {
         <template #emptyText><Empty :description="tr('empty')" /></template>
       </Table>
     </Card>
+    <CredentialDiscovery
+      v-if="credentialAdmin"
+      v-show="activeTab === 'pending'"
+      ref="credentialPanel"
+      :discovery-enabled="state.discovery"
+      :nodes="nodeOptions"
+      @enrolled="reload"
+      @count="pendingCount = $event"
+    />
 
     <Modal
       v-model:open="editOpen"
