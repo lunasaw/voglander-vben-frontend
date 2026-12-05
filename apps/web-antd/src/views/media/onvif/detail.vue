@@ -32,6 +32,8 @@ import MediaPlayer from '../media-player/index.vue';
 import OnvifPresence from './onvif-presence.vue';
 import OnvifPtz from './onvif-ptz.vue';
 import OnvifEventPanel from './OnvifEventPanel.vue';
+import OnvifPerson from './onvif-person.vue';
+import OnvifCloudRecording from './cloud-recording-panel.vue';
 
 const props = defineProps<{
   camera: null | OnvifCamera;
@@ -311,6 +313,19 @@ onBeforeUnmount(() => {
           :device-id="selected.id"
           :can-operate="canOperate"
           :credentials="auth"
+        />
+        <OnvifCloudRecording
+          v-if="open && details"
+          :key="'cloud-' + selected.id"
+          :device-id="selected.id"
+          :profile="profile === nativeProfile ? undefined : profile"
+          :credentials="auth"
+          :can-operate="canOperate"
+        />
+        <OnvifPerson
+          v-if="open && canOperate"
+          :key="'person-' + selected.id"
+          :camera-id="selected.id"
         />
       </template>
     </div>
