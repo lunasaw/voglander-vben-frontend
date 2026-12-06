@@ -3,11 +3,16 @@ import type { EventRow } from './api/types';
 import type { MapPin } from './map/WorkbenchMap.vue';
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+
+import { preferences } from '@vben/preferences';
+import { useAccessStore, useUserStore } from '@vben/stores';
 
 import EvidencePane from './evidence/EvidencePane.vue';
 import EvidenceThumb from './evidence/EvidenceThumb.vue';
 import WorkbenchMap from './map/WorkbenchMap.vue';
 import TimelineRibbon from './ribbon/TimelineRibbon.vue';
+import { choosePlatformReturn, isTianyanMapFocus } from './state/layout';
 import { observationLabel } from './state/model';
 import { useWorkbench } from './state/useWorkbench';
 
@@ -73,6 +78,11 @@ const {
   task,
   tasks,
 } = useWorkbench();
+const route = useRoute();
+const router = useRouter();
+const access = useAccessStore();
+const user = useUserStore();
+const mapFocus = computed(() => isTianyanMapFocus(route));
 const layer = ref<'dark' | 'satellite' | 'standard'>('dark');
 const rotation = ref(0);
 const cardFocus = ref(false);
@@ -182,6 +192,28 @@ function clickPin(id: string) {
     if (item) openEvent(item);
   }
 }
+async function switchPlatformLayout() {
+  const query = { ...route.query };
+  if (!mapFocus.value) {
+    delete query.layout;
+    await router.replace({ path: route.path, query });
+    return;
+  }
+  const target = choosePlatformReturn(
+    [
+      router.options.history.state.back,
+      user.userInfo?.homePath,
+      preferences.app.defaultHomePath,
+    ],
+    (path) => !!access.getMenuByPath(path),
+  );
+  if (target) await router.push(target);
+  else
+    await router.replace({
+      path: route.path,
+      query: { ...query, layout: 'console' },
+    });
+}
 function keyboard(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     popup.value = undefined;
@@ -231,6 +263,7 @@ onBeforeUnmount(() => {
 <template>
   <main
     class="ty-workspace"
+    :class="{ 'ty-map-focus': mapFocus }"
     aria-label="天眼演练工作台"
     data-testid="tianyan-workspace"
   >
@@ -239,6 +272,13 @@ onBeforeUnmount(() => {
     </section>
     <section v-else-if="!ready" class="ty-gate ty-panel">
       <h1>天眼演练工作台</h1>
+      <button
+        type="button"
+        data-testid="tianyan-return-platform"
+        @click="switchPlatformLayout"
+      >
+        {{ mapFocus ? '返回平台' : '地图模式' }}
+      </button>
       <p>
         {{ issue || capabilities?.reason || '当前未启用演练，请联系管理员。' }}
       </p>
@@ -293,6 +333,13 @@ onBeforeUnmount(() => {
             @click="autoLocked = !autoLocked"
           >
             {{ autoLocked ? '已锁定' : '锁定' }}
+          </button>
+          <button
+            type="button"
+            data-testid="tianyan-return-platform"
+            @click="switchPlatformLayout"
+          >
+            {{ mapFocus ? '返回平台' : '地图模式' }}
           </button>
         </nav>
         <section
@@ -656,6 +703,9 @@ onBeforeUnmount(() => {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+.ty-workspace.ty-map-focus {
+  min-height: 100dvh;
+}
 .ty-panel {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
@@ -784,7 +834,7 @@ onBeforeUnmount(() => {
   left: 12px;
   right: 12px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 182px));
   max-width: 940px;
   gap: 7px;
   z-index: 3;

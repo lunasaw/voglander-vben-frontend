@@ -2,7 +2,7 @@
 import type { NotificationItem } from '@vben/layouts';
 
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { AuthenticationLoginExpiredModal } from '@vben/common-ui';
 import { VBEN_DOC_URL, VBEN_GITHUB_URL } from '@vben/constants';
@@ -21,6 +21,7 @@ import { openWindow } from '@vben/utils';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
+import { isTianyanMapFocus } from '#/views/tianyan/state/layout';
 
 const notifications = ref<NotificationItem[]>([
   {
@@ -76,6 +77,8 @@ const notifications = ref<NotificationItem[]>([
 ]);
 
 const router = useRouter();
+const route = useRoute();
+const contentOnly = computed(() => isTianyanMapFocus(route));
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const accessStore = useAccessStore();
@@ -219,6 +222,7 @@ watch(
 <template>
   <BasicLayout
     :avatar
+    :content-only="contentOnly"
     :text="userStore.userInfo?.realName"
     @clear-preferences-and-logout="handleLogout"
     @logout="handleLogout"
