@@ -5,7 +5,7 @@ import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from '..
 import { managedFailure, retryDelay } from '../src/views/media/media-player/composables/managed-playback.ts';
 import { recordingGapAt, recordingGapBetween, isTimelineUnavailable } from '../src/components/recording-timeline.ts';
 
-import { recordInterval } from '../src/views/device/channel/modules/stream-policy.ts';
+import { playbackSeekRange, recordInterval, recordingDuration } from '../src/views/device/channel/modules/stream-policy.ts';
 
 test('validates a bounded wall-clock recording interval', () => {
   assert.deepEqual(recordInterval('2026-12-03T09:00', '2026-12-03T10:00'), {
@@ -85,4 +85,17 @@ test('managed previews distinguish capacity, transport and non-retryable media/a
   assert.equal(retryDelay(1000, 2), 2000);
   assert.equal(retryDelay(8000, 2), 8000);
   assert.equal(retryDelay(1000, 60), 30_000);
+});
+
+test('archive scrub requests a fresh bounded device-wall-clock window', () => {
+  const start = '2026-03-08T01:59:57';
+  const end = '2026-03-08T02:00:03';
+  assert.equal(recordingDuration(start, end), 6);
+  assert.deepEqual(playbackSeekRange(start, end, 4), {
+    startTime: '2026-03-08T02:00:01', endTime: end,
+  });
+  assert.throws(() => playbackSeekRange(start, end, -1));
+  assert.throws(() => playbackSeekRange(start, end, 6));
+  assert.throws(() => playbackSeekRange(start, end, 2.5));
+  assert.equal(recordingDuration('2026-02-30T02:00:00', end), 0);
 });

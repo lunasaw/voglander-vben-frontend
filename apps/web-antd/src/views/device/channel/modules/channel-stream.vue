@@ -3,7 +3,7 @@ import type { DeviceRecordItem, DeviceRecordRange } from '#/api/device';
 
 import type { PlaybackStage } from './live-recovery';
 
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Alert, Button, Modal, Spin } from 'ant-design-vue';
 
 import {
@@ -13,7 +13,7 @@ import {
 
 import CloudRecordingPanel from './cloud-recording-panel.vue';
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from './live-recovery';
-import { recordInterval } from './stream-policy';
+import { playbackSeekRange, recordInterval, recordingDuration } from './stream-policy';
 
 const props = defineProps<{ channelId: string; deviceId: string; title: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -26,6 +26,13 @@ const start = ref('');
 const end = ref('');
 const records = ref<DeviceRecordItem[]>();
 const searching = ref(false);
+const selectedRecording = ref<DeviceRecordRange>();
+const seekOffset = ref(0);
+const seekDuration = computed(() => selectedRecording.value
+  ? recordingDuration(selectedRecording.value.startTime, selectedRecording.value.endTime) : 0);
+const seekPreview = computed(() => selectedRecording.value && seekDuration.value > 0
+  ? playbackSeekRange(selectedRecording.value.startTime, selectedRecording.value.endTime, seekOffset.value).startTime
+  : '');
 let playback: DeviceRecordRange | undefined;
 let streamId: string | undefined;
 let peer: RTCPeerConnection | undefined;
@@ -223,14 +230,27 @@ async function findRecords() {
 }
 
 function playRecording(record: DeviceRecordItem) {
-  void connect({
+  seekOffset.value = 0;
+  selectedRecording.value = {
     deviceId: props.deviceId, channelId: props.channelId,
     startTime: record.startTime, endTime: record.endTime,
-  });
+  };
+  void connect(selectedRecording.value);
+}
+
+function jumpToRecordingPoint() {
+  const selection = selectedRecording.value;
+  if (!selection || seekDuration.value <= 1) return;
+  const range = playbackSeekRange(selection.startTime, selection.endTime, seekOffset.value);
+  // Reopen the actual interval rather than issuing an unconfirmed in-dialog SIP INFO.
+  // connect() destroys the old player and serializes release before the new INVITE.
+  void connect({ ...selection, ...range });
 }
 
 watch(tab, (value) => {
   stop();
+  selectedRecording.value = undefined;
+  seekOffset.value = 0;
   if (value === 'live') {
     search?.abort();
     searching.value = false;
@@ -264,6 +284,13 @@ void connect();
       </ul>
       <p v-else>设备在此时间范围内没有录像。</p>
     </template>
+    <form v-if="tab === 'records' && seekDuration > 1" class="record-seek" @submit.prevent="jumpToRecordingPoint">
+      <label for="recording-seek">录像定位</label>
+      <input id="recording-seek" v-model.number="seekOffset" type="range" min="0" :max="seekDuration - 1" step="1" />
+      <output for="recording-seek">{{ seekPreview.replace('T', ' ') }}</output>
+      <Button html-type="submit" size="small">从此处播放</Button>
+      <p>定位会重新打开这段设备录像，不会切回实时画面。</p>
+    </form>
     <CloudRecordingPanel v-if="tab === 'cloud'" :device-id="deviceId" :channel-id="channelId" />
     <video v-show="tab !== 'cloud'" ref="video" autoplay muted playsinline controls aria-label="通道视频" @playing="onPlaying" @error="onVideoError" @ended="onEnded"></video>
     <div v-if="tab !== 'cloud'" class="stream-tools">
@@ -281,6 +308,10 @@ void connect();
 .stream-tools { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .65rem 0; }
 .record-list { max-height: 12rem; overflow: auto; }
 .record-list li { padding: .2rem 0; }
+.record-seek { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; margin: .75rem 0; }
+.record-seek input { flex: 1 1 12rem; padding: 0; }
+.record-seek output { font-variant-numeric: tabular-nums; }
+.record-seek p { flex: 1 0 100%; margin: 0; color: var(--color-muted-foreground); }
 video { width: 100%; display: block; background: #0b111a; aspect-ratio: 16 / 9; }
 input { border: 1px solid #8888; padding: .25rem; border-radius: .25rem; }
 </style>

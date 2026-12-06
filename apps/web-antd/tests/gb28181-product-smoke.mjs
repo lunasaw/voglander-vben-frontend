@@ -77,13 +77,34 @@ try {
   await page.getByRole('button', { name: '查询录像' }).click();
   const play = page.getByRole('button', { name: '播放此段' });
   await play.waitFor({timeout:20_000});
+  const firstArchiveResponse = page.waitForResponse(r => r.url().endsWith('/api/v1/playback/session') && r.request().method() === 'POST');
   await play.click();
+  const firstArchive = await firstArchiveResponse;
+  const firstRequest = firstArchive.request().postDataJSON();
+  const firstStream = (await firstArchive.json()).data.streamId;
   await newFrame();
   const archive = await sample();
   assert.equal(archive.width, 640);
   assert.notDeepEqual(live.rgb, archive.rgb, 'recorded test pattern must differ from the live source');
   await page.screenshot({ path: join(output, 'archive.png') });
   console.log('PASS: SIP RecordInfo and Playback INVITE produce a distinct archived video');
+
+  const scrubber = page.getByRole('slider', { name: '录像定位' });
+  await scrubber.focus();
+  await scrubber.press('ArrowRight');
+  const closedArchive = page.waitForResponse(r => r.url().endsWith('/api/v1/live/stop')
+    && r.request().method() === 'POST' && r.request().postDataJSON().streamId === firstStream);
+  const seekResponse = page.waitForResponse(r => r.url().endsWith('/api/v1/playback/session') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: '从此处播放' }).click();
+  assert.equal((await (await closedArchive).json()).code, 0);
+  const secondArchive = await seekResponse;
+  const sought = secondArchive.request().postDataJSON();
+  assert.equal(sought.startTime, new Date(Date.parse(firstRequest.startTime + 'Z') + 1000).toISOString().slice(0, 19));
+  assert.equal(sought.endTime, firstRequest.endTime);
+  assert.notEqual((await secondArchive.json()).data.streamId, firstStream);
+  await newFrame();
+  await page.screenshot({ path: join(output, 'archive-seek.png') });
+  console.log('PASS: archive scrub releases the old session, opens a fresh exact-window INVITE and renders new frames');
 
   const stop = page.waitForResponse(r => r.url().endsWith('/api/v1/live/stop') && r.request().method() === 'POST');
   await page.getByRole('button', { name: /^停\s*止$/ }).click();
