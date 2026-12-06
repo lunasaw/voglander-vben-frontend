@@ -21,7 +21,7 @@ import {
   watch,
 } from 'vue';
 
-import { connectFeed, tianyan } from '../api';
+import { createFeedConnection, tianyan } from '../api';
 import {
   activeRouteLegs,
   canFollowNeighbor,
@@ -657,6 +657,7 @@ export function useWorkbench() {
     } else if (frame.type === 'evidence.state') scheduleRefresh();
   }
   function startStream(taskId?: string, after?: null | string) {
+    const connectFeed = createFeedConnection(taskId);
     const ctl = new AbortController();
     let cursor = after;
     let attempts = 0;
@@ -679,7 +680,6 @@ export function useWorkbench() {
         await connectFeed({
           after: cursor,
           signal: ctl.signal,
-          taskId,
           onFrame(frame, id) {
             if (ctl.signal.aborted) return;
             if (frame.type === 'reset') {

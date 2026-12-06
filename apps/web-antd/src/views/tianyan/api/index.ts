@@ -132,13 +132,40 @@ export const tianyan = {
     }),
 };
 
-/** Do not put the platform token in a URL, log or media request. */
-export async function connectFeed(opts: {
+interface FeedOptions {
   after?: null | string;
   onFrame: (frame: FeedFrame, id: string) => void;
   signal: AbortSignal;
-  taskId?: string;
-}) {
+}
+
+/** Create one in-memory identity per logical subscription, not per attempt. */
+export function createFeedConnection(taskId?: string) {
+  const consumer = createFeedConsumerId();
+  return (opts: FeedOptions) => connectFeed({ ...opts, consumer, taskId });
+}
+
+function createFeedConsumerId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // randomUUID needs a secure context; getRandomValues also supports HTTP preview.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+}
+
+/** Do not put the platform token or consumer identity in a URL. */
+async function connectFeed(
+  opts: FeedOptions & { consumer: string; taskId?: string },
+) {
   const url = new URL(
     (apiURL || '').replace(/\/$/, '') + base + '/feed',
     window.location.origin,
@@ -149,7 +176,11 @@ export async function connectFeed(opts: {
   if (!token) throw new Error('AUTH_REQUIRED');
   const response = await fetch(url, {
     cache: 'no-store',
-    headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
+    headers: {
+      'Accept': 'text/event-stream',
+      'Authorization': `Bearer ${token}`,
+      'X-Tianyan-Consumer': opts.consumer,
+    },
     redirect: 'error',
     referrerPolicy: 'no-referrer',
     signal: opts.signal,
