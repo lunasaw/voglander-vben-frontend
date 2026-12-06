@@ -23,10 +23,10 @@ function destroy() {
   ready = false;
 }
 
-function fail(message: string) {
+function fail(message: string, code?: number, retryAfter?: number) {
   destroy();
   state.value = message;
-  emit('playerError', { message });
+  emit('playerError', { code, message, retryAfter });
 }
 
 function onPlaying() {
@@ -41,7 +41,7 @@ function onPlaying() {
 async function connect() {
   destroy();
   if (!props.previewHeaders?.Authorization || typeof RTCPeerConnection === 'undefined') {
-    fail('当前环境无法使用已认证的 WebRTC 预览');
+    fail('当前环境无法使用已认证的 WebRTC 预览', typeof RTCPeerConnection === 'undefined' ? 415 : 401);
     return;
   }
   state.value = '正在连接 WebRTC…';
@@ -76,7 +76,14 @@ async function connect() {
       body: JSON.stringify({ sdp: rtc.localDescription?.sdp }),
       signal: request.signal,
     });
-    if (!response.ok) throw new Error('媒体节点拒绝 WebRTC 协商');
+    if (!response.ok) {
+      if (!request.signal.aborted) {
+        const seconds = Number(response.headers.get('Retry-After'));
+        fail('媒体节点拒绝 WebRTC 协商', response.status,
+          Number.isFinite(seconds) && seconds > 0 ? seconds : undefined);
+      }
+      return;
+    }
     const result: { code?: number; data?: string } = await response.json();
     if (result.code !== 0 || typeof result.data !== 'string' || !result.data.startsWith('v=0')) {
       throw new Error('媒体节点没有返回有效的 WebRTC SDP');

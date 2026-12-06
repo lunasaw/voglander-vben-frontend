@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from '../src/views/device/channel/modules/live-recovery.ts';
+import { managedFailure, retryDelay } from '../src/views/media/media-player/composables/managed-playback.ts';
 import { recordingGapAt, recordingGapBetween, isTimelineUnavailable } from '../src/components/recording-timeline.ts';
 
 import { playbackSeekRange, recordInterval, recordingDuration } from '../src/views/device/channel/modules/stream-policy.ts';
@@ -71,6 +72,19 @@ test('recognizes explicit gaps only in complete timelines and restricts compatib
   assert.equal(isTimelineUnavailable({ code: 404 }), true);
   assert.equal(isTimelineUnavailable({ response: { status: 405 } }), true);
   assert.equal(isTimelineUnavailable({ code: 403 }), false);
+});
+
+test('managed previews distinguish capacity, transport and non-retryable media/auth errors', () => {
+  const error = (code) => managedFailure({ code, message: 'rtsp://do-not-show:secret@camera' });
+  assert.match(error(503).message, /容量/);
+  assert.match(error(504).message, /超时/);
+  assert.match(error(404).message, /暂未找到/);
+  assert.equal(error(401).retry, false);
+  assert.equal(error(415).retry, false);
+  assert.doesNotMatch(error(502).message, /secret/);
+  assert.equal(retryDelay(1000, 2), 2000);
+  assert.equal(retryDelay(8000, 2), 8000);
+  assert.equal(retryDelay(1000, 60), 30_000);
 });
 
 test('archive scrub requests a fresh bounded device-wall-clock window', () => {
