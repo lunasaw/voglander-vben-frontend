@@ -143,18 +143,28 @@ function onPlayerReady() {
   if (!managedRecovery.value || halted.value || retrying.value) return;
   statusText.value = '';
   recovery.playing();
+}
+
+watch([managedRecovery, halted, retrying, reload], ([managed, stopped, waiting]) => {
   stopWatchdog();
+  if (!managed || stopped || waiting) return;
   const monitor = createLiveStallMonitor();
   watchdog = setInterval(() => {
     const video = playerRoot.value?.querySelector('video');
     if (!video || halted.value) return;
+    if (video.ended) {
+      handlePlayerError({ message: 'live media ended' });
+      return;
+    }
     const frames = video.getVideoPlaybackQuality?.();
-    const progress = frames ? frames.totalVideoFrames - frames.droppedVideoFrames : video.currentTime;
-    if (monitor(progress, !video.paused && !document.hidden)) {
+    const progress = frames ? frames.totalVideoFrames : video.currentTime;
+    const observable = !document.hidden && video.videoWidth > 0
+      && (!video.paused || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
+    if (monitor(progress, observable)) {
       handlePlayerError({ message: 'video stopped decoding' });
     }
   }, 1000);
-}
+}, { flush: 'post' });
 
 function handlePlayerError(error: ManagedPlayerError) {
   if (halted.value) return;

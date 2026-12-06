@@ -117,6 +117,12 @@ async function initPlayer() {
       });
     });
 
+    flvPlayer.on(flvjs.Events.LOADING_COMPLETE, () => {
+      if (pending === generation && props.managedRecovery) {
+        emit('playerError', { message: 'HTTP-FLV live transport closed' });
+      }
+    });
+
     // 加载播放器
     flvPlayer.load();
 
@@ -223,6 +229,7 @@ defineExpose({
       :autoplay="autoplay"
       :muted="autoplay"
       playsinline
+      @ended="managedRecovery && emit('playerError', { message: 'HTTP-FLV live source ended' })"
       @loadeddata="frameAvailable"
       @playing="frameAvailable"
     >
