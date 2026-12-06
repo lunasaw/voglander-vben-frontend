@@ -178,6 +178,7 @@ function handleFormatNotSupported(data: { format: string; message: string }) {
           </div>
         </div>
       </div>
+      <slot name="controls-extra" />
     </div>
   </Modal>
 </template>
