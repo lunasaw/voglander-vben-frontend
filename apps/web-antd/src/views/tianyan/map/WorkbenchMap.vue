@@ -8,12 +8,14 @@ import type {
 } from '#/views/device/map/amap';
 
 import type { Position, ReferenceRoute } from '../api/types';
+import type { WorkbenchBasemap } from './base-layers';
 
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { loadSdk, toMapPoint } from '#/views/device/map/amap';
 
 import { tianyan } from '../api';
+import { createProviderLayers, providerMapStyle } from './base-layers';
 
 export interface MapPin {
   id: string;
@@ -23,7 +25,7 @@ export interface MapPin {
 }
 
 const props = defineProps<{
-  layer: 'dark' | 'satellite' | 'standard';
+  layer: WorkbenchBasemap;
   pins: MapPin[];
   routes: ReferenceRoute[];
   target?: { position: Position; reason: 'focus' | 'neighbor' };
@@ -35,8 +37,10 @@ const emit = defineEmits<{
 }>();
 const host = ref<HTMLElement>();
 const display = ref<'loading' | 'ready' | 'unavailable'>('loading');
+const layerUnavailable = ref(false);
 const ctl = new AbortController();
 type MapSurface = Surface & {
+  getLayers?: () => unknown[];
   getBounds?: () => { getNorthEast: () => LngLat; getSouthWest: () => LngLat };
   setMapStyle?: (style: string) => void;
   setZoomAndCenter: (
@@ -50,6 +54,7 @@ type MapSurface = Surface & {
 type MapSdk = AMapSdk & { Polyline?: new (opts: object) => Marker };
 let map: MapSurface | undefined;
 let sdk: MapSdk | undefined;
+let applyProviderLayers: ReturnType<typeof createProviderLayers> | undefined;
 let redrawRevision = 0;
 let panRevision = 0;
 let fitDone = false;
@@ -147,19 +152,8 @@ async function draw() {
   }
 }
 function renderLayer() {
-  if (!map || !sdk) return;
-  if (props.layer === 'satellite') {
-    if (sdk.TileLayer.Satellite && sdk.TileLayer.RoadNet)
-      map.setLayers([
-        new sdk.TileLayer.Satellite(),
-        new sdk.TileLayer.RoadNet(),
-      ]);
-    return;
-  }
-  map.setLayers([new sdk.TileLayer()]);
-  map.setMapStyle?.(
-    props.layer === 'dark' ? 'amap://styles/darkblue' : 'amap://styles/normal',
-  );
+  if (!applyProviderLayers) return;
+  layerUnavailable.value = !applyProviderLayers(props.layer);
 }
 async function pan() {
   const target = props.target;
@@ -205,10 +199,16 @@ async function init() {
     if (ctl.signal.aborted || !host.value) return;
     sdk = provider as MapSdk;
     map = new sdk.Map(host.value, {
+      mapStyle: providerMapStyle(props.layer),
       viewMode: '2D',
       zoom: 4,
       resizeEnable: true,
     }) as MapSurface;
+    const providerSdk = sdk;
+    applyProviderLayers = createProviderLayers(map, () => {
+      const { RoadNet, Satellite } = providerSdk.TileLayer;
+      return RoadNet && Satellite ? [new Satellite(), new RoadNet()] : [];
+    });
     map.on('dragstart', () => {
       panRevision++;
       map?.stopMove?.();
@@ -244,6 +244,13 @@ onBeforeUnmount(() => {
   <div class="tianyan-map-stage" data-testid="tianyan-map">
     <div ref="host" class="tianyan-map-host" />
     <div
+      v-if="layerUnavailable && display === 'ready'"
+      class="tianyan-map-layer-notice"
+      role="status"
+    >
+      卫星图层不可用，保留当前路网。
+    </div>
+    <div
       v-if="display !== 'ready'"
       class="tianyan-map-placeholder"
       role="status"
@@ -259,6 +266,17 @@ onBeforeUnmount(() => {
   </div>
 </template>
 <style scoped>
+.tianyan-map-layer-notice {
+  position: absolute;
+  left: 12px;
+  bottom: 44px;
+  z-index: 2;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
 .tianyan-map-stage,
 .tianyan-map-host {
   position: absolute;

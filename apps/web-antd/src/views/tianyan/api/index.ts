@@ -65,7 +65,7 @@ export const tianyan = {
       { ...silent, signal },
     ),
   mapConfig: (signal: AbortSignal) =>
-    requestClient.get<{ webKey?: string }>('/api/v1/device-map', {
+    requestClient.get<{ webKey?: string }>(`${base}/map-config`, {
       ...silent,
       signal,
     }),
