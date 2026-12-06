@@ -4,7 +4,7 @@ import { test } from 'vitest';
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from '../src/views/device/channel/modules/live-recovery.ts';
 import { recordingGapAt, recordingGapBetween, isTimelineUnavailable } from '../src/components/recording-timeline.ts';
 
-import { recordInterval } from '../src/views/device/channel/modules/stream-policy.ts';
+import { playbackSeekRange, recordInterval, recordingDuration } from '../src/views/device/channel/modules/stream-policy.ts';
 
 test('validates a bounded wall-clock recording interval', () => {
   assert.deepEqual(recordInterval('2026-12-03T09:00', '2026-12-03T10:00'), {
@@ -71,4 +71,17 @@ test('recognizes explicit gaps only in complete timelines and restricts compatib
   assert.equal(isTimelineUnavailable({ code: 404 }), true);
   assert.equal(isTimelineUnavailable({ response: { status: 405 } }), true);
   assert.equal(isTimelineUnavailable({ code: 403 }), false);
+});
+
+test('archive scrub requests a fresh bounded device-wall-clock window', () => {
+  const start = '2026-03-08T01:59:57';
+  const end = '2026-03-08T02:00:03';
+  assert.equal(recordingDuration(start, end), 6);
+  assert.deepEqual(playbackSeekRange(start, end, 4), {
+    startTime: '2026-03-08T02:00:01', endTime: end,
+  });
+  assert.throws(() => playbackSeekRange(start, end, -1));
+  assert.throws(() => playbackSeekRange(start, end, 6));
+  assert.throws(() => playbackSeekRange(start, end, 2.5));
+  assert.equal(recordingDuration('2026-02-30T02:00:00', end), 0);
 });
