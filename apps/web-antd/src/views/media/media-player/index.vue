@@ -15,6 +15,8 @@ interface Props {
   fluid?: boolean;
   previewUrls?: ManagedPreviewUrls;
   previewHeaders?: Record<string, string>;
+  recoverPreview?: () => Promise<void>;
+  recoverManaged?: boolean;
   currentFormat?: string; // 当前播放的格式
 }
 
@@ -81,6 +83,8 @@ defineExpose({
     :play-urls="playUrls"
     :preview-urls="previewUrls"
     :preview-headers="previewHeaders"
+    :recover-preview="recoverPreview"
+    :recover-managed="recoverManaged"
     :width="width"
     :height="height"
     :autoplay="autoplay"

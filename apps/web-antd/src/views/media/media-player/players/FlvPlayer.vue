@@ -38,7 +38,7 @@ function refreshPlayer() {
 }
 
 function frameAvailable() {
-  if (firstFrameReceived.value) return;
+  if (firstFrameReceived.value || !videoRef.value?.videoWidth) return;
   clearTimeout(frameTimeout);
   firstFrameReceived.value = true;
   isLoading.value = false;
@@ -106,12 +106,13 @@ async function initPlayer() {
     });
     flvPlayer.attachMediaElement(videoRef.value);
 
-    flvPlayer.on(flvjs.Events.ERROR, (errorType, errorDetail) => {
+    flvPlayer.on(flvjs.Events.ERROR, (errorType, errorDetail, info?: { code?: number }) => {
       if (pending !== generation) return;
       clearTimeout(frameTimeout);
       isLoading.value = false;
       showRefreshButton.value = true;
       emit('playerError', {
+        code: info?.code,
         message: `FLV player error: ${errorType} - ${errorDetail}`,
       });
     });
@@ -236,7 +237,7 @@ defineExpose({
     </div>
 
     <!-- 刷新按钮 -->
-    <div v-if="showRefreshButton" class="refresh-overlay">
+    <div v-if="showRefreshButton && !managedRecovery" class="refresh-overlay">
       <div class="refresh-content">
         <div class="refresh-message">
           <div class="refresh-title">视频加载失败</div>

@@ -59,6 +59,8 @@ const format = ref('httpFlv');
 const timer = ref<ReturnType<typeof setTimeout>>();
 const operationError = ref('');
 let operationId = 0;
+let previewGeneration = 0;
+let previewRequest: { cameraId: string; profile: string; credentials: typeof auth } | undefined;
 
 const access = useAccessStore();
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
@@ -90,6 +92,8 @@ const profileOptions = computed(() => [
   })),
 ]);
 async function detachPreview() {
+  previewGeneration++;
+  previewRequest = undefined;
   const instance = preview.value;
   preview.value = null;
   if (timer.value) clearTimeout(timer.value);
@@ -101,6 +105,38 @@ async function detachPreview() {
       /* The server-side lease expires even if this request fails. */
     }
   }
+}
+
+function installPreview(cameraId: string, result: OnvifPreview) {
+  preview.value = { ...result, cameraId };
+  if (timer.value) clearTimeout(timer.value);
+  timer.value = setTimeout(
+    () => {
+      operationError.value = tr('expired');
+      void detachPreview();
+    },
+    Math.max(0, result.expiresAt - Date.now()),
+  );
+}
+
+async function recoverPreview() {
+  const instance = preview.value;
+  const target = previewRequest;
+  if (!instance || !target || !props.open || target.cameraId !== selected.value?.id || !canOperate.value) {
+    throw { code: 403 };
+  }
+  const run = previewGeneration;
+  // The existing stop endpoint validates owner and releases the old lease.
+  // It is safe to retry once the node is back; never allocate a second lease
+  // while ownership of the previous one is uncertain.
+  await stopOnvif(instance.cameraId, instance.stream);
+  if (run !== previewGeneration) return;
+  const result = await previewOnvif(target.cameraId, target.profile, target.credentials);
+  if (run !== previewGeneration) {
+    void stopOnvif(target.cameraId, result.stream).catch(() => {});
+    return;
+  }
+  installPreview(target.cameraId, result);
 }
 
 async function clearDetails() {
@@ -144,14 +180,8 @@ async function request(kind: 'inspect' | 'preview' | 'resolve') {
         void stopOnvif(id, result.stream).catch(() => {});
         return;
       }
-      preview.value = { ...result, cameraId: id };
-      timer.value = setTimeout(
-        () => {
-          operationError.value = tr('expired');
-          void detachPreview();
-        },
-        Math.max(0, result.expiresAt - Date.now()),
-      );
+      previewRequest = { cameraId: id, profile: token, credentials };
+      installPreview(id, result);
     }
   } catch {
     if (run === operationId) operationError.value = tr(`${kind}Error`);
@@ -161,10 +191,12 @@ async function request(kind: 'inspect' | 'preview' | 'resolve') {
 }
 
 watch(profile, () => {
+  if (action.value === 'preview') { operationId++; action.value = ''; }
   streamUri.value = null;
   void detachPreview();
 });
 
+watch(() => selected.value?.id, () => { void clearDetails(); });
 onBeforeUnmount(() => {
   void clearDetails();
 });
@@ -293,7 +325,7 @@ onBeforeUnmount(() => {
             <Button @click="detachPreview">{{ tr('stop') }}</Button>
           </Space>
           <MediaPlayer
-            :key="preview.stream"
+            :recover-preview="recoverPreview"
             :preview-headers="previewHeaders"
             :preview-urls="previewUrls"
             :current-format="format"

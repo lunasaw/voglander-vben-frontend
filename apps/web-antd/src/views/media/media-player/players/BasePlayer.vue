@@ -9,11 +9,12 @@ export interface BasePlayerProps {
   controls?: boolean;
   fluid?: boolean;
   previewHeaders?: Record<string, string>;
+  managedRecovery?: boolean;
 }
 
 export interface BasePlayerEmits {
   playerReady: [];
-  playerError: [error: { code?: number; message: string }];
+  playerError: [error: { code?: number; message: string; retryAfter?: number }];
   formatNotSupported: [data: { format: string; message: string }];
 }
 
