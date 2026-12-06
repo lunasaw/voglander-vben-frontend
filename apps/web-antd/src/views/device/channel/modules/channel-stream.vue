@@ -1,16 +1,19 @@
 <script lang="ts" setup>
 import type { DeviceRecordItem, DeviceRecordRange } from '#/api/device';
 
+import type { PlaybackStage } from './live-recovery';
+
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { Alert, Button, Modal, Spin } from 'ant-design-vue';
 
 import {
-  liveKeepalive, liveStart, liveStop, negotiateDeviceWebRtc,
+  getDevicePage, liveKeepalive, liveStart, liveStop, negotiateDeviceWebRtc,
   queryChannelRecordings, startChannelPlayback,
 } from '#/api/device';
 
 import CloudRecordingPanel from './cloud-recording-panel.vue';
-import { playerError, recordInterval } from './stream-policy';
+import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from './live-recovery';
+import { recordInterval } from './stream-policy';
 
 const props = defineProps<{ channelId: string; deviceId: string; title: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -30,54 +33,102 @@ let operation: AbortController | undefined;
 let search: AbortController | undefined;
 let lease: ReturnType<typeof setInterval> | undefined;
 let firstFrame: ReturnType<typeof setTimeout> | undefined;
+let stall: ReturnType<typeof setInterval> | undefined;
+let retry: ReturnType<typeof setTimeout> | undefined;
 let playing = false;
+let sessionWork = Promise.resolve();
+const retrying = ref(false);
+const recovery = createLiveRecovery();
+
+function enqueue<T>(work: () => Promise<T>) {
+  const task = sessionWork.then(work);
+  sessionWork = task.then(() => {}, () => {});
+  return task;
+}
 
 function reset() {
   operation?.abort();
   operation = undefined;
   clearInterval(lease);
+  clearInterval(stall);
   clearTimeout(firstFrame);
+  clearTimeout(retry);
+  retrying.value = false;
   peer?.close();
   peer = undefined;
   const id = streamId;
   streamId = undefined;
-  if (id) void liveStop(id).catch(() => {});
+  if (id) void enqueue(() => liveStop(id)).catch(() => {});
   if (video.value) video.value.srcObject = null;
   playing = false;
 }
 
-function fail(text: string) {
+function stop() {
   reset();
+  recovery.reset();
   status.value = '';
-  error.value = text;
+  error.value = '';
 }
 
-async function connect(range?: DeviceRecordRange) {
+function fail(diagnosis: ReturnType<typeof diagnosePlayback>) {
+  reset();
+  status.value = '';
+  error.value = diagnosis.text;
+  if (tab.value !== 'live' || !diagnosis.retry) return;
+  const next = recovery.next();
+  if (!next) {
+    error.value += ' 自动重连已停止，可手动重试。';
+    return;
+  }
+  retrying.value = true;
+  status.value = `准备自动重连（${next.attempt}/${next.maxAttempts}）`;
+  retry = setTimeout(() => { void connect(undefined, true); }, next.delay);
+}
+
+async function connect(range?: DeviceRecordRange, recover = false) {
   reset();
   playback = range;
   error.value = '';
   status.value = '正在等待设备和媒体服务';
   const request = new AbortController();
   operation = request;
-  let stage: 'frame' | 'sdp' | 'session' = 'session';
+  let stage: PlaybackStage = 'session';
   try {
-    const result = range
-      ? await startChannelPlayback(range)
-      : await liveStart({ deviceId: props.deviceId, channelId: props.channelId }, 30_000);
-    if (!result?.streamId) throw new Error('服务器未返回播放会话');
-    if (request.signal.aborted) {
-      await liveStop(result.streamId).catch(() => {});
-      return;
-    }
-    const id = result.streamId;
-    streamId = id;
+    const id = await enqueue(async () => {
+      if (request.signal.aborted) return;
+      // Don't abort session acquisition itself: if it completes after a close, we
+      // must release its reference. Stop/acquire are ordered for reusable stream IDs.
+      const result = range
+        ? await startChannelPlayback(range)
+        : await liveStart({ deviceId: props.deviceId, channelId: props.channelId, ...(recover && { recover: true }) }, 30_000, true);
+      if (!result?.streamId) throw new Error('服务器未返回播放会话');
+      if (request.signal.aborted) {
+        await liveStop(result.streamId).catch(() => {});
+        return;
+      }
+      streamId = result.streamId;
+      return streamId;
+    });
+    if (!id || request.signal.aborted) return;
+    let leasePending = false;
     lease = setInterval(() => {
-      void liveKeepalive(id).catch(() => {
-        if (!request.signal.aborted) fail('会话续约失败，请重新连接。');
-      });
+      if (leasePending) return;
+      leasePending = true;
+      void liveKeepalive(id)
+        .then((ok) => {
+          if (!ok && !request.signal.aborted) fail(diagnosePlayback('lease'));
+        })
+        .catch((e) => {
+          if (!request.signal.aborted) fail(diagnosePlayback('lease', e));
+        })
+        .finally(() => { leasePending = false; });
     }, 10_000);
     stage = 'sdp';
     status.value = '正在建立 WebRTC 连接';
+    if (typeof RTCPeerConnection === 'undefined') {
+      fail({ retry: false, text: '浏览器不支持 WebRTC，请使用支持 WebRTC 的浏览器。' });
+      return;
+    }
     const rtc = new RTCPeerConnection();
     peer = rtc;
     rtc.addTransceiver('video', { direction: 'recvonly' });
@@ -89,30 +140,66 @@ async function connect(range?: DeviceRecordRange) {
     };
     rtc.onconnectionstatechange = () => {
       if (rtc.connectionState === 'failed' && !request.signal.aborted) {
-        fail('媒体连接中断，请重新连接并检查 RTC 网络端口。');
+        fail(diagnosePlayback('rtc'));
       }
     };
     await rtc.setLocalDescription(await rtc.createOffer());
+    if (request.signal.aborted) return;
     const answer = await negotiateDeviceWebRtc(id, rtc.localDescription?.sdp ?? '', request.signal);
     if (request.signal.aborted) return;
     await rtc.setRemoteDescription({ type: 'answer', sdp: answer });
     if (request.signal.aborted) return;
-    stage = 'frame';
     if (!playing) {
       status.value = '已连接，等待视频首帧';
       firstFrame = setTimeout(() => {
-        if (!request.signal.aborted && !playing) fail(playerError('frame', null));
+        if (!request.signal.aborted && !playing) fail(diagnosePlayback('frame'));
       }, 12_000);
     }
+    if (!range) {
+      const monitor = createLiveStallMonitor();
+      stall = setInterval(() => {
+        const media = video.value;
+        if (!media || request.signal.aborted) return;
+        if (monitor(media.currentTime, playing && !media.paused && !document.hidden)) {
+          fail(diagnosePlayback('frame'));
+        }
+      }, 1000);
+    }
   } catch (e) {
-    if (!request.signal.aborted) fail(playerError(stage, e));
+    if (request.signal.aborted) return;
+    let diagnosis = diagnosePlayback(stage, e);
+    if (!range && stage === 'session' && diagnosis.retry) {
+      // Read the current server-side registration promptly, not the stale table row.
+      const devices = await getDevicePage({ page: 1, size: 1 },
+        { deviceId: props.deviceId }, request.signal).catch(() => undefined);
+      if (request.signal.aborted) return;
+      if (devices?.items.some(({ deviceId, status }) => deviceId === props.deviceId && status === 0)) {
+        diagnosis = diagnosePlayback('session', { code: 710015 });
+      }
+    }
+    fail(diagnosis);
   }
 }
 
 function onPlaying() {
+  if (!operation || !video.value?.videoWidth) return;
   playing = true;
+  if (tab.value === 'live') recovery.playing();
   clearTimeout(firstFrame);
   status.value = '正在播放';
+}
+
+function onVideoError() {
+  if (operation && video.value?.srcObject) fail(diagnosePlayback('frame'));
+}
+
+function onEnded() {
+  if (operation && tab.value === 'live') fail(diagnosePlayback('rtc'));
+}
+
+function retryManually() {
+  recovery.reset();
+  void connect(playback);
 }
 
 async function findRecords() {
@@ -143,9 +230,7 @@ function playRecording(record: DeviceRecordItem) {
 }
 
 watch(tab, (value) => {
-  reset();
-  error.value = '';
-  status.value = '';
+  stop();
   if (value === 'live') {
     search?.abort();
     searching.value = false;
@@ -180,12 +265,13 @@ void connect();
       <p v-else>设备在此时间范围内没有录像。</p>
     </template>
     <CloudRecordingPanel v-if="tab === 'cloud'" :device-id="deviceId" :channel-id="channelId" />
-    <video v-show="tab !== 'cloud'" ref="video" autoplay muted playsinline controls aria-label="通道视频" @playing="onPlaying"></video>
+    <video v-show="tab !== 'cloud'" ref="video" autoplay muted playsinline controls aria-label="通道视频" @playing="onPlaying" @error="onVideoError" @ended="onEnded"></video>
     <div v-if="tab !== 'cloud'" class="stream-tools">
-      <Alert v-if="error" type="error" :message="error" show-icon />
-      <span v-else-if="status" role="status"><Spin v-if="status !== '正在播放'" size="small" /> {{ status }}</span>
-      <Button v-if="error" @click="connect(playback)">重新连接</Button>
-      <Button v-else-if="status" @click="reset(); status = ''">停止</Button>
+      <Alert v-if="error" :type="retrying ? 'warning' : 'error'" :message="error" show-icon />
+      <span v-if="status" role="status"><Spin v-if="status !== '正在播放'" size="small" /> {{ status }}</span>
+      <Button v-if="retrying" @click="stop">取消重连</Button>
+      <Button v-else-if="error" @click="retryManually">重新连接</Button>
+      <Button v-else-if="status" @click="stop">停止</Button>
       <Button v-else-if="tab === 'live'" @click="connect()">开始点播</Button>
     </div>
   </Modal>

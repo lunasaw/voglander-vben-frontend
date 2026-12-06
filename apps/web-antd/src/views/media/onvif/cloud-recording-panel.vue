@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { OnvifCredentials } from '#/api/media/onvif';
+import type { RecordingClip, RecordingTimeline as Timeline, TimelineWindow } from '#/components/recording-timeline';
 
 import { computed, ref, watch } from 'vue';
 import { useAppConfig } from '@vben/hooks';
 import { Alert, Button } from 'ant-design-vue';
 import { requestClient } from '#/api/request';
+import RecordingTimeline from '#/components/RecordingTimeline.vue';
+import { fallbackTimeline, isTimelineUnavailable, recordingGapAt } from '#/components/recording-timeline';
 
 const props = defineProps<{
   canOperate: boolean;
@@ -18,12 +21,6 @@ interface RecorderState {
   recording: boolean;
   reason: string;
 }
-interface Clip {
-  bytes: number;
-  closedAt: string;
-  key: string;
-  startedAt: string;
-}
 const api = computed(() =>
   props.labFixture
     ? '/api/v1/onvif/lab/cloud-recording'
@@ -31,7 +28,9 @@ const api = computed(() =>
 );
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 const state = ref<RecorderState>();
-const clips = ref<Clip[]>();
+const timeline = ref<Timeline>();
+const queried = ref<TimelineWindow>();
+const clips = computed(() => timeline.value?.segments);
 const busy = ref(false);
 const failure = ref('');
 const videoUrl = ref('');
@@ -103,19 +102,31 @@ function list() {
     failure.value = '请选择不超过 7 天的有效时间段。';
     return;
   }
+  const base = api.value;
+  const options = {
+    params: { from: a, profile: props.profile, to: b },
+    suppressGlobalError: true,
+  };
+  const oldIndex = async () =>
+    fallbackTimeline(await requestClient.get<RecordingClip[]>(`${base}/clips`, options));
   return run(
-    () =>
-      requestClient.get<Clip[]>(`${api.value}/clips`, {
-        params: { from: a, profile: props.profile, to: b },
-        suppressGlobalError: true,
-      }),
+    () => {
+      timeline.value = undefined;
+      queried.value = undefined;
+      if (props.labFixture) return oldIndex();
+      return requestClient.get<Timeline>(`${base}/timeline`, options).catch((cause: unknown) => {
+        if (!isTimelineUnavailable(cause)) throw cause;
+        return oldIndex();
+      });
+    },
     (result) => {
-      clips.value = result;
+      timeline.value = result;
+      queried.value = { from: a, to: b };
     },
     '录像查询失败，请稍后重试。',
   );
 }
-function play(clip: Clip, offset = 0) {
+function play(clip: RecordingClip, offset = 0) {
   return run(
     () =>
       requestClient.post<{ ticket: string }>(
@@ -137,6 +148,10 @@ function play(clip: Clip, offset = 0) {
 }
 function seek() {
   const target = new Date(seekAt.value).getTime();
+  if (recordingGapAt(timeline.value, target)) {
+    failure.value = '所选时间位于录像缺口，没有可播放的录像。';
+    return;
+  }
   const clip = clips.value
     ?.slice(0, 200)
     .find(
@@ -164,7 +179,8 @@ watch(
       generation++;
     });
     state.value = undefined;
-    clips.value = undefined;
+    timeline.value = undefined;
+    queried.value = undefined;
     videoUrl.value = '';
     playbackKey.value = '';
     seekAt.value = '';
@@ -212,6 +228,7 @@ watch(
         /></label>
         <Button :disabled="busy" html-type="submit">查询云录像</Button>
       </form>
+      <RecordingTimeline v-if="timeline && queried && !labFixture" :data="timeline" :window="queried" />
       <template v-if="clips">
         <p v-if="clips.length > 200">仅显示最近 200 个片段，请缩短查询时段。</p>
         <form

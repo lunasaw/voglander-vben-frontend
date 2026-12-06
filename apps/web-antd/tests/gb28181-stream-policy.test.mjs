@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { playerError, recordInterval } from '../src/views/device/channel/modules/stream-policy.ts';
+import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from '../src/views/device/channel/modules/live-recovery.ts';
+import { recordingGapAt, recordingGapBetween, isTimelineUnavailable } from '../src/components/recording-timeline.ts';
+
+import { recordInterval } from '../src/views/device/channel/modules/stream-policy.ts';
 
 test('validates a bounded wall-clock recording interval', () => {
   assert.deepEqual(recordInterval('2026-12-03T09:00', '2026-12-03T10:00'), {
@@ -11,7 +14,61 @@ test('validates a bounded wall-clock recording interval', () => {
   assert.throws(() => recordInterval('2026-12-03T10:00', '2026-12-03T09:00'));
   assert.throws(() => recordInterval('2026-12-01T10:00', '2026-12-03T10:00'));
 });
-test('separates SIP/media startup errors from browser first-frame failures', () => {
-  assert.match(playerError('session', new Error('未收到RTP')), /未收到RTP/);
-  assert.match(playerError('frame', new Error('timeout')), /首帧/);
+test('keeps device offline, SIP success with no RTP, and browser frame/connection failures separate', () => {
+  assert.match(diagnosePlayback('session', { code: 710015 }).text, /离线/);
+  assert.match(diagnosePlayback('session', { code: 700008 }).text, /已应答.*没有收到 RTP/);
+  assert.match(diagnosePlayback('session', { code: 700001, msg: '等待 RTP 媒体超时（15 秒）' }).text, /已应答/);
+  assert.doesNotMatch(diagnosePlayback('session', { code: 700001 }).text, /已应答/);
+  assert.match(diagnosePlayback('session', { code: 700002 }).text, /媒体节点不可用/);
+  assert.match(diagnosePlayback('frame').text, /首帧/);
+  assert.match(diagnosePlayback('rtc').text, /WebRTC.*中断/);
+  assert.equal(diagnosePlayback('sdp', { response: { status: 403 } }).retry, false);
+  assert.doesNotMatch(diagnosePlayback('sdp', { msg: 'rtsp://user:secret@camera' }).text, /secret/);
+});
+
+test('retries only three times through flapping and resets after stable playback', () => {
+  let now = 0;
+  const recovery = createLiveRecovery(() => now);
+  assert.deepEqual(recovery.next(), { attempt: 1, delay: 1000, maxAttempts: 3 });
+  recovery.playing();
+  now = 1500;
+  assert.equal(recovery.next().delay, 3000);
+  assert.equal(recovery.next().delay, 8000);
+  assert.equal(recovery.next(), undefined);
+  recovery.reset();
+  assert.equal(recovery.next().attempt, 1);
+  recovery.playing();
+  now += 60_000;
+  assert.equal(recovery.next().attempt, 1);
+});
+
+test('detects a stalled video clock but does not retry a paused/background video', () => {
+  let now = 0;
+  const monitor = createLiveStallMonitor(() => now);
+  assert.equal(monitor(1, true), false);
+  now = 7000;
+  assert.equal(monitor(2, true), false);
+  now = 14999;
+  assert.equal(monitor(2, true), false);
+  now = 15000;
+  assert.equal(monitor(2, true), true);
+  now = 30000;
+  assert.equal(monitor(2, false), false);
+  assert.equal(monitor(2, true), false);
+});
+
+test('recognizes explicit gaps only in complete timelines and restricts compatibility fallback', () => {
+  const point = (seconds) => new Date(seconds * 1000).toISOString();
+  const before = { key: 'a', startedAt: point(0), closedAt: point(10), bytes: 1 };
+  const after = { key: 'b', startedAt: point(20), closedAt: point(30), bytes: 1 };
+  const gap = { from: point(10), to: point(20) };
+  const data = { complete: true, gaps: [gap], segments: [after, before] };
+  assert.deepEqual(recordingGapAt(data, 10000), gap);
+  assert.equal(recordingGapAt(data, 20000), undefined);
+  assert.equal(recordingGapAt({ ...data, complete: false }, 15000), false);
+  assert.equal(recordingGapBetween(data, before, after), true);
+  assert.equal(recordingGapBetween(data, after, before), false);
+  assert.equal(isTimelineUnavailable({ code: 404 }), true);
+  assert.equal(isTimelineUnavailable({ response: { status: 405 } }), true);
+  assert.equal(isTimelineUnavailable({ code: 403 }), false);
 });
