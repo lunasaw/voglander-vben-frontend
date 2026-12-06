@@ -212,6 +212,7 @@ describe('useColumns —— 列定义', () => {
     });
     expect(typeof out).toBe('string');
     expect(out).not.toBe('-');
+    expect(col.formatter({ cellValue: Date.now(), row: { type: 3, deviceId: 'onvif-fixture' } })).toBe('–');
   });
 
   it('末列是操作列（detail / edit / delete，不含 liveStart），fixed right', () => {

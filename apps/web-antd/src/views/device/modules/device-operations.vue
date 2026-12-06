@@ -33,6 +33,8 @@ import PtzControl from '#/components/PtzControl.vue';
 import { $t } from '#/locales';
 import SipTimeline from '#/views/protocol-lab/components/SipTimeline.vue';
 
+import GbTalkButton from './gb-talk-button.vue';
+
 /**
  * 设备操作面板（§4.3）。
  *
@@ -73,6 +75,7 @@ const loading = ref(false);
 const playerOpen = ref(false);
 const playerUrls = ref<DeviceApi.LivePlayVO['playUrls']>(undefined);
 const playerTitle = ref('');
+const playerTalkTarget = ref<{ channelId: string; deviceId: string }>();
 
 const deviceId = computed(() => props.device?.deviceId ?? '');
 /** catalog 通道命名规则：deviceId + 两位序号；缺省回退 deviceId+'01'（与协议台一致）。 */
@@ -319,13 +322,15 @@ function onLiveStart() {
     return;
   }
   loading.value = true;
-  liveStart({ deviceId: deviceId.value, channelId: channelId.value })
+  const target = { deviceId: deviceId.value, channelId: channelId.value };
+  liveStart(target)
     .then((vo) => {
       message.success($t('device.msg.liveSent'));
       // GB 直播首选 HTTP-FLV（首帧快）；有可播地址才开弹窗，失败不打扰。
       if (vo?.playUrls && Object.keys(vo.playUrls).length > 0) {
         playerUrls.value = vo.playUrls;
-        playerTitle.value = `${deviceId.value} · ${channelId.value}`;
+        playerTitle.value = `${target.deviceId} · ${target.channelId}`;
+        playerTalkTarget.value = target;
         playerOpen.value = true;
       }
     })
@@ -338,8 +343,8 @@ function onPlayerClose() {
   playerOpen.value = false;
 }
 
-onMounted(() => {
-  loadChannels();
+onMounted(async () => {
+  await loadChannels();
   if (props.autoLive && hasDevice.value) {
     onLiveStart();
   }
@@ -516,7 +521,15 @@ watch(
       :title="playerTitle"
       format="httpFlv"
       @close="onPlayerClose"
-    />
+    >
+      <template #controls-extra>
+        <GbTalkButton
+          v-if="playerOpen && playerTalkTarget && hasAccessByCodes(['Device:Cmd:Broadcast'])"
+          :device-id="playerTalkTarget.deviceId"
+          :channel-id="playerTalkTarget.channelId"
+        />
+      </template>
+    </MediaPlayer>
   </div>
 </template>
 

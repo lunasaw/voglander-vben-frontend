@@ -50,7 +50,12 @@ function directionOf(topic: string): 'in' | 'out' {
  *
  * @param fullTopics 完整 topic 列表（来自后端 config.topics）；为空时只能等 config 就绪后调用 `restart`
  */
-export function useSseEvents(fullTopics: () => string[]) {
+export interface SseEventOptions {
+  accept?: (topic: string, data: Record<string, unknown>) => boolean;
+  batchMs?: number;
+}
+
+export function useSseEvents(fullTopics: () => string[], options: SseEventOptions = {}) {
   const events = shallowRef<LabEvent[]>([]);
   const status = ref<SseStatus>('closed');
 
@@ -59,6 +64,18 @@ export function useSseEvents(fullTopics: () => string[]) {
   let es: EventSource | null = null;
   let reconnectTimer: null | ReturnType<typeof setTimeout> = null;
   let manuallyClosed = false;
+  let batchTimer: ReturnType<typeof setTimeout> | undefined;
+  const pending: LabEvent[] = [];
+
+  function clearPending() {
+    if (batchTimer !== undefined) clearTimeout(batchTimer);
+    batchTimer = undefined;
+    pending.length = 0;
+  }
+
+  function appendBatch(batch: LabEvent[]) {
+    events.value = [...events.value, ...batch].slice(-500);
+  }
 
   const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
@@ -86,6 +103,7 @@ export function useSseEvents(fullTopics: () => string[]) {
       data = { raw };
     }
 
+    if (options.accept && !options.accept(topic, data)) return;
     const key = dedupKey(topic, data);
     if (seen.has(key)) {
       return; // D8 双投兜底
@@ -103,9 +121,17 @@ export function useSseEvents(fullTopics: () => string[]) {
       seq: seq++,
       dir: directionOf(topic),
     };
-    // shallowRef：整体替换触发刷新；上限 500 条防止无限增长
-    const next = [...events.value, ev];
-    events.value = next.length > 500 ? next.slice(-500) : next;
+    if (options.batchMs && options.batchMs > 0) {
+      if (pending.length >= 500) pending.shift();
+      pending.push(ev);
+      batchTimer ??= setTimeout(() => {
+        const batch = pending.slice();
+        clearPending();
+        appendBatch(batch);
+      }, options.batchMs);
+    } else {
+      appendBatch([ev]);
+    }
   }
 
   /** 订阅 URL 用前缀域（device/session/clientcmd/alarm），减少订阅串长度。 */
@@ -157,6 +183,7 @@ export function useSseEvents(fullTopics: () => string[]) {
 
   function close() {
     manuallyClosed = true;
+    clearPending();
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
@@ -169,12 +196,14 @@ export function useSseEvents(fullTopics: () => string[]) {
   /** config 就绪后（拿到完整 topic 列表）重新建立连接。 */
   function restart() {
     manuallyClosed = false;
+    clearPending();
     es?.close();
     es = null;
     connect();
   }
 
   function clear() {
+    clearPending();
     events.value = [];
     seen.clear();
   }
