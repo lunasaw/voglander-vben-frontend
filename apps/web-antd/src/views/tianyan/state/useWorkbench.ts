@@ -148,6 +148,9 @@ export function useWorkbench() {
   const routes = ref<ReferenceRoute[]>([]);
   const routeBusy = ref(false);
   let queryRequest: AbortController | undefined;
+  let eventQuerySnapshot: EventQuery | undefined;
+  let viewport: string | undefined;
+  let viewportTimer: ReturnType<typeof setTimeout> | undefined;
   let regionRequest: AbortController | undefined;
   let taskRequest: AbortController | undefined;
   let currentRouteRequest: AbortController | undefined;
@@ -157,7 +160,7 @@ export function useWorkbench() {
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let regionTimer: ReturnType<typeof setTimeout> | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-  let neighbors = new Set<string>();
+  let neighbors = new Map<string, Region>();
   let quietSince = Date.now();
   let serverDelta = 0;
   let workspaceCursor: null | string | undefined;
@@ -174,6 +177,7 @@ export function useWorkbench() {
   function filter(): EventQuery {
     const time = now();
     return {
+      bbox: eventSearch.value.trim() ? undefined : viewport,
       from: new Date(time - 15 * 60_000).toISOString(),
       to: new Date(time).toISOString(),
       kind: eventKind.value || undefined,
@@ -191,9 +195,13 @@ export function useWorkbench() {
     }
     const ctl = queryRequest!;
     if (!ctl || ctl.signal.aborted) return;
-    if (!older) eventCursor.value = '';
+    if (!older) {
+      eventCursor.value = '';
+      eventQuerySnapshot = filter();
+    }
+    const params = eventQuerySnapshot;
+    if (!params) return;
     eventBusy.value = true;
-    const params = filter();
     try {
       if (older) {
         const page = await tianyan.events(
@@ -231,6 +239,15 @@ export function useWorkbench() {
         }
       }
     }
+  }
+  function setViewport(bbox: string) {
+    if (bbox === viewport) return;
+    viewport = bbox;
+    if (task.value || eventDetail.value || eventSearch.value.trim()) return;
+    clearTimeout(viewportTimer);
+    viewportTimer = setTimeout(() => {
+      void loadEvents();
+    }, 250);
   }
   function listEvents() {
     eventRows.value = eventRevision
@@ -287,8 +304,10 @@ export function useWorkbench() {
   }
   async function setRegion(region?: Region) {
     selectedRegion.value = region;
+    viewport = undefined;
+    clearTimeout(viewportTimer);
     quietSince = now();
-    neighbors = new Set();
+    neighbors = new Map();
     neighborRequest?.abort();
     if (region && isCity(region)) {
       neighborRequest = new AbortController();
@@ -300,7 +319,7 @@ export function useWorkbench() {
           ctl.signal,
         );
         if (!ctl.signal.aborted)
-          neighbors = new Set(page.items.map((row) => row.code));
+          neighbors = new Map(page.items.map((row) => [row.code, row]));
       } catch {
         /* No authorized neighbor list means no movement. */
       }
@@ -602,19 +621,12 @@ export function useWorkbench() {
           city: isCity(region),
           connected: follow.value === 'ready',
           isNew,
-          neighbors,
+          neighbors: new Set(neighbors.keys()),
           now: now(),
           quietSince,
         })
       ) {
-        void setRegion({
-          code: row.regionCode,
-          hasChildren: true,
-          label:
-            buckets.value.find((x) => x.regionCode === row.regionCode)?.label ??
-            row.regionCode,
-          level: region.level,
-        });
+        void setRegion(neighbors.get(row.regionCode));
         if (row.position)
           mapTarget.value = { position: row.position, reason: 'neighbor' };
         notice.value = `当前城市 60 秒无新事件，已切换至邻区 ${selectedRegion.value?.label ?? row.regionCode}。`;
@@ -830,6 +842,7 @@ export function useWorkbench() {
     clearTimeout(searchTimer);
     clearTimeout(regionTimer);
     clearTimeout(refreshTimer);
+    clearTimeout(viewportTimer);
   });
   return {
     actionError,
@@ -885,6 +898,7 @@ export function useWorkbench() {
     selectedObservation,
     selectedRegion,
     selectTask,
+    setViewport,
     stopTask,
     targetRef,
     targetSamples,

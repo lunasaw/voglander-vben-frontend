@@ -1,5 +1,11 @@
 <script lang="ts" setup>
-import type { AMapSdk, Marker, Point, Surface } from '#/views/device/map/amap';
+import type {
+  AMapSdk,
+  LngLat,
+  Marker,
+  Point,
+  Surface,
+} from '#/views/device/map/amap';
 
 import type { Position, ReferenceRoute } from '../api/types';
 
@@ -22,11 +28,16 @@ const props = defineProps<{
   routes: ReferenceRoute[];
   target?: { position: Position; reason: 'focus' | 'neighbor' };
 }>();
-const emit = defineEmits<{ drag: [dragging: boolean]; pin: [id: string] }>();
+const emit = defineEmits<{
+  drag: [dragging: boolean];
+  pin: [id: string];
+  viewport: [bbox: string];
+}>();
 const host = ref<HTMLElement>();
 const display = ref<'loading' | 'ready' | 'unavailable'>('loading');
 const ctl = new AbortController();
 type MapSurface = Surface & {
+  getBounds?: () => { getNorthEast: () => LngLat; getSouthWest: () => LngLat };
   setMapStyle?: (style: string) => void;
   setZoomAndCenter: (
     zoom: number,
@@ -166,6 +177,24 @@ async function pan() {
     550,
   );
 }
+function viewport() {
+  const b = map?.getBounds?.();
+  if (!b || display.value !== 'ready') return;
+  const sw = b.getSouthWest(),
+    ne = b.getNorthEast();
+  const values = [sw.getLng(), sw.getLat(), ne.getLng(), ne.getLat()];
+  if (
+    !values.every(Number.isFinite) ||
+    values[0]! < -180 ||
+    values[2]! > 180 ||
+    values[1]! < -90 ||
+    values[3]! > 90 ||
+    values[0]! >= values[2]! ||
+    values[1]! >= values[3]!
+  )
+    return;
+  emit('viewport', values.map((n) => n.toFixed(4)).join(','));
+}
 async function init() {
   if (!host.value || ctl.signal.aborted) return;
   display.value = 'loading';
@@ -185,7 +214,11 @@ async function init() {
       map?.stopMove?.();
       emit('drag', true);
     });
-    map.on('dragend', () => emit('drag', false));
+    map.on('dragend', () => {
+      emit('drag', false);
+      viewport();
+    });
+    map.on('zoomend', viewport);
     map.on('complete', () => {
       if (!ctl.signal.aborted) display.value = 'ready';
     });

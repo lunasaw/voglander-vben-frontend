@@ -65,6 +65,7 @@ const {
   selectedObservation,
   selectedRegion,
   selectTask,
+  setViewport,
   stopTask,
   targetRef,
   targetSamples,
@@ -251,6 +252,7 @@ onBeforeUnmount(() => {
         :target="mapTarget"
         @drag="dragging = $event"
         @pin="clickPin"
+        @viewport="setViewport"
       />
       <div class="ty-left">
         <nav class="ty-tools ty-panel" aria-label="地图控件">
