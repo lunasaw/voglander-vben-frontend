@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { EventRow } from './api/types';
+import type { WorkbenchBasemap } from './map/base-layers';
 import type { MapPin } from './map/WorkbenchMap.vue';
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -11,6 +12,7 @@ import { useAccessStore, useUserStore } from '@vben/stores';
 import EvidencePane from './evidence/EvidencePane.vue';
 import EvidenceThumb from './evidence/EvidenceThumb.vue';
 import WorkbenchMap from './map/WorkbenchMap.vue';
+import { resolveBasemap, supportsNormalWebGL } from './map/webgl';
 import TimelineRibbon from './ribbon/TimelineRibbon.vue';
 import { choosePlatformReturn, isTianyanMapFocus } from './state/layout';
 import { observationLabel } from './state/model';
@@ -83,7 +85,13 @@ const router = useRouter();
 const access = useAccessStore();
 const user = useUserStore();
 const mapFocus = computed(() => isTianyanMapFocus(route));
-const layer = ref<'dark' | 'satellite' | 'standard'>('dark');
+const browserWebGL = supportsNormalWebGL();
+const darkAvailable = ref(browserWebGL);
+const layer = ref<WorkbenchBasemap>(resolveBasemap('dark', browserWebGL));
+function applyDarkAvailability(available: boolean) {
+  darkAvailable.value = available;
+  layer.value = resolveBasemap(layer.value, available);
+}
 const rotation = ref(0);
 const cardFocus = ref(false);
 const narrow = ref(false);
@@ -286,6 +294,8 @@ onBeforeUnmount(() => {
     </section>
     <template v-else>
       <WorkbenchMap
+        :browser-webgl="browserWebGL"
+        @dark-available="applyDarkAvailability"
         :layer="layer"
         :pins="pins"
         :routes="routes"
@@ -475,10 +485,15 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :aria-pressed="layer === 'dark'"
+            :disabled="!darkAvailable"
+            :title="darkAvailable ? undefined : '深色需要 WebGL'"
             @click="layer = 'dark'"
           >
             深色
           </button>
+          <p v-if="!darkAvailable" role="status">
+            深色需要 WebGL；当前仍可使用标准或卫星。
+          </p>
         </section>
         <section
           v-if="popup === 'tasks'"

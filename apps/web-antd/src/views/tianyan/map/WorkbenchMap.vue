@@ -16,6 +16,7 @@ import { loadSdk, toMapPoint } from '#/views/device/map/amap';
 
 import { tianyan } from '../api';
 import { createProviderLayers, providerMapStyle } from './base-layers';
+import { canApplyDarkBasemap, resolveBasemap } from './webgl';
 
 export interface MapPin {
   id: string;
@@ -25,12 +26,14 @@ export interface MapPin {
 }
 
 const props = defineProps<{
+  browserWebgl: boolean;
   layer: WorkbenchBasemap;
   pins: MapPin[];
   routes: ReferenceRoute[];
   target?: { position: Position; reason: 'focus' | 'neighbor' };
 }>();
 const emit = defineEmits<{
+  darkAvailable: [available: boolean];
   drag: [dragging: boolean];
   pin: [id: string];
   viewport: [bbox: string];
@@ -51,10 +54,14 @@ type MapSurface = Surface & {
   ) => void;
   stopMove?: () => void;
 };
-type MapSdk = AMapSdk & { Polyline?: new (opts: object) => Marker };
+type MapSdk = AMapSdk & {
+  Browser?: { isWebGL?: boolean };
+  Polyline?: new (opts: object) => Marker;
+};
 let map: MapSurface | undefined;
 let sdk: MapSdk | undefined;
 let applyProviderLayers: ReturnType<typeof createProviderLayers> | undefined;
+let darkSupported = props.browserWebgl;
 let redrawRevision = 0;
 let panRevision = 0;
 let fitDone = false;
@@ -153,7 +160,9 @@ async function draw() {
 }
 function renderLayer() {
   if (!applyProviderLayers) return;
-  layerUnavailable.value = !applyProviderLayers(props.layer);
+  layerUnavailable.value = !applyProviderLayers(
+    resolveBasemap(props.layer, darkSupported),
+  );
 }
 async function pan() {
   const target = props.target;
@@ -198,8 +207,13 @@ async function init() {
     const provider = await loadSdk(config.webKey);
     if (ctl.signal.aborted || !host.value) return;
     sdk = provider as MapSdk;
+    darkSupported = canApplyDarkBasemap(
+      props.browserWebgl,
+      sdk.Browser?.isWebGL,
+    );
+    emit('darkAvailable', darkSupported);
     map = new sdk.Map(host.value, {
-      mapStyle: providerMapStyle(props.layer),
+      mapStyle: providerMapStyle(resolveBasemap(props.layer, darkSupported)),
       viewMode: '2D',
       zoom: 4,
       resizeEnable: true,
