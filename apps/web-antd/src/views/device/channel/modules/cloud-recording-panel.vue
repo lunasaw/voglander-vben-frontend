@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RecordingClip, RecordingTimeline as Timeline, TimelineWindow } from '#/components/recording-timeline';
+
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 import { useAppConfig } from '@vben/hooks';
@@ -6,18 +8,21 @@ import { useAppConfig } from '@vben/hooks';
 import { Alert, Button, Checkbox } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
+import RecordingTimeline from '#/components/RecordingTimeline.vue';
+import { fallbackTimeline, isTimelineUnavailable, recordingGapAt, recordingGapBetween } from '#/components/recording-timeline';
 
 const props=defineProps<{channelId:string;deviceId:string}>();
 const api='/api/v1/cloud-recordings';
 const { apiURL }=useAppConfig(import.meta.env,import.meta.env.PROD);
-interface Clip {bytes:number;closedAt:string;key:string;startedAt:string}
 const hours=(time:number)=>{
   const d=new Date(time);
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 };
 const from=ref(hours(Date.now()-3600000));
 const to=ref(hours(Date.now()+60000));
-const clips=ref<Clip[]>();
+const timeline=ref<Timeline>();
+const queried=ref<TimelineWindow>();
+const clips=computed(() => timeline.value?.segments);
 const busy=ref(false);
 const error=ref('');
 const playing=ref('');
@@ -43,15 +48,25 @@ async function list(){
       error.value='请选择不超过 7 天的有效时段。';
       return;
     }
-    const value=await requestClient.get<Clip[]>(api+'/list',{
+    const options = {
       params:{deviceId:props.deviceId,channelId:props.channelId,from:a,to:b},
       signal:op.signal,suppressGlobalError:true,
-    });
-    if(!op.signal.aborted)clips.value=value;
+    };
+    timeline.value = undefined;
+    queried.value = undefined;
+    const value = await requestClient.get<Timeline>(api+'/timeline', options)
+      .catch(async (cause: unknown) => {
+        if (op.signal.aborted || !isTimelineUnavailable(cause)) throw cause;
+        return fallbackTimeline(await requestClient.get<RecordingClip[]>(api+'/list', options));
+      });
+    if(!op.signal.aborted){
+      timeline.value=value;
+      queried.value={from:a,to:b};
+    }
   }catch{if(!op.signal.aborted)error.value='云录像查询不可用。请确认本站点已启用云录像及点播权限。';}
   finally{if(!op.signal.aborted)busy.value=false;}
 }
-async function play(clip:Clip, offset=0){
+async function play(clip:RecordingClip, offset=0){
   offsetSeconds=offset;
   media?.abort();
   const op=new AbortController();
@@ -73,6 +88,10 @@ function seek(){
   const target=new Date(seekAt.value).getTime();
   if(!Number.isFinite(target)){
     error.value='请选择要跳转的时间。';
+    return;
+  }
+  if (recordingGapAt(timeline.value,target)) {
+    error.value='所选时间位于录像缺口，没有可播放的录像。';
     return;
   }
   // Adjacent files can overlap at whole-second resolution. Prefer the newer file.
@@ -101,6 +120,10 @@ function playNext(){
   if(!continuePlayback.value)return;
   const index=playlist.value.findIndex(({key})=>key===playing.value);
   const next=index<0?undefined:playlist.value[index+1];
+  if (next && recordingGapBetween(timeline.value,playlist.value[index],next)) {
+    error.value='后续片段前存在录像缺口，已暂停连续播放。请选择下一个录像片段。';
+    return;
+  }
   if(next)void play(next);
 }
 onBeforeUnmount(()=>{work?.abort(); media?.abort();});
@@ -115,6 +138,7 @@ onBeforeUnmount(()=>{work?.abort(); media?.abort();});
       <Button html-type="submit" :loading="busy">查询云录像</Button>
     </form>
     <Alert v-if="error" :message="error" type="error" show-icon />
+    <RecordingTimeline v-if="timeline && queried" :data="timeline" :window="queried" />
     <template v-if="clips">
       <p v-if="clips.length>200">仅显示最近 200 个片段，请缩短查询时段。</p>
       <form v-if="clips.length" class="cloud-tools" @submit.prevent="seek">

@@ -16,12 +16,3 @@ export function recordInterval(start: string, end: string) {
   }
   return { startTime: `${start}:00`, endTime: `${end}:00` };
 }
-
-export function playerError(stage: 'frame' | 'sdp' | 'session', error: unknown) {
-  const detail = error instanceof Error ? error.message : '请求失败';
-  switch (stage) {
-    case 'frame': return '未收到浏览器首帧：请检查媒体地址、RTC 端口和视频编码';
-    case 'sdp': return `WebRTC 协商失败：${detail}`;
-    case 'session': return `设备或媒体服务未就绪：${detail}`;
-  }
-}

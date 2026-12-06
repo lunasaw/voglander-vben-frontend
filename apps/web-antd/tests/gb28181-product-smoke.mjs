@@ -35,6 +35,15 @@ try {
   // Visit the same route reached by the device list's channel-count action.
   await page.goto(`${base}/#/device/channel/${device}`);
   const row = page.getByRole('row').filter({ hasText: channelName });
+  // Optional one-shot browser transport interruption; subsequent requests hit the
+  // real server/simulator and the assertion below requires decoded video.
+  const exerciseRecovery = process.env.VOG_TEST_PLAYBACK_RECOVERY === '1';
+  let retryRequest;
+  if (exerciseRecovery) {
+    await page.route('**/api/v1/live/*/webrtc', (route) => route.abort('connectionreset'), { times: 1 });
+    retryRequest = page.waitForRequest((r) => r.url().endsWith('/api/v1/live/start')
+      && r.method() === 'POST' && r.postDataJSON()?.recover === true, { timeout: 35_000 });
+  }
   await row.getByRole('button', { name: '实时点播', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   const video = page.locator('video[aria-label="通道视频"]');
@@ -50,7 +59,13 @@ try {
     ctx.drawImage(el, 0, 0, 12, 8);
     return { width: el.videoWidth, height: el.videoHeight, rgb: [...ctx.getImageData(0, 0, 12, 8).data] };
   });
+  if (exerciseRecovery) {
+    await page.getByText('浏览器无法完成 WebRTC 协商。', { exact: false }).waitFor();
+    await page.screenshot({ path: join(output, 'recovering.png') });
+    await retryRequest;
+  }
   await newFrame();
+  if (exerciseRecovery) console.log('PASS: browser negotiation interruption, automatic recovery request, fresh decoded frames');
   const live = await sample();
   assert.equal(live.width, 640);
   await page.screenshot({ path: join(output, 'live.png') });
