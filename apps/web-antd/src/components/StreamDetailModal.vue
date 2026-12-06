@@ -676,6 +676,7 @@ defineExpose({
               :play-urls="playUrls"
               :preview-urls="previewUrls"
               :preview-headers="previewHeaders"
+              recover-managed
               :current-format="currentPlayingFormat"
               :height="400"
               :autoplay="!!previewUrls"

@@ -17,11 +17,29 @@ export function recordInterval(start: string, end: string) {
   return { startTime: `${start}:00`, endTime: `${end}:00` };
 }
 
-export function playerError(stage: 'frame' | 'sdp' | 'session', error: unknown) {
-  const detail = error instanceof Error ? error.message : '请求失败';
-  switch (stage) {
-    case 'frame': return '未收到浏览器首帧：请检查媒体地址、RTC 端口和视频编码';
-    case 'sdp': return `WebRTC 协商失败：${detail}`;
-    case 'session': return `设备或媒体服务未就绪：${detail}`;
+const SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+
+function archiveClock(value: string) {
+  if (!SECOND.test(value)) return Number.NaN;
+  // Treat the device's wall clock as a neutral timeline; do not apply the
+  // viewer's timezone or DST rules when computing an offset.
+  const timestamp = Date.parse(`${value}Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 19) === value
+    ? timestamp : Number.NaN;
+}
+
+export function recordingDuration(start: string, end: string) {
+  const seconds = (archiveClock(end) - archiveClock(start)) / 1000;
+  return Number.isInteger(seconds) && seconds > 0 && seconds <= 86_400 ? seconds : 0;
+}
+
+export function playbackSeekRange(start: string, end: string, offset: number) {
+  const seconds = recordingDuration(start, end);
+  if (!Number.isInteger(offset) || offset < 0 || offset >= seconds) {
+    throw new Error('请选择录像片段中的有效时间');
   }
+  return {
+    startTime: new Date(archiveClock(start) + offset * 1000).toISOString().slice(0, 19),
+    endTime: end,
+  };
 }

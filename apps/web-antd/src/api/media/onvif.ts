@@ -112,12 +112,13 @@ export function previewOnvif(
   return requestClient.post<OnvifPreview>(`${camera(id)}/preview`, {
     credentials,
     profile,
-  });
+  }, { suppressGlobalError: true });
 }
 
 export function stopOnvif(id: string, stream: string) {
   return requestClient.delete(
     `${camera(id)}/preview/${encodeURIComponent(stream)}`,
+    { suppressGlobalError: true },
   );
 }
 

@@ -29,12 +29,13 @@ try{
   assert.equal((await (await stopped).json()).code,0);
 
   await page.getByRole('button',{name:'云端录像',exact:true}).click();
-  const q=page.waitForResponse(r=>r.url().includes('/api/v1/cloud-recordings/list'));
+  const q=page.waitForResponse(r=>r.url().includes('/api/v1/cloud-recordings/timeline'));
   await page.getByRole('button',{name:'查询云录像'}).click();
   const response=await (await q).json();
-  assert(response.code===0&&response.data.length>0,JSON.stringify(response));
+  assert(response.code===0&&response.data.segments.length>0,JSON.stringify(response));
   const unauth=await page.request.get(host+'/api/api/v1/cloud-recordings/list?deviceId=34020000001320000011&channelId=34020000001320000001&from=1&to=2');
   assert.equal(unauth.status(),401);
+  await page.getByRole('region',{name:'云端录像时间轴'}).waitFor();
   await page.getByRole('button',{name:'播放云录像'}).first().click();
   const video=page.getByLabel('云端录像视频');
   await page.waitForFunction(()=>{const v=document.querySelector('video[aria-label="云端录像视频"]');return v?.videoWidth===640&&v.currentTime>0.2;});
