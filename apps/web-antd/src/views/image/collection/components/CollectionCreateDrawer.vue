@@ -343,6 +343,7 @@ function confirmUnknownClose() {
 }
 
 const [Drawer, drawerApi] = useVbenDrawer<DrawerPayload>({
+  confirmText: $t('image.collections.action.create'),
   async onBeforeClose() {
     return submit.isUnknownResult.value ? confirmUnknownClose() : true;
   },
