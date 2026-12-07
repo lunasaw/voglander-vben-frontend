@@ -7,6 +7,9 @@ import {
   getImageAssetContentBlob,
   getImageAssetPage,
   getImageAssetThumbnailBlob,
+  getImageCollectionPage,
+  getImageCollectionRegionCameras,
+  getImageCollectionRegions,
   uploadImageAsset,
 } from '../image';
 
@@ -33,6 +36,57 @@ beforeEach(() => {
 });
 
 describe('image API contract', () => {
+  it('regional directory and camera candidates use the same explicit version and cancellation', async () => {
+    const signal = new AbortController().signal;
+    const scope = { regionCode: '440100', regionVersion: 'fixture-v1' };
+    await getImageCollectionRegions(
+      { parentCode: '440000', regionVersion: scope.regionVersion },
+      signal,
+    );
+    await getImageCollectionRegionCameras(scope, signal);
+    expect(getMock.mock.calls).toEqual([
+      [
+        '/api/v1/image-collection-tasks/regions',
+        {
+          params: { parentCode: '440000', regionVersion: 'fixture-v1' },
+          signal,
+          suppressGlobalError: true,
+        },
+      ],
+      [
+        '/api/v1/image-collection-tasks/regions/440100/cameras',
+        {
+          params: { regionVersion: 'fixture-v1' },
+          signal,
+          suppressGlobalError: true,
+        },
+      ],
+    ]);
+    await getImageCollectionPage({ page: 1, size: 20 }, scope, signal);
+    expect(postMock).toHaveBeenCalledWith(
+      '/api/v1/image-collection-tasks/getPage?page=1&size=20',
+      scope,
+      { signal, suppressGlobalError: true },
+    );
+    await createImageCollection(
+      {
+        ...scope,
+        taskName: 'demo',
+        collectionMode: 'ONCE',
+        deviceId: 'd1',
+        channelId: 'c1',
+      },
+      'fixture-idempotency-key',
+    );
+    expect(requestWithErrorMetaMock).toHaveBeenCalledWith(
+      '/api/v1/image-collection-tasks',
+      expect.objectContaining({
+        data: expect.objectContaining(scope),
+        headers: { 'Idempotency-Key': 'fixture-idempotency-key' },
+      }),
+    );
+  });
+
   it('资产分页 mirrors backend method/path/body/query', async () => {
     await getImageAssetPage(
       { page: 2, size: 24 },

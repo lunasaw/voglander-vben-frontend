@@ -80,7 +80,34 @@ export namespace ImageApi {
     formats?: string[];
   }
 
-  export interface CollectionCreateReq {
+  export interface CollectionRegionSelection {
+    regionCode: string;
+    regionVersion: string;
+  }
+
+  export interface CollectionRegion {
+    code: string;
+    parentCode?: null | string;
+    level: string;
+    label: string;
+    hasChildren: boolean;
+  }
+
+  export interface CollectionRegionCamera {
+    deviceId: string;
+    deviceName?: string;
+    channelId: string;
+    channelName?: string;
+    protocol?: string;
+    regionCode: string;
+  }
+
+  export interface CollectionRegionPage<T> {
+    items: T[];
+    regionVersion: string;
+  }
+
+  export interface CollectionCreateReq extends Partial<CollectionRegionSelection> {
     taskName: string;
     collectionMode: ImageCollectionMode;
     deviceId: string;
@@ -97,14 +124,14 @@ export namespace ImageApi {
     state?: string;
     taskId: string;
   }
-  export interface CollectionQueryReq {
+  export interface CollectionQueryReq extends Partial<CollectionRegionSelection> {
     taskName?: string;
     collectionMode?: string;
     state?: string;
     deviceId?: string;
     channelId?: string;
   }
-  export interface CollectionVO {
+  export interface CollectionVO extends Partial<CollectionRegionSelection> {
     taskId: string;
     taskName?: string;
     taskMode?: string;

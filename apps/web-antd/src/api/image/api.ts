@@ -147,3 +147,30 @@ export async function rescheduleImageCollection(
     body,
   );
 }
+
+const collectionRegionsPath = '/api/v1/image-collection-tasks/regions';
+
+export function getImageCollectionRegions(
+  params: { parentCode?: string; regionVersion?: string } = {},
+  signal?: AbortSignal,
+) {
+  return requestClient.get<
+    ImageApi.CollectionRegionPage<ImageApi.CollectionRegion>
+  >(collectionRegionsPath, { params, signal, suppressGlobalError: true });
+}
+
+export function getImageCollectionRegionCameras(
+  selection: ImageApi.CollectionRegionSelection,
+  signal?: AbortSignal,
+) {
+  return requestClient.get<
+    ImageApi.CollectionRegionPage<ImageApi.CollectionRegionCamera>
+  >(
+    `${collectionRegionsPath}/${encodeURIComponent(selection.regionCode)}/cameras`,
+    {
+      params: { regionVersion: selection.regionVersion },
+      signal,
+      suppressGlobalError: true,
+    },
+  );
+}

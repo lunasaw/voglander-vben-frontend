@@ -6,6 +6,7 @@ import type { MapPin } from './map/WorkbenchMap.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useAccess } from '@vben/access';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
@@ -83,6 +84,7 @@ const {
 const route = useRoute();
 const router = useRouter();
 const access = useAccessStore();
+const { hasAccessByCodes } = useAccess();
 const user = useUserStore();
 const mapFocus = computed(() => isTianyanMapFocus(route));
 const browserWebGL = supportsNormalWebGL();
@@ -189,6 +191,24 @@ function openBucket(code: string, label: string) {
     label,
     hasChildren: true,
     level: selectedRegion.value ? 'CITY' : 'PROVINCE',
+  });
+}
+const collectionRegion = computed(
+  () => regionPath.value.at(-1) ?? selectedRegion.value,
+);
+const canOpenRegionCollection = computed(
+  () =>
+    !!collectionRegion.value &&
+    !!capabilities.value?.regionVersion &&
+    hasAccessByCodes(['Image:Collection:Query']),
+);
+async function openRegionCollection() {
+  const regionCode = collectionRegion.value?.code;
+  const regionVersion = capabilities.value?.regionVersion;
+  if (!canOpenRegionCollection.value || !regionCode || !regionVersion) return;
+  await router.push({
+    path: '/image/collection',
+    query: { regionCode, regionVersion },
   });
 }
 function clickPin(id: string) {
@@ -400,6 +420,14 @@ onBeforeUnmount(() => {
             @click="applyRegion"
           >
             应用范围
+          </button>
+          <button
+            v-if="canOpenRegionCollection"
+            type="button"
+            data-testid="tianyan-open-region-collection"
+            @click="openRegionCollection"
+          >
+            查看该区域的图像采集
           </button>
         </section>
         <section
