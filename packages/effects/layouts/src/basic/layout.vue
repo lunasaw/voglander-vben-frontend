@@ -42,6 +42,7 @@ const props = withDefaults(defineProps<Props>(), {
   logoText: '',
   avatar: '',
   text: '',
+  contentOnly: false,
 });
 
 const emit = defineEmits<{
@@ -51,6 +52,8 @@ const emit = defineEmits<{
 }>();
 
 interface Props {
+  /** Route-local full-content mode; keeps authentication and lock-screen slots mounted. */
+  contentOnly?: boolean;
   /** 自定义 Logo 图片地址，不传则使用偏好设置默认值 */
   logoSrc?: string;
   /** 自定义暗色主题 Logo 图片地址 */
@@ -256,14 +259,18 @@ const headerSlots = computed(() => {
 <template>
   <VbenAdminLayout
     v-model:sidebar-extra-visible="sidebarExtraVisible"
-    :content-compact="preferences.app.contentCompact"
+    :content-compact="contentOnly ? 'wide' : preferences.app.contentCompact"
     :content-compact-width="preferences.app.contentCompactWidth"
-    :content-padding="preferences.app.contentPadding"
-    :content-padding-bottom="preferences.app.contentPaddingBottom"
-    :content-padding-left="preferences.app.contentPaddingLeft"
-    :content-padding-right="preferences.app.contentPaddingRight"
-    :content-padding-top="preferences.app.contentPaddingTop"
-    :footer-enable="preferences.footer.enable"
+    :content-padding="contentOnly ? 0 : preferences.app.contentPadding"
+    :content-padding-bottom="
+      contentOnly ? 0 : preferences.app.contentPaddingBottom
+    "
+    :content-padding-left="contentOnly ? 0 : preferences.app.contentPaddingLeft"
+    :content-padding-right="
+      contentOnly ? 0 : preferences.app.contentPaddingRight
+    "
+    :content-padding-top="contentOnly ? 0 : preferences.app.contentPaddingTop"
+    :footer-enable="!contentOnly && preferences.footer.enable"
     :footer-fixed="preferences.footer.fixed"
     :footer-height="preferences.footer.height"
     :header-height="preferences.header.height"
@@ -271,13 +278,13 @@ const headerSlots = computed(() => {
     :header-mode="preferences.header.mode"
     :header-theme="headerTheme"
     :header-toggle-sidebar-button="preferences.widget.sidebarToggle"
-    :header-visible="preferences.header.enable"
-    :is-mobile="preferences.app.isMobile"
-    :layout="layout"
+    :header-visible="!contentOnly && preferences.header.enable"
+    :is-mobile="!contentOnly && preferences.app.isMobile"
+    :layout="contentOnly ? 'full-content' : layout"
     :sidebar-draggable="preferences.sidebar.draggable"
     :sidebar-collapse="preferences.sidebar.collapsed"
     :sidebar-collapse-show-title="preferences.sidebar.collapsedShowTitle"
-    :sidebar-enable="sidebarVisible"
+    :sidebar-enable="!contentOnly && sidebarVisible"
     :sidebar-collapsed-button="preferences.sidebar.collapsedButton"
     :sidebar-fixed-button="preferences.sidebar.fixedButton"
     :sidebar-expand-on-hover="preferences.sidebar.expandOnHover"
@@ -291,7 +298,7 @@ const headerSlots = computed(() => {
     :sidebar-width="preferences.sidebar.width"
     :side-collapse-width="preferences.sidebar.collapseWidth"
     :sidebar-logo-visible="preferences.logo.enable"
-    :tabbar-enable="preferences.tabbar.enable"
+    :tabbar-enable="!contentOnly && preferences.tabbar.enable"
     :tabbar-height="preferences.tabbar.height"
     :z-index="preferences.app.zIndex"
     @side-mouse-leave="handleSideMouseLeave"
@@ -429,7 +436,7 @@ const headerSlots = computed(() => {
 
     <template #tabbar>
       <LayoutTabbar
-        v-if="preferences.tabbar.enable"
+        v-if="!contentOnly && preferences.tabbar.enable"
         :show-icon="preferences.tabbar.showIcon"
         :theme="theme"
       />
@@ -465,13 +472,13 @@ const headerSlots = computed(() => {
         <slot v-if="accessStore.isLockScreen" name="lock-screen"></slot>
       </Transition>
 
-      <template v-if="preferencesButtonPosition.fixed">
+      <template v-if="!contentOnly && preferencesButtonPosition.fixed">
         <Preferences
           class="fixed top-1/2 right-0 z-100 -translate-y-1/2 transform"
           @clear-preferences-and-logout="clearPreferencesAndLogout"
         />
       </template>
-      <VbenBackTop :target="layoutScrollTarget" />
+      <VbenBackTop v-if="!contentOnly" :target="layoutScrollTarget" />
     </template>
   </VbenAdminLayout>
 </template>
