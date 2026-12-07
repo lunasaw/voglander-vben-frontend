@@ -8,7 +8,7 @@ import type {
 } from '#/views/device/map/amap';
 
 import type { Position, ReferenceRoute } from '../api/types';
-import type { WorkbenchBasemap } from './base-layers';
+import type { SatelliteStatus, WorkbenchBasemap } from './base-layers';
 
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -40,7 +40,7 @@ const emit = defineEmits<{
 }>();
 const host = ref<HTMLElement>();
 const display = ref<'loading' | 'ready' | 'unavailable'>('loading');
-const layerUnavailable = ref(false);
+const satelliteStatus = ref<SatelliteStatus>('idle');
 const ctl = new AbortController();
 type MapSurface = Surface & {
   getLayers?: () => unknown[];
@@ -158,11 +158,8 @@ async function draw() {
     if (!props.target) current.setFitView(pins, true, [100, 50, 150, 50], 13);
   }
 }
-function renderLayer() {
-  if (!applyProviderLayers) return;
-  layerUnavailable.value = !applyProviderLayers(
-    resolveBasemap(props.layer, darkSupported),
-  );
+function renderLayer(retry = false) {
+  applyProviderLayers?.apply(resolveBasemap(props.layer, darkSupported), retry);
 }
 async function pan() {
   const target = props.target;
@@ -219,10 +216,18 @@ async function init() {
       resizeEnable: true,
     }) as MapSurface;
     const providerSdk = sdk;
-    applyProviderLayers = createProviderLayers(map, () => {
-      const { RoadNet, Satellite } = providerSdk.TileLayer;
-      return RoadNet && Satellite ? [new Satellite(), new RoadNet()] : [];
-    });
+    applyProviderLayers = createProviderLayers(
+      map,
+      () => {
+        const { RoadNet, Satellite } = providerSdk.TileLayer;
+        if (!Satellite) return [];
+        const satellite = new Satellite({ zIndex: 5 });
+        return RoadNet ? [satellite, new RoadNet({ zIndex: 7 })] : [satellite];
+      },
+      (status) => {
+        satelliteStatus.value = status;
+      },
+    );
     map.on('dragstart', () => {
       panRevision++;
       map?.stopMove?.();
@@ -245,11 +250,15 @@ async function init() {
   }
 }
 watch(() => [props.pins, props.routes], draw);
-watch(() => props.layer, renderLayer);
+watch(
+  () => props.layer,
+  () => renderLayer(),
+);
 watch(() => props.target, pan);
 onMounted(init);
 onBeforeUnmount(() => {
   ctl.abort();
+  applyProviderLayers?.dispose();
   map?.destroy();
 });
 </script>
@@ -258,11 +267,12 @@ onBeforeUnmount(() => {
   <div class="tianyan-map-stage" data-testid="tianyan-map">
     <div ref="host" class="tianyan-map-host" />
     <div
-      v-if="layerUnavailable && display === 'ready'"
+      v-if="satelliteStatus === 'failed' && display === 'ready'"
       class="tianyan-map-layer-notice"
       role="status"
     >
-      卫星图层不可用，保留当前路网。
+      卫星图层未能加载，已保留标准底图。
+      <button type="button" @click="renderLayer(true)">重试卫星</button>
     </div>
     <div
       v-if="display !== 'ready'"
@@ -290,6 +300,10 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 12px;
+}
+.tianyan-map-layer-notice button {
+  margin-left: 4px;
+  text-decoration: underline;
 }
 .tianyan-map-stage,
 .tianyan-map-host {

@@ -1,4 +1,5 @@
 export type WorkbenchBasemap = 'dark' | 'satellite' | 'standard';
+export type SatelliteStatus = 'failed' | 'idle' | 'loading' | 'ready';
 
 interface LayerMap {
   getLayers?: () => unknown[];
@@ -6,6 +7,8 @@ interface LayerMap {
   setMapStyle?: (style: string) => void;
 }
 interface SatelliteLayer<Map> {
+  off?: (event: string, handler: () => void) => void;
+  on?: (event: string, handler: () => void) => void;
   setMap?: (map: Map | null) => void;
 }
 
@@ -13,46 +16,109 @@ export function providerMapStyle(mode: WorkbenchBasemap) {
   return mode === 'dark' ? 'amap://styles/darkblue' : 'amap://styles/normal';
 }
 
-/** AMap owns the default style-aware layer; don't substitute an unstyled raster tile layer. */
+/** Change only basemap layers. Markers and route overlays stay on the same Map instance. */
 export function createProviderLayers<Map extends LayerMap>(
   map: Map,
   satelliteFactory: () => SatelliteLayer<Map>[],
+  onStatus: (status: SatelliteStatus) => void,
+  timeoutMs = 10_000,
 ) {
-  function readDefaults() {
+  type Attempt = {
+    detach?: () => void;
+    ready?: () => void;
+    satellite: SatelliteLayer<Map>;
+    timer?: ReturnType<typeof setTimeout>;
+  };
+  let active: Attempt | undefined;
+  let mode: WorkbenchBasemap | undefined;
+
+  function stopListening(attempt: Attempt) {
+    clearTimeout(attempt.timer);
+    attempt.timer = undefined;
+    if (!attempt.ready) return;
     try {
-      const layers = map.getLayers?.();
-      return Array.isArray(layers) && layers.length ? [...layers] : undefined;
+      attempt.satellite.off?.('complete', attempt.ready);
     } catch {
-      return undefined;
+      // The attempt check still rejects late callbacks from a broken SDK.
+    }
+    attempt.ready = undefined;
+  }
+
+  function release() {
+    const attempt = active;
+    active = undefined;
+    if (!attempt) return;
+    stopListening(attempt);
+    try {
+      attempt.detach?.();
+    } catch {
+      // Still finish the switch and report degradation if provider cleanup fails.
     }
   }
-  let defaults = readDefaults();
-  let satelliteLayers: SatelliteLayer<Map>[] | undefined;
-  let satelliteMode: 'overlay' | 'replaced' | undefined;
-  return function apply(mode: WorkbenchBasemap) {
-    if (mode === 'satellite') {
-      if (satelliteMode) return true;
-      const layers = (satelliteLayers ??= satelliteFactory());
-      if (layers.length === 0) return false;
-      defaults ??= readDefaults();
-      if (defaults) {
-        map.setLayers([...layers]);
-        satelliteMode = 'replaced';
-        return true;
-      }
-      // Older SDK surface: attach only removable overlays, keep the implicit default untouched.
-      if (layers.every((layer) => typeof layer.setMap === 'function')) {
-        for (const layer of layers) layer.setMap!(map);
-        satelliteMode = 'overlay';
-        return true;
-      }
-      return false;
+
+  function fail() {
+    release();
+    map.setMapStyle?.(providerMapStyle('standard'));
+    onStatus('failed');
+  }
+
+  function apply(next: WorkbenchBasemap, retry = false) {
+    if (next === mode && !retry) return;
+    mode = next;
+    release();
+    map.setMapStyle?.(providerMapStyle(next));
+    if (next !== 'satellite') {
+      onStatus('idle');
+      return;
     }
-    if (satelliteMode === 'replaced' && defaults) map.setLayers([...defaults]);
-    if (satelliteMode === 'overlay')
-      for (const layer of satelliteLayers ?? []) layer.setMap?.(null);
-    satelliteMode = undefined;
-    map.setMapStyle?.(providerMapStyle(mode));
-    return true;
-  };
+
+    onStatus('loading');
+    try {
+      const [satellite, ...extras] = satelliteFactory();
+      if (!satellite?.on || !satellite.off) {
+        fail();
+        return;
+      }
+      const attempt: Attempt = { satellite };
+      active = attempt;
+      attempt.ready = () => {
+        if (active !== attempt || attempt.timer === undefined) return;
+        stopListening(attempt);
+        onStatus('ready');
+      };
+      attempt.timer = setTimeout(() => {
+        if (active === attempt) fail();
+      }, timeoutMs);
+      satellite.on('complete', attempt.ready);
+
+      const layers = [satellite, ...extras];
+      if (layers.every((layer) => typeof layer.setMap === 'function')) {
+        // Keep the standard layer underneath, including when only some tiles render.
+        // The provider's layer-level complete event does not certify individual tiles.
+        attempt.detach = () => {
+          for (const layer of layers) {
+            try {
+              layer.setMap?.(null);
+            } catch {
+              // A broken layer must not prevent the other overlays from detaching.
+            }
+          }
+        };
+        for (const layer of layers) layer.setMap?.(map);
+      } else {
+        const defaults = map.getLayers?.();
+        if (!defaults?.length) {
+          fail();
+          return;
+        }
+        const original = [...defaults];
+        attempt.detach = () => map.setLayers(original);
+        map.setLayers(layers);
+      }
+    } catch {
+      fail();
+    }
+  }
+
+  return { apply, dispose: release };
 }
