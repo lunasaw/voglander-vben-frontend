@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import type { Component } from 'vue';
+
+import { defineAsyncComponent, onMounted, ref } from 'vue';
 
 import { Alert, Button, Card, Space, Tag } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
+
+// Region assignments are delivered by the paired image-collection frontend change.
+const loadRegionAssignments = Object.values(import.meta.glob<Component>(
+  '../../image/collection/components/CollectionRegionAssignments.vue', { import: 'default' },
+))[0];
+const RegionAssignments = loadRegionAssignments ? defineAsyncComponent(loadRegionAssignments) : null;
 
 interface AmapSettings {
   mapEnabled: boolean;
@@ -87,6 +95,7 @@ onMounted(load);
 <template>
   <main class="p-4">
     <ProtocolLabSwitch />
+    <component :is="RegionAssignments" v-if="RegionAssignments" class="mb-4 max-w-3xl" />
     <Card title="高德地图" class="max-w-3xl" :loading="loading">
       <template #extra>
         <Tag v-if="status" :color="status.ready ? 'green' : 'default'">
