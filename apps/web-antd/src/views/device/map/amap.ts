@@ -20,7 +20,12 @@ export interface Surface {
   setZoomAndCenter: (zoom: number, coordinates: Point) => void;
   setLayers: (layers: unknown[]) => void;
 }
-export interface MapLayer { setMap?: (map: Surface | null) => void; setOpacity?: (value: number) => void }
+export interface MapLayer {
+  off?: (event: string, handler: () => void) => void;
+  on?: (event: string, handler: () => void) => void;
+  setMap?: (map: Surface | null) => void;
+  setOpacity?: (value: number) => void;
+}
 export interface AMapSdk {
   Map: new (host: HTMLElement, options: object) => Surface;
   Marker: new (options: object) => Marker;
