@@ -76,7 +76,7 @@ export const tianyan = {
     ),
   observations: (
     taskId: string,
-    before: undefined | string,
+    before: string | undefined,
     signal: AbortSignal,
   ) =>
     requestClient.get<ObservationPage>(`${taskPath(taskId)}/observations`, {
@@ -114,7 +114,8 @@ export const tianyan = {
     requestClient.post<ReferenceRoute>(
       `${taskPath(taskId)}/reference-routes:resolve`,
       { fromObservationId, toObservationId },
-      { ...silent, signal },
+      // The reference-route resolver has a 12-second upstream request budget.
+      { ...silent, signal, timeout: 15_000 },
     ),
   stop: (taskId: string, key: string) =>
     requestClient.post<Task>(
@@ -148,8 +149,8 @@ function createFeedConsumerId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   // randomUUID needs a secure context; getRandomValues also supports HTTP preview.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
   const hex = Array.from(bytes, (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
@@ -167,7 +168,7 @@ async function connectFeed(
   opts: FeedOptions & { consumer: string; taskId?: string },
 ) {
   const url = new URL(
-    (apiURL || '').replace(/\/$/, '') + base + '/feed',
+    `${(apiURL || '').replace(/\/$/, '') + base}/feed`,
     window.location.origin,
   );
   if (opts.after) url.searchParams.set('after', opts.after);
@@ -177,8 +178,8 @@ async function connectFeed(
   const response = await fetch(url, {
     cache: 'no-store',
     headers: {
-      'Accept': 'text/event-stream',
-      'Authorization': `Bearer ${token}`,
+      Accept: 'text/event-stream',
+      Authorization: `Bearer ${token}`,
       'X-Tianyan-Consumer': opts.consumer,
     },
     redirect: 'error',
