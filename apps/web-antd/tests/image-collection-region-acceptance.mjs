@@ -37,6 +37,8 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   page.setDefaultTimeout(15_000);
+  const browserErrorTypes = [];
+  page.on('pageerror', (error) => browserErrorTypes.push(error.name));
   const response = (method, pathEnd) =>
     page.waitForResponse((item) =>
       new URL(item.url()).pathname.endsWith(pathEnd) && item.request().method() === method,
@@ -92,10 +94,25 @@ try {
   console.log('PASS only eligible scoped channels are selectable');
 
   const drawer = page.getByRole('dialog');
-  const [created] = await Promise.all([
-    response('POST', '/image-collection-tasks'),
-    drawer.getByRole('button', { name: /创\s*建/ }).click(),
-  ]);
+  const submitButton = drawer.getByRole('button', { name: /^\s*创\s*建\s*$/ });
+  const attempt = response('POST', '/image-collection-tasks')
+    .then((item) => ({ item }), (error) => ({ error }));
+  let created;
+  try {
+    await submitButton.click({ timeout: 5_000 });
+    console.log('INFO clicked the collection drawer submit action');
+    const outcome = await attempt;
+    if (outcome.error) throw outcome.error;
+    created = outcome.item;
+  } catch (error) {
+    console.error('Collection submit diagnostics:', JSON.stringify({
+      alerts: (await drawer.getByRole('alert').allTextContents()).map((item) => item.trim()),
+      browserErrorTypes,
+      buttons: (await drawer.getByRole('button').allTextContents()).map((item) => item.trim()),
+      namePresent: (await page.getByTestId('image-collection-task-name').inputValue({ timeout: 2_000 }).catch(() => '')) === name,
+    }));
+    throw error;
+  }
   const create = created.request().postDataJSON();
   assert.equal(create.regionCode, regionCode);
   assert.equal(create.regionVersion, regionVersion);
