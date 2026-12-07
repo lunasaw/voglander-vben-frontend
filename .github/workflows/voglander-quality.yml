@@ -33,5 +33,7 @@ jobs:
         run: pnpm exec vitest run apps/web-antd/src/views/tianyan
       - name: Playback recovery and recording timeline regressions
         run: pnpm exec vitest run apps/web-antd/tests/gb28181-stream-policy.test.mjs
+      - name: Regional orchestration policy regressions
+        run: pnpm exec vitest run apps/web-antd/src/views/media/orchestration/policy.test.ts
       - name: Build deployable frontend
         run: pnpm --filter @vben/web-antd build
