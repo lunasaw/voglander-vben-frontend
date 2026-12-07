@@ -21,19 +21,20 @@ try {
   const who = await page.request.post(base + '/api/api/v1/live/start', {data: {deviceId:device,channelId:channel}});
   assert.equal(who.status(), 401, 'the formal playback API rejects anonymous access');
 
-  await page.goto(base);
+  // Wait for the document, then assert the actual login and media UI below.
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('textbox', { name: '请输入用户名' }).fill('admin');
   await page.locator('input[type=password]').fill(secret);
   const login = page.waitForResponse(r => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'login', exact: true }).click();
   assert.equal((await (await login).json()).code, 0);
   await page.waitForURL(url => !url.hash.startsWith('#/auth/'));
-  await page.goto(`${base}/#/device/list`);
+  await page.goto(`${base}/#/device/list`, { waitUntil: 'domcontentloaded' });
   await page.getByText(device, { exact: true }).first().waitFor();
   console.log('PASS: operator login and simulated device in device list');
 
   // Visit the same route reached by the device list's channel-count action.
-  await page.goto(`${base}/#/device/channel/${device}`);
+  await page.goto(`${base}/#/device/channel/${device}`, { waitUntil: 'domcontentloaded' });
   const row = page.getByRole('row').filter({ hasText: channelName });
   // Optional one-shot browser transport interruption; subsequent requests hit the
   // real server/simulator and the assertion below requires decoded video.
