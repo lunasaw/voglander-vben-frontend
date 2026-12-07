@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { AnalysisOverviewItem } from '@vben/common-ui';
 import type { TabOption } from '@vben/types';
+import { useRouter } from 'vue-router';
+import StartupSamples from '../../system/startup-samples/index.vue';
 
 import {
   AnalysisChartCard,
@@ -19,6 +21,8 @@ import AnalyticsVisitsData from './analytics-visits-data.vue';
 import AnalyticsVisitsSales from './analytics-visits-sales.vue';
 import AnalyticsVisitsSource from './analytics-visits-source.vue';
 import AnalyticsVisits from './analytics-visits.vue';
+
+const router = useRouter();
 
 const overviewItems: AnalysisOverviewItem[] = [
   {
@@ -64,7 +68,9 @@ const chartTabs: TabOption[] = [
 </script>
 
 <template>
-  <div class="p-5">
+  <StartupSamples v-if="router.hasRoute('StartupSamples')" />
+  <div v-else class="p-5">
+    <p class="mb-4 text-sm font-medium">以下为模板示例，不是当前站点统计。</p>
     <AnalysisOverview :items="overviewItems" />
     <AnalysisChartsTabs :tabs="chartTabs" class="mt-5">
       <template #trends>

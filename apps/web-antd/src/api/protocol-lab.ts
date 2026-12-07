@@ -19,6 +19,7 @@ export namespace ProtocolLabApi {
    * 自定义注册后 = holder 快照值。`targetCustomized` 标记当前是否非自环。
    */
   export interface LabConfig {
+    managedLocal?: boolean;
     clientId: string;
     clientIp: string;
     clientPort: number;
