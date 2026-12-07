@@ -94,7 +94,7 @@ try {
   console.log('PASS only eligible scoped channels are selectable');
 
   const drawer = page.getByRole('dialog');
-  const submitButton = drawer.getByRole('button', { name: /^\s*创\s*建\s*$/ });
+  const submitButton = drawer.getByRole('button', { name: /^\s*新\s*建\s*采\s*集\s*$/ });
   const attempt = response('POST', '/image-collection-tasks')
     .then((item) => ({ item }), (error) => ({ error }));
   let created;
