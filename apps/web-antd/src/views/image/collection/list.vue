@@ -511,7 +511,12 @@ onBeforeUnmount(() => {
           :status="livePresentation.status"
           :text="livePresentation.text"
         />
-        <Button v-if="canCreate" type="primary" @click="showCreate">
+        <Button
+          v-if="canCreate"
+          data-testid="image-collection-create"
+          type="primary"
+          @click="showCreate"
+        >
           {{ $t('image.collections.action.create') }}
         </Button>
       </Space>

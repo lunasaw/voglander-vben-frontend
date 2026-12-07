@@ -8,13 +8,16 @@ import {
   getImageAssetPage,
   getImageAssetThumbnailBlob,
   getImageCollectionPage,
+  getImageCollectionRegionAssignments,
   getImageCollectionRegionCameras,
   getImageCollectionRegions,
+  updateImageCollectionRegionAssignments,
   uploadImageAsset,
 } from '../image';
 
 const getMock = vi.fn();
 const postMock = vi.fn();
+const putMock = vi.fn();
 const deleteMock = vi.fn();
 const downloadMock = vi.fn();
 const requestWithErrorMetaMock = vi.fn();
@@ -25,6 +28,7 @@ vi.mock('#/api/request', () => ({
     download: (...args: any[]) => downloadMock(...args),
     get: (...args: any[]) => getMock(...args),
     post: (...args: any[]) => postMock(...args),
+    put: (...args: any[]) => putMock(...args),
   },
 }));
 beforeEach(() => {
@@ -32,10 +36,20 @@ beforeEach(() => {
   downloadMock.mockReset();
   getMock.mockReset();
   postMock.mockReset();
+  putMock.mockReset();
   requestWithErrorMetaMock.mockReset();
 });
 
 describe('image API contract', () => {
+  it('uses administrator regional bindings endpoint with optimistic revisions and explicit clearing', async () => {
+    const signal = new AbortController().signal;
+    const body = { bindings: [], regionVersion: 'fixture-v1', revision: 12 };
+    await getImageCollectionRegionAssignments(signal);
+    expect(getMock).toHaveBeenCalledWith('/business-settings/image-collection-regions', { signal, suppressGlobalError: true });
+    await updateImageCollectionRegionAssignments(body);
+    expect(putMock).toHaveBeenCalledWith('/business-settings/image-collection-regions', body, { suppressGlobalError: true });
+  });
+
   it('regional directory and camera candidates use the same explicit version and cancellation', async () => {
     const signal = new AbortController().signal;
     const scope = { regionCode: '440100', regionVersion: 'fixture-v1' };

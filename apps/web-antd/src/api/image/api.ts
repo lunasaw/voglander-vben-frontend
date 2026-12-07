@@ -174,3 +174,22 @@ export function getImageCollectionRegionCameras(
     },
   );
 }
+
+const collectionRegionAssignmentsPath = '/business-settings/image-collection-regions';
+
+export function getImageCollectionRegionAssignments(signal?: AbortSignal) {
+  return requestClient.get<ImageApi.CollectionRegionAssignments>(
+    collectionRegionAssignmentsPath,
+    { signal, suppressGlobalError: true },
+  );
+}
+
+export function updateImageCollectionRegionAssignments(
+  values: ImageApi.CollectionRegionAssignmentUpdate,
+) {
+  return requestClient.put<ImageApi.CollectionRegionAssignments>(
+    collectionRegionAssignmentsPath,
+    values,
+    { suppressGlobalError: true },
+  );
+}

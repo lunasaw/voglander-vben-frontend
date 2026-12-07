@@ -80,6 +80,23 @@ export namespace ImageApi {
     formats?: string[];
   }
 
+  export interface CollectionRegionBinding {
+    deviceId: string;
+    channelId: string;
+    regionCode: string;
+  }
+
+  export interface CollectionRegionAssignments {
+    bindings: CollectionRegionBinding[];
+    regionVersion: string;
+    revision: number;
+    source: 'DATABASE' | 'LEGACY' | 'NONE';
+  }
+
+  export type CollectionRegionAssignmentUpdate = Pick<
+    CollectionRegionAssignments, 'bindings' | 'regionVersion' | 'revision'
+  >;
+
   export interface CollectionRegionSelection {
     regionCode: string;
     regionVersion: string;

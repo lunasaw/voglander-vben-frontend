@@ -117,7 +117,11 @@ function formSchema(): VbenFormSchema[] {
   return [
     {
       component: 'Input',
-      componentProps: { maxlength: 160, showCount: true },
+      componentProps: {
+        'data-testid': 'image-collection-task-name',
+        maxlength: 160,
+        showCount: true,
+      },
       fieldName: 'taskName',
       label: $t('image.collections.field.name'),
     },
@@ -448,6 +452,7 @@ const cameraError = computed(
         <label for="region-camera">区域内可用通道</label>
         <Select
           id="region-camera"
+          data-testid="image-collection-region-camera"
           v-model:value="selectedCameraKey"
           :options="regionalOptions"
           :loading="regionalBusy"
