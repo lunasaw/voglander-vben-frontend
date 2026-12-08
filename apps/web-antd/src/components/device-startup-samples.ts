@@ -1,9 +1,8 @@
-export type SampleProtocol = 'GB28181' | 'ONVIF';
+import type { SampleDeviceDetails, SampleProtocol } from './sample-device-history';
 
-interface SampleDevice {
-  deviceId: string;
-  name: string;
-}
+import { readSampleHistory } from './sample-device-history';
+
+export type { SampleProtocol } from './sample-device-history';
 interface CatalogEnvelope {
   code?: number;
   data?: { sampleDevices?: unknown };
@@ -22,7 +21,7 @@ export async function loadDeviceStartupSamples(
   accessToken: null | string,
   get: ReadCatalog,
   signal?: AbortSignal,
-): Promise<SampleDevice[]> {
+): Promise<SampleDeviceDetails[]> {
   if (!accessToken) return [];
   try {
     const { data } = await get('/api/v1/device-map', {
@@ -34,11 +33,16 @@ export async function loadDeviceStartupSamples(
     if (!Array.isArray(rows)) return [];
     return rows.flatMap((row: unknown) => {
       if (!row || typeof row !== 'object') return [];
-      const sample = row as Partial<SampleDevice> & { protocol?: unknown };
+      const sample = row as Partial<SampleDeviceDetails>;
       return sample.protocol === protocol &&
         typeof sample.deviceId === 'string' && sample.deviceId &&
         typeof sample.name === 'string' && sample.name.trim()
-        ? [{ deviceId: sample.deviceId, name: sample.name.trim() }]
+        ? [{
+            deviceId: sample.deviceId,
+            history: readSampleHistory(sample.history),
+            name: sample.name.trim(),
+            protocol,
+          }]
         : [];
     });
   } catch {

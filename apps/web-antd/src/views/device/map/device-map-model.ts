@@ -1,3 +1,5 @@
+import type { SampleHistoryEvent, SampleProtocol } from '#/components/sample-device-history';
+
 import type { Point } from './amap';
 
 export interface Pin {
@@ -10,14 +12,11 @@ export interface Pin {
   status: number;
 }
 
-export type Protocol = 'GB28181' | 'ONVIF';
-export type SamplePin = Pin & { protocol: Protocol };
+export type SamplePin = Pin & { history?: SampleHistoryEvent[]; protocol: SampleProtocol };
 
-export interface MapRow {
-  key: string;
-  pin: Pin;
-  protocol?: Protocol;
-}
+export type MapRow =
+  | { key: string; pin: Pin; protocol?: never }
+  | { key: string; pin: SamplePin; protocol: SampleProtocol };
 
 export function assembleMapRows(
   live: Pin[] = [],

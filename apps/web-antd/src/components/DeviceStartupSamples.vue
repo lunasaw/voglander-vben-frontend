@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SampleProtocol } from './device-startup-samples';
+import type { SampleDeviceDetails, SampleProtocol } from './sample-device-history';
 
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
@@ -8,10 +8,12 @@ import { useAccessStore } from '@vben/stores';
 import { baseRequestClient } from '#/api/request';
 
 import { loadDeviceStartupSamples } from './device-startup-samples';
+import SampleDeviceHistory from './SampleDeviceHistory.vue';
 
 const props = defineProps<{ protocol: SampleProtocol }>();
 const access = useAccessStore();
 const samples = ref<Awaited<ReturnType<typeof loadDeviceStartupSamples>>>([]);
+const selected = ref<null | SampleDeviceDetails>(null);
 const request = new AbortController();
 
 onMounted(async () => {
@@ -36,13 +38,17 @@ onBeforeUnmount(() => request.abort());
     <h3 class="text-sm font-medium">启动示例</h3>
     <span class="text-xs text-muted-foreground">模拟 · 不参与设备统计</span>
     <ul class="flex flex-wrap gap-2">
-      <li
-        v-for="sample in samples"
-        :key="sample.deviceId"
-        class="rounded-md border px-2 py-0.5 text-xs"
-      >
-        {{ sample.name }}
+      <li v-for="sample in samples" :key="sample.deviceId">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          class="rounded-md border px-2 py-1 text-left text-xs hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          @click="selected = sample"
+        >
+          {{ sample.name }} <span class="text-muted-foreground">· 模拟离线</span>
+        </button>
       </li>
     </ul>
+    <SampleDeviceHistory :sample="selected" @close="selected = null" />
   </section>
 </template>

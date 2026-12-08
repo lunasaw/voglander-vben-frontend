@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { SampleDeviceDetails } from '#/components/sample-device-history';
+
 import type { AMapSdk, Marker, Point, Surface } from './amap';
 import type { Pin, SamplePin } from './device-map-model';
 
@@ -9,6 +11,8 @@ import { Page } from '@vben/common-ui';
 import { Alert, Button, Card, Empty, Modal, Space, Tag } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
+import SampleDeviceHistory from '#/components/SampleDeviceHistory.vue';
+import { readSampleHistory } from '#/components/sample-device-history';
 import { evidence, time } from '#/views/vision/synthetic/workspace';
 
 import { loadSdk, toMapPoint } from './amap';
@@ -33,6 +37,7 @@ const view = ref<HTMLElement>();
 const meta = ref<Overview>();
 const eventList = ref<Recognition[]>([]);
 const selected = ref('');
+const selectedSample = ref<null | SampleDeviceDetails>(null);
 const selectedEvent = ref<Recognition>();
 const evidenceUrl = ref('');
 const modal = ref(false);
@@ -46,7 +51,7 @@ const ready = ref(false);
 const rows = computed(() => assembleMapRows(meta.value?.devices, meta.value?.sampleDevices));
 const liveRows = computed(() => rows.value.filter((row) => !row.protocol));
 const sampleRows = computed(() => rows.value.filter((row) => row.protocol));
-const activePin = computed(() => rows.value.find((row) => row.key === selected.value)?.pin);
+const activePin = computed(() => liveRows.value.find((row) => row.key === selected.value)?.pin);
 const coordinateNotice = computed(() => needsCoordinateNotice(liveRows.value));
 let map: Surface | undefined;
 let sdk: AMapSdk | undefined;
@@ -133,8 +138,17 @@ function zoom(delta: number) {
 }
 function locate(id: string) {
   selected.value = id;
-  const pin = markers.get(id);
-  if (pin && map) map.setZoomAndCenter(Math.max(17,map.getZoom()),pin.point);
+  const marker = markers.get(id);
+  if (marker && map) map.setZoomAndCenter(Math.max(17,map.getZoom()),marker.point);
+  const row = rows.value.find((item) => item.key === id);
+  if (row?.protocol) {
+    selectedSample.value = {
+      deviceId: row.pin.deviceId,
+      history: readSampleHistory(row.pin.history),
+      name: label(row.pin),
+      protocol: row.protocol,
+    };
+  }
 }
 function layer() {
   if (!sdk || !map) return;
@@ -276,11 +290,11 @@ onBeforeUnmount(() => {
         <Card title="设备位置">
           <section v-if="sampleRows.length" class="geo-section" aria-label="示例设备">
             <h3>示例设备 <Tag color="purple">只读</Tag></h3>
-            <p class="geo-note">内置模拟机位，不代表真实设备或在线状态。</p>
+            <p class="geo-note">内置模拟机位，不代表真实设备或在线状态。点击可查看示例历史。</p>
             <button v-for="{ key, pin, protocol } in sampleRows" :key="key" type="button" class="geo-row"
-              :class="{ 'geo-active': selected === key }" :aria-pressed="selected === key" :data-sample-device="pin.deviceId" @click="locate(key)">
+              :class="{ 'geo-active': selected === key }" aria-haspopup="dialog" :data-sample-device="pin.deviceId" @click="locate(key)">
               <span><strong>{{ label(pin) }}</strong><small>{{ pin.raw?.join(', ') }}</small></span>
-              <Tag color="purple">{{ protocol }}</Tag>
+              <span><Tag>{{ protocol }}</Tag><Tag color="purple">模拟离线</Tag></span>
             </button>
           </section>
           <section class="geo-section" aria-label="真实国标设备">
@@ -310,6 +324,7 @@ onBeforeUnmount(() => {
         </Card>
       </div>
     </div>
+    <SampleDeviceHistory :sample="selectedSample" @close="selectedSample = null" />
     <Modal :open="modal" title="识别证据" :footer="null" @cancel="close">
       <div v-if="evidenceUrl && selectedEvent?.evidence.endsWith('.jpg')" class="geo-evidence">
         <img :src="evidenceUrl" alt="对应时间的原始抓拍"/>
