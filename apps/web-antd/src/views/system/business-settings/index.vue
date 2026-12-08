@@ -207,7 +207,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page auto-content-height>
+  <Page auto-content-height content-class="bg-card">
     <main
       class="settings-layout"
       aria-label="业务设置"

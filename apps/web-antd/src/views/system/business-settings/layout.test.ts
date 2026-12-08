@@ -5,6 +5,9 @@ import Settings from './index.vue';
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock('#/api/request', () => ({ requestClient: { get, put } }));
+vi.mock('@vben/common-ui', () => ({
+  Page: { props: ['contentClass'], template: '<div :class="contentClass"><slot /></div>' },
+}));
 vi.mock('vue-router', () => ({ useRouter: () => ({ hasRoute: () => false }) }));
 vi.mock('ant-design-vue', () => ({
   Alert: { template: '<div><slot /></div>' },
@@ -40,6 +43,10 @@ describe('business settings category layout', () => {
     const page = mount(Settings, { attachTo: document.body });
     try {
       await flushPromises();
+      expect(page.classes()).toContain('bg-card');
+      expect(page.get('main').attributes('aria-label')).toBe('业务设置');
+      expect(page.find('h1').exists()).toBe(false);
+      expect(page.find('.settings-head').exists()).toBe(false);
       const webKey = page.get<HTMLInputElement>('#amap-web-key');
       const secret = page.get<HTMLInputElement>('#amap-security-code');
       const routeKey = page.get<HTMLInputElement>('#amap-route-key');

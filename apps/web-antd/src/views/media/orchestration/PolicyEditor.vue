@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue';
 
 import { Alert, Button, Card, Checkbox, Empty, Input, InputNumber, Pagination, Popconfirm, Switch, Tag } from 'ant-design-vue';
 
+import ManagedDeviceSelect from './ManagedDeviceSelect.vue';
 import { operations } from './policy';
 import { activeRegionOptions, registeredNodeOptions } from './region-tags';
 
@@ -38,6 +39,12 @@ const filtered = computed(() => {
 const deviceItems = computed(() => filtered.value.slice((devicePage.value - 1) * deviceSize, devicePage.value * deviceSize));
 const regions = computed(() => activeRegionOptions(props.regionTags));
 const assignedNodes = computed(() => props.draft.nodes.map(row => row.node));
+const assignedDevices = computed(() => new Set(props.draft.devices.map(row => row.device)));
+function selectDevice(row: TopologyDraft['devices'][number], deviceId: string) {
+  if (row.device === deviceId) return;
+  row.device = deviceId;
+  row.region = '';
+}
 const nodeOptions = (id: string) => registeredNodeOptions(props.nodeChoices, assignedNodes.value, id);
 const availableNodes = computed(() => nodeOptions('').length);
 const selectClass = 'h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
@@ -156,23 +163,25 @@ function addDevice() {
     </Card>
 
     <Card title="设备归属">
+      <p class="mb-3 text-sm text-muted-foreground">先搜索并选择已纳管设备，再选择归属区域。</p>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Input v-model:value="filter" class="sm:max-w-72" aria-label="筛选设备归属" allow-clear placeholder="按设备 ID 或区域查找" />
         <Button :disabled="busy || !regions.length || draft.devices.length >= 10000" @click="addDevice">添加设备归属</Button>
       </div>
       <Empty v-if="!deviceItems.length" :description="filter ? '未找到匹配的设备' : '暂无设备单独分配区域'" />
       <div v-else class="grid gap-2">
-        <div v-for="{ row, i } in deviceItems" :key="i" class="grid items-end gap-2 rounded-md border p-2 sm:grid-cols-[1fr_1fr_auto]">
-          <label class="grid min-w-0 gap-1"><span>已纳管设备 ID</span>
-            <Input v-model:value="row.device" :maxlength="80" :disabled="busy" />
-          </label>
+        <div v-for="{ row, i } in deviceItems" :key="i" class="grid items-start gap-2 rounded-md border p-2 sm:grid-cols-[1fr_1fr_auto]">
+          <div class="grid min-w-0 gap-1"><span>已纳管设备</span>
+            <ManagedDeviceSelect :value="row.device" :assigned="assignedDevices" :disabled="busy"
+              @select="selectDevice(row, $event)" />
+          </div>
           <label class="grid min-w-0 gap-1"><span>归属区域</span>
-            <select v-model="row.region" :class="selectClass" :disabled="busy">
+            <select v-model="row.region" :class="selectClass" :disabled="busy || !row.device">
               <option disabled value="">请选择区域标签</option>
               <option v-for="option in regions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
           </label>
-          <Button danger type="text" :disabled="busy" @click="draft.devices.splice(i, 1)">移除归属</Button>
+          <Button danger type="text" class="sm:mt-6" :disabled="busy" @click="draft.devices.splice(i, 1)">移除归属</Button>
         </div>
       </div>
       <Pagination

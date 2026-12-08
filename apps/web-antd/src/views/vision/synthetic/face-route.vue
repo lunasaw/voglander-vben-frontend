@@ -46,6 +46,7 @@ const selected=ref('');
 const filter=ref('');
 const failure=ref('');
 const mapAlert=ref('');
+const missingMapKey=ref(false);
 const routingUnavailable=ref(false);
 const job=ref<Run>();
 const runId=ref('');
@@ -216,7 +217,8 @@ function pin(text:string,match:boolean){
 async function baseMap(){
   try{
     overview.value=await requestClient.get<Overview>(MAP,{suppressGlobalError:true});
-    if(!overview.value.webKey){mapAlert.value='未配置高德 JS Key；演练事件仍可查询。';return;}
+    missingMapKey.value=!overview.value.webKey?.trim();
+    if(missingMapKey.value)return;
     await nextTick();
     sdk=await loadSdk(overview.value.webKey) as GeoSdk;
     if(!view.value||!serving)return;
@@ -435,11 +437,19 @@ onBeforeUnmount(()=>{
             </Space>
             <small>常规 {{ roster?.period??5 }} 秒 · 命中机位 {{ roster?.lockedPeriod??1 }} 秒</small>
           </div>
-          <Alert v-if="mapAlert" type="warning" show-icon :message="mapAlert" />
-          <Alert v-if="routingUnavailable" type="warning" show-icon message="部分高德步行规划不可用，只显示已确认命中点。" />
-          <div class="face-map-frame" :class="{'face-scanning':running&&phase!=='reacquired'}">
-            <div ref="view" class="face-map" aria-label="演练区域地图"></div>
-            <div v-if="running&&phase!=='reacquired'" class="face-sweep" aria-hidden="true"></div>
+          <div v-if="mapAlert || routingUnavailable" class="map-alerts">
+            <Alert v-if="mapAlert" type="warning" show-icon :message="mapAlert" />
+            <Alert v-if="routingUnavailable" type="warning" show-icon message="部分高德步行规划不可用，只显示已确认命中点。" />
+          </div>
+          <div class="face-map-frame" :class="{ 'map-without-key': missingMapKey }">
+            <div v-if="missingMapKey" role="status" class="face-map map-placeholder">
+              <div>
+                <p class="font-medium">地图待配置</p>
+                <p class="text-sm text-muted-foreground">配置高德 JS Key 后可查看底图，演练事件和回放仍可使用。</p>
+              </div>
+            </div>
+            <div v-else ref="view" class="face-map" aria-label="演练区域地图"></div>
+            <div v-if="ready&&running&&phase!=='reacquired'" class="face-sweep" aria-hidden="true"></div>
           </div>
           <p class="face-caption">红色编号为已确认命中。红色虚线为高德步行规划路线，不是实际行走轨迹。<br />事件时间轴 · 点击命中节点回放</p>
           <div class="face-route-flow" role="group" aria-label="事件时间轴">
@@ -509,6 +519,9 @@ onBeforeUnmount(()=>{
 .face-console{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr);gap:14px}
 .face-map-frame{position:relative;overflow:hidden;border-radius:8px;margin-top:10px;background:#0c1b29}
 .face-map{height:clamp(340px,48vh,570px)}
+.map-alerts{display:grid;gap:8px;margin-block-start:10px}
+.map-without-key{background:hsl(var(--muted));color:hsl(var(--foreground))}
+.map-placeholder{display:grid;place-items:center;padding:20px;text-align:center}
 .face-sweep{position:absolute;inset:0 auto 0 0;width:15%;background:linear-gradient(90deg,transparent,#68c5ff30);border-right:1px solid #73c0f5;
   animation:face-scan 2.5s linear infinite;pointer-events:none;z-index:2200}
 @keyframes face-scan{from{transform:translateX(-100%)}to{transform:translateX(670%)}}
