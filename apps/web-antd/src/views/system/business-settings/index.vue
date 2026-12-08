@@ -15,6 +15,7 @@ import {
 } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
+import OnvifNetworkSettings from './OnvifNetworkSettings.vue';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
 
 // Region assignments are delivered by the paired image-collection frontend change.
@@ -39,6 +40,11 @@ const categories = [
     label: '协议验证',
     icon: 'M12 13h.01M8.5 9.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7m-10-3a9 9 0 0 0 0 13m13 0a9 9 0 0 0 0-13',
   },
+  {
+    key: 'onvif',
+    label: 'ONVIF 网络',
+    icon: 'M4 7h6v5H4zM14 7h6v5h-6zM9 16h6v4H9zM7 12v2h10v-2m-5 2v2',
+  },
   ...(RegionAssignments
     ? [
         {
@@ -50,6 +56,12 @@ const categories = [
     : []),
 ];
 const category = ref('map');
+const openedOnvif = ref(false);
+
+function selectCategory(key: string) {
+  if (key === 'onvif') openedOnvif.value = true;
+  category.value = key;
+}
 
 interface AmapSettings {
   mapEnabled: boolean;
@@ -221,7 +233,7 @@ onMounted(() => {
           :data-testid="'settings-tab-' + item.key"
           :aria-pressed="category === item.key"
           :aria-controls="'settings-' + item.key"
-          @click="category = item.key"
+          @click="selectCategory(item.key)"
         >
           <span
             class="category-icon"
@@ -440,6 +452,19 @@ onMounted(() => {
             <p>控制隔离验证环境，不影响业务设备。</p>
           </header>
           <ProtocolLabSwitch />
+        </section>
+
+        <section
+          v-show="category === 'onvif'"
+          id="settings-onvif"
+          class="settings-group"
+          aria-labelledby="settings-onvif-title"
+        >
+          <header class="group-head">
+            <h2 id="settings-onvif-title">ONVIF 网络</h2>
+            <p>设置 ONVIF 设备的接入范围。</p>
+          </header>
+          <OnvifNetworkSettings v-if="openedOnvif" />
         </section>
 
         <section
