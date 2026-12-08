@@ -28,6 +28,7 @@ import {
   loadOnvifState,
   saveOnvif,
 } from '#/api/media/onvif';
+import DeviceStartupSamples from '#/components/DeviceStartupSamples.vue';
 import { $t } from '#/locales';
 import OnvifDetail from './detail.vue';
 import CredentialDiscovery from './credential-discovery.vue';
@@ -172,6 +173,7 @@ onMounted(async () => {
       <Button @click="credentialPanel?.openRules()">{{ tr('credentials.title') }}</Button>
     </div>
     <Card v-show="activeTab === 'managed'">
+      <DeviceStartupSamples protocol="ONVIF" class="mb-3" />
       <Alert
         v-if="loadError || (!state.enabled && !loading)"
         class="mb-4"

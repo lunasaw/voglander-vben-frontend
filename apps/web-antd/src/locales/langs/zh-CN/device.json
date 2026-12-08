@@ -1,6 +1,6 @@
 {
   "menu": "设备管理",
-  "title": "设备列表",
+  "title": "GB28181设备列表",
   "channel": {
     "title": "通道列表",
     "subtitle": "GB28181 通道实时态势",

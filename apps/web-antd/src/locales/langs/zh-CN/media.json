@@ -59,7 +59,7 @@
     "manageInOnvif": "请到 ONVIF 设备页操作选中的 ONVIF 设备。",
     "checkInDetails": "详情检测",
     "allDevices": "全部设备",
-    "title": "ONVIF 设备",
+    "title": "ONVIF设备列表",
     "operate": "操作 ONVIF 设备",
     "subtitle": "管理已添加的摄像头、查询媒体配置并通过授权媒体节点预览。",
     "loadError": "无法读取 ONVIF 页面，请重试。",
