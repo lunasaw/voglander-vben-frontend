@@ -1,3 +1,5 @@
+import type { RegionTags } from './region-tags';
+
 export const operations = {
   GB_RECEIVE: '接收国标 RTP',
   GB_SEND: '上行国标 RTP',
@@ -19,6 +21,7 @@ export interface Topology {
   deviceRegions: Record<string, string>;
   fallbacks: Record<string, string[]>;
   nodes: Record<string, NodePolicy>;
+  regionTags?: RegionTags;
 }
 
 export interface TopologyDraft {

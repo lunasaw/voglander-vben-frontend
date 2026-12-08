@@ -3,17 +3,52 @@ import type { Component } from 'vue';
 
 import { defineAsyncComponent, onMounted, ref } from 'vue';
 
-import { Alert, Button, Card, Popconfirm, Space, Tag } from 'ant-design-vue';
+import {
+  Alert,
+  Button,
+  Popconfirm,
+  Skeleton,
+  Space,
+  Tag,
+} from 'ant-design-vue';
 import { useRouter } from 'vue-router';
 
 import { requestClient } from '#/api/request';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
 
 // Region assignments are delivered by the paired image-collection frontend change.
-const loadRegionAssignments = Object.values(import.meta.glob<Component>(
-  '../../image/collection/components/CollectionRegionAssignments.vue', { import: 'default' },
-))[0];
-const RegionAssignments = loadRegionAssignments ? defineAsyncComponent(loadRegionAssignments) : null;
+const loadRegionAssignments = Object.values(
+  import.meta.glob<Component>(
+    '../../image/collection/components/CollectionRegionAssignments.vue',
+    { import: 'default' },
+  ),
+)[0];
+const RegionAssignments = loadRegionAssignments
+  ? defineAsyncComponent(loadRegionAssignments)
+  : null;
+
+const categories = [
+  {
+    key: 'map',
+    label: '地图与路线',
+    icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
+  },
+  {
+    key: 'protocol',
+    label: '协议验证',
+    icon: 'M12 13h.01M8.5 9.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7m-10-3a9 9 0 0 0 0 13m13 0a9 9 0 0 0 0-13',
+  },
+  ...(RegionAssignments
+    ? [
+        {
+          key: 'regions',
+          label: '采集行政区',
+          icon: 'M20 10c0 4.4-8 10-8 10S4 14.4 4 10a8 8 0 1 1 16 0Zm-8 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+        },
+      ]
+    : []),
+];
+const category = ref('map');
 
 interface AmapSettings {
   mapEnabled: boolean;
@@ -45,7 +80,11 @@ async function load() {
   error.value = '';
   feedback.value = '';
   try {
-    apply(await requestClient.get<AmapSettings>(endpoint, { suppressGlobalError: true }));
+    apply(
+      await requestClient.get<AmapSettings>(endpoint, {
+        suppressGlobalError: true,
+      }),
+    );
   } catch {
     error.value = '读取配置失败，请确认使用站点管理员账号。';
   } finally {
@@ -66,32 +105,43 @@ async function save(event: Event) {
   const key = String(data.get('webKey') ?? '').trim();
   const code = String(data.get('securityCode') ?? '').trim();
   if (!key || !/^[A-Za-z0-9_]{8,128}$/.test(key)) {
-    error.value = '请在第一栏填 Web 端（JS API）Key，只填 Key 本身，不要带说明文字。';
+    error.value =
+      '请在第一栏填 Web 端（JS API）Key，只填 Key 本身，不要带说明文字。';
     form.querySelector<HTMLInputElement>('#amap-web-key')?.focus();
     return;
   }
   if (code && !/^[a-fA-F0-9]{32}$/.test(code)) {
-    error.value = '第二栏的安全密钥必须是 32 位十六进制字符。已配置时可以留空。';
+    error.value =
+      '第二栏的安全密钥必须是 32 位十六进制字符。已配置时可以留空。';
     form.querySelector<HTMLInputElement>('#amap-security-code')?.focus();
     return;
   }
   saving.value = true;
   feedback.value = '正在保存…';
   try {
-    apply(await requestClient.put<AmapSettings>(endpoint, {
-      webKey: key,
-      ...(code ? { securityCode: code } : {}),
-    }, { suppressGlobalError: true }));
+    apply(
+      await requestClient.put<AmapSettings>(
+        endpoint,
+        {
+          webKey: key,
+          ...(code ? { securityCode: code } : {}),
+        },
+        { suppressGlobalError: true },
+      ),
+    );
     feedback.value = '高德配置已保存';
   } catch {
     feedback.value = '';
-    error.value = '保存请求失败，输入内容已保留。请确认以站点管理员登录，再重试。';
+    error.value =
+      '保存请求失败，输入内容已保留。请确认以站点管理员登录，再重试。';
   } finally {
     saving.value = false;
   }
 }
 
-interface AmapRouteSettings { configured: boolean }
+interface AmapRouteSettings {
+  configured: boolean;
+}
 
 const routeEndpoint = endpoint + '/route';
 const routeStatus = ref<AmapRouteSettings>();
@@ -106,9 +156,13 @@ async function loadRoute() {
   routeError.value = '';
   routeFeedback.value = '';
   try {
-    routeStatus.value = await requestClient.get<AmapRouteSettings>(routeEndpoint, { suppressGlobalError: true });
+    routeStatus.value = await requestClient.get<AmapRouteSettings>(
+      routeEndpoint,
+      { suppressGlobalError: true },
+    );
   } catch {
-    routeError.value = '读取路线配置失败。请确认前后端版本匹配，并使用站点管理员账号。';
+    routeError.value =
+      '读取路线配置失败。请确认前后端版本匹配，并使用站点管理员账号。';
   } finally {
     routeLoading.value = false;
   }
@@ -120,16 +174,25 @@ async function saveRoute(remove = false) {
   routeFeedback.value = '';
   const key = routeKey.value.trim();
   if (!remove && !/^[a-fA-F0-9]{32}$/.test(key)) {
-    routeError.value = '请填写 32 位高德 Web 服务 Key，不是 JS API Key 或安全密钥。';
+    routeError.value =
+      '请填写 32 位高德 Web 服务 Key，不是 JS API Key 或安全密钥。';
     return;
   }
   routeSaving.value = true;
   try {
     routeStatus.value = remove
-      ? await requestClient.delete<AmapRouteSettings>(routeEndpoint, { suppressGlobalError: true })
-      : await requestClient.put<AmapRouteSettings>(routeEndpoint, { webServiceKey: key }, { suppressGlobalError: true });
+      ? await requestClient.delete<AmapRouteSettings>(routeEndpoint, {
+          suppressGlobalError: true,
+        })
+      : await requestClient.put<AmapRouteSettings>(
+          routeEndpoint,
+          { webServiceKey: key },
+          { suppressGlobalError: true },
+        );
     routeKey.value = '';
-    routeFeedback.value = remove ? '已移除业务设置里的路线 Key' : '路线 Key 已保存，不需要重启。';
+    routeFeedback.value = remove
+      ? '已移除业务设置里的路线 Key'
+      : '路线 Key 已保存，不需要重启。';
   } catch {
     routeError.value = '路线配置保存失败，请检查管理员权限和服务端加密配置。';
   } finally {
@@ -144,111 +207,265 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="settings-shell" aria-labelledby="business-heading" data-testid="business-settings">
+  <main
+    class="settings-shell"
+    aria-labelledby="business-heading"
+    data-testid="business-settings"
+  >
     <header class="settings-head">
       <div>
-        <p class="settings-kicker">站点配置 / 运行参数</p>
+        <p class="settings-kicker">站点配置</p>
         <h1 id="business-heading">业务设置</h1>
-        <p>按业务分组管理站点配置。每组独立保存；连接状态以启动分析为准。</p>
+        <p>更改只在对应分组保存。实时服务状态见启动分析。</p>
       </div>
-      <Button v-if="router.hasRoute('StartupSamples')" @click="router.push({ name: 'StartupSamples' })">启动分析</Button>
+      <Button
+        v-if="router.hasRoute('StartupSamples')"
+        type="link"
+        @click="router.push({ name: 'StartupSamples' })"
+        >启动分析</Button
+      >
     </header>
     <div class="settings-layout">
-      <nav aria-label="业务设置分组">
-        <a href="#settings-map">地图与路线</a>
-        <a href="#settings-protocol">协议验证</a>
-        <a v-if="RegionAssignments" href="#settings-regions">采集行政区</a>
+      <nav class="settings-menu" aria-label="业务设置分组">
+        <button
+          v-for="item in categories"
+          :key="item.key"
+          type="button"
+          :data-testid="'settings-tab-' + item.key"
+          :aria-pressed="category === item.key"
+          :aria-controls="'settings-' + item.key"
+          @click="category = item.key"
+        >
+          <span
+            class="category-icon"
+            :data-category="item.key"
+            aria-hidden="true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path :d="item.icon" />
+            </svg>
+          </span>
+          {{ item.label }}
+        </button>
       </nav>
-      <div class="settings-groups">
-        <section id="settings-map" class="settings-group" aria-labelledby="settings-map-title">
-          <div class="group-head">
+
+      <div class="settings-content">
+        <section
+          v-show="category === 'map'"
+          id="settings-map"
+          class="settings-group"
+          aria-labelledby="settings-map-title"
+        >
+          <header class="group-head">
             <h2 id="settings-map-title">地图与路线</h2>
-            <p>底图与路线是两套独立配置，请使用各自对应的高德 Key。</p>
-          </div>
-          <div class="map-grid">
-    <Card title="高德底图" :loading="loading">
-      <template #extra>
-        <Tag v-if="status" :color="status.ready ? 'green' : 'default'">
-          {{ status.ready ? '配置已齐全' : '待配置' }}
-        </Tag>
-      </template>
-      <p class="mb-4 text-sm opacity-75">设备地图和天眼工作台共用此配置。请使用高德 Web 端（JS API）的 Key。</p>
-      <Alert v-if="error" :message="error" type="error" show-icon class="mb-4" />
-      <Alert v-if="status && !status.mapEnabled" message="当前部署未启用地图模块；可先保存配置。" type="info" show-icon class="mb-4" />
-      <form v-if="status" novalidate @submit.prevent="save">
-        <div class="mb-4">
-          <label for="amap-web-key" class="mb-1 block font-medium">高德 Web API Key</label>
-          <input id="amap-web-key" v-model="webKey" name="webKey" type="text"
-            class="w-full rounded-md border border-border bg-background px-3 py-2"
-            spellcheck="false" autocapitalize="off" autocomplete="off" :disabled="saving" />
-        </div>
-        <div class="mb-4">
-          <label for="amap-security-code" class="mb-1 block font-medium">JS API 安全密钥</label>
-          <input id="amap-security-code" v-model="securityCode" name="securityCode"
-            :type="showSecurity ? 'text' : 'password'"
-            class="w-full rounded-md border border-border bg-background px-3 py-2"
-            spellcheck="false" autocapitalize="off" autocomplete="new-password" :disabled="saving"
-            :placeholder="status.securityCodeConfigured ? '已配置，留空不修改' : '与 Web API Key 配套的 32 位安全密钥'" />
-          <label class="mt-2 flex items-center gap-2 text-sm">
-            <input v-model="showSecurity" type="checkbox" :disabled="saving" />
-            显示本次输入
-          </label>
-        </div>
-        <Space wrap>
-          <button id="amap-save" type="submit" :disabled="saving"
-            class="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">
-            {{ saving ? '正在保存…' : '保存' }}
-          </button>
-          <Button :disabled="saving" @click="load">重新读取</Button>
-        </Space>
-        <p v-if="feedback" id="amap-save-feedback" role="status" class="mt-3 text-sm">{{ feedback }}</p>
-      </form>
-      <Button v-else-if="!loading" @click="load">重试</Button>
-    </Card>
-    <Card title="路线规划" :loading="routeLoading">
-      <template #extra>
-        <Tag v-if="routeStatus" :color="routeStatus.configured ? 'green' : 'default'">
-          {{ routeStatus.configured ? '业务设置已保存' : '业务设置未保存' }}
-        </Tag>
-      </template>
-      <p class="mb-4 text-sm opacity-75">
-        仅用于天眼驾车和步行规划，与上面的底图配置无关。已保存的 Key 不回显。
-        如果部署层设置了路线 Key，以部署层为准。
-      </p>
-      <Alert v-if="routeError" :message="routeError" type="error" show-icon class="mb-4" />
-      <form v-if="routeStatus" novalidate @submit.prevent="saveRoute()">
-        <label for="amap-route-key" class="mb-1 block font-medium">高德 Web 服务 Key</label>
-        <input id="amap-route-key" v-model="routeKey" name="webServiceKey" type="password"
-          class="mb-4 w-full rounded-md border border-border bg-background px-3 py-2"
-          spellcheck="false" autocapitalize="off" autocomplete="new-password" :disabled="routeSaving"
-          :placeholder="routeStatus.configured ? '输入新的 Key 可替换已保存的 Key' : '用于驾车和步行规划的 Key'" />
-        <Space wrap>
-          <button id="amap-route-save" type="submit" :disabled="routeSaving"
-            class="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">
-            {{ routeSaving ? '正在处理…' : '保存路线 Key' }}
-          </button>
-          <Popconfirm v-if="routeStatus.configured" title="移除业务设置里的路线 Key？" @confirm="saveRoute(true)">
-            <Button html-type="button" :disabled="routeSaving">移除</Button>
-          </Popconfirm>
-        </Space>
-        <p v-if="routeFeedback" role="status" class="mt-3 text-sm">{{ routeFeedback }}</p>
-      </form>
-      <Button v-else-if="!routeLoading" @click="loadRoute">重新读取路线配置</Button>
-    </Card>
-          </div>
+            <p>底图和路线独立保存，分别使用对应的高德 Key。</p>
+          </header>
+          <section class="panel" aria-labelledby="settings-basemap">
+            <header class="panel-row panel-heading">
+              <div>
+                <h3 id="settings-basemap">高德底图</h3>
+                <p>设备地图和天眼共用高德 Web 端（JS API）配置。</p>
+              </div>
+              <Tag v-if="status" :color="status.ready ? 'green' : 'default'">
+                {{ status.ready ? '配置已齐全' : '待配置' }}
+              </Tag>
+            </header>
+            <div
+              v-if="error || (status && !status.mapEnabled)"
+              class="panel-row panel-notices"
+            >
+              <Alert v-if="error" :message="error" type="error" show-icon />
+              <Alert
+                v-if="status && !status.mapEnabled"
+                message="当前部署未启用地图模块；可先保存配置。"
+                type="info"
+                show-icon
+              />
+            </div>
+            <Skeleton
+              v-if="loading"
+              active
+              :paragraph="{ rows: 1 }"
+              class="panel-row"
+            />
+            <form v-else-if="status" novalidate @submit.prevent="save">
+              <div class="panel-row field-row">
+                <label for="amap-web-key">高德 Web API Key</label>
+                <input
+                  id="amap-web-key"
+                  v-model="webKey"
+                  name="webKey"
+                  type="text"
+                  class="setting-input"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  :disabled="saving"
+                />
+              </div>
+              <div class="panel-row field-row">
+                <label for="amap-security-code">JS API 安全密钥</label>
+                <div class="field-value">
+                  <input
+                    id="amap-security-code"
+                    v-model="securityCode"
+                    name="securityCode"
+                    class="setting-input"
+                    :type="showSecurity ? 'text' : 'password'"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="new-password"
+                    :disabled="saving"
+                    :placeholder="
+                      status.securityCodeConfigured
+                        ? '已配置，留空不修改'
+                        : '与 Web API Key 配套的 32 位安全密钥'
+                    "
+                  />
+                  <label class="show-secret">
+                    <input
+                      v-model="showSecurity"
+                      type="checkbox"
+                      :disabled="saving"
+                    />
+                    显示本次输入
+                  </label>
+                </div>
+              </div>
+              <footer class="panel-row panel-actions">
+                <p v-if="feedback" id="amap-save-feedback" role="status">
+                  {{ feedback }}
+                </p>
+                <Space wrap>
+                  <Button html-type="button" :disabled="saving" @click="load"
+                    >重新读取</Button
+                  >
+                  <Button
+                    id="amap-save"
+                    html-type="submit"
+                    type="primary"
+                    :loading="saving"
+                    >{{ saving ? '正在保存…' : '保存' }}</Button
+                  >
+                </Space>
+              </footer>
+            </form>
+            <div v-else class="panel-row panel-actions">
+              <Button @click="load">重试</Button>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="settings-route">
+            <header class="panel-row panel-heading">
+              <div>
+                <h3 id="settings-route">路线规划</h3>
+                <p>
+                  仅用于天眼驾车和步行规划。Key
+                  保存后不回显；若部署层另有配置，以部署层为准。
+                </p>
+              </div>
+              <Tag
+                v-if="routeStatus"
+                :color="routeStatus.configured ? 'green' : 'default'"
+              >
+                {{
+                  routeStatus.configured ? '业务设置已保存' : '业务设置未保存'
+                }}
+              </Tag>
+            </header>
+            <div v-if="routeError" class="panel-row panel-notices">
+              <Alert :message="routeError" type="error" show-icon />
+            </div>
+            <Skeleton
+              v-if="routeLoading"
+              active
+              :paragraph="{ rows: 1 }"
+              class="panel-row"
+            />
+            <form
+              v-else-if="routeStatus"
+              novalidate
+              @submit.prevent="saveRoute()"
+            >
+              <div class="panel-row field-row">
+                <label for="amap-route-key">高德 Web 服务 Key</label>
+                <input
+                  id="amap-route-key"
+                  v-model="routeKey"
+                  name="webServiceKey"
+                  type="password"
+                  class="setting-input"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="new-password"
+                  :disabled="routeSaving"
+                  :placeholder="
+                    routeStatus.configured
+                      ? '输入新的 Key 可替换已保存的 Key'
+                      : '用于驾车和步行规划的 Key'
+                  "
+                />
+              </div>
+              <footer class="panel-row panel-actions">
+                <p v-if="routeFeedback" role="status">{{ routeFeedback }}</p>
+                <Space wrap>
+                  <Popconfirm
+                    v-if="routeStatus.configured"
+                    title="移除业务设置里的路线 Key？"
+                    @confirm="saveRoute(true)"
+                  >
+                    <Button html-type="button" :disabled="routeSaving"
+                      >移除</Button
+                    >
+                  </Popconfirm>
+                  <Button
+                    id="amap-route-save"
+                    html-type="submit"
+                    type="primary"
+                    :loading="routeSaving"
+                  >
+                    {{ routeSaving ? '正在处理…' : '保存路线 Key' }}
+                  </Button>
+                </Space>
+              </footer>
+            </form>
+            <div v-else class="panel-row panel-actions">
+              <Button @click="loadRoute">重新读取路线配置</Button>
+            </div>
+          </section>
         </section>
-        <section id="settings-protocol" class="settings-group" aria-labelledby="settings-protocol-title">
-          <div class="group-head">
+
+        <section
+          v-show="category === 'protocol'"
+          id="settings-protocol"
+          class="settings-group"
+          aria-labelledby="settings-protocol-title"
+        >
+          <header class="group-head">
             <h2 id="settings-protocol-title">协议验证</h2>
             <p>控制隔离验证环境，不影响业务设备。</p>
-          </div>
+          </header>
           <ProtocolLabSwitch />
         </section>
-        <section v-if="RegionAssignments" id="settings-regions" class="settings-group" aria-labelledby="settings-regions-title">
-          <div class="group-head">
+
+        <section
+          v-if="RegionAssignments"
+          v-show="category === 'regions'"
+          id="settings-regions"
+          class="settings-group"
+          aria-labelledby="settings-regions-title"
+        >
+          <header class="group-head">
             <h2 id="settings-regions-title">采集行政区</h2>
             <p>维护图像采集通道与行政区的显式绑定。</p>
-          </div>
+          </header>
           <component :is="RegionAssignments" />
         </section>
       </div>
@@ -257,22 +474,211 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.settings-shell { display: grid; box-sizing: border-box; grid-template-columns: minmax(0,1fr); gap: 20px; width: min(100%, 1280px); margin-inline: auto; padding: clamp(14px, 3vw, 30px); }
-.settings-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-block: 8px; }
-.settings-head h1 { margin: 0; font-size: clamp(24px,4vw,36px); font-weight: 680; }
-.settings-head p, .group-head p { margin: 3px 0 0; color: hsl(var(--muted-foreground)); font-size: 13px; }
-.settings-head .settings-kicker { margin-bottom: 7px; color: hsl(var(--primary)); font-size: 12px; font-weight: 650; letter-spacing: .08em; }
-.settings-layout { display: grid; grid-template-columns: 150px minmax(0,1fr); align-items: start; gap: 20px; }
-.settings-layout nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 8px); background: hsl(var(--card)); }
-.settings-layout nav a { display: block; flex-basis: 100%; padding: 8px; border-radius: 5px; color: hsl(var(--foreground)); }
-.settings-layout nav a:is(:hover,:focus-visible) { color: hsl(var(--primary)); background: hsl(var(--accent)); }
-.settings-groups { display: grid; grid-template-columns: minmax(0,1fr); gap: 25px; min-width: 0; }
-.settings-group { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; gap: 10px; scroll-margin-top: 72px; }
-.settings-group :deep(.ant-card) { min-width: 0; }
-.settings-group :deep(.ant-card-head-wrapper) { flex-wrap: wrap; column-gap: 8px; }
-.settings-group :deep(.ant-space) { max-width: 100%; flex-wrap: wrap; }
-.group-head h2 { margin: 0; font-size: 18px; font-weight: 650; }
-.map-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
-@media (max-width: 1000px) { .map-grid { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 720px) { .settings-layout { grid-template-columns: minmax(0,1fr); gap: 16px; } .settings-layout nav a { flex-basis: auto; } }
+.settings-shell {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 19px;
+  width: min(100%, 1160px);
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 32px);
+}
+.settings-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.settings-head h1 {
+  margin: 0;
+  font-size: clamp(25px, 4vw, 36px);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+.settings-head p,
+.group-head p,
+.panel-heading p {
+  margin: 3px 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+.settings-head .settings-kicker {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 620;
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: clamp(146px, 21%, 204px) minmax(0, 1fr);
+  align-items: start;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 8px);
+  background: hsl(var(--card));
+  overflow: clip;
+}
+.settings-menu {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  padding: 10px;
+  gap: 4px;
+  background: hsl(var(--muted) / 0.6);
+  border-inline-end: 1px solid hsl(var(--border));
+}
+.settings-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: transparent;
+  text-align: start;
+  border-radius: 6px;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+}
+.settings-menu button:hover {
+  background: hsl(var(--accent));
+}
+.settings-menu button[aria-pressed='true'] {
+  background: hsl(var(--primary) / 0.13);
+  color: hsl(var(--foreground));
+  font-weight: 650;
+}
+.settings-menu button:focus-visible,
+.setting-input:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.category-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
+  border-radius: 5px;
+}
+.category-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.settings-content {
+  min-width: 0;
+  padding: clamp(12px, 3vw, 25px);
+}
+.settings-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 14px;
+}
+.settings-group :deep(.ant-card),
+.settings-group :deep(.ant-space-item) {
+  min-width: 0;
+}
+.settings-group :deep(.ant-card-head-wrapper) {
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.settings-group :deep(.ant-space) {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.group-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 650;
+}
+.panel {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 8px);
+  min-width: 0;
+}
+.panel-row {
+  padding: 11px 14px;
+}
+.panel-row + .panel-row,
+.panel form {
+  border-top: 1px solid hsl(var(--border));
+}
+.panel-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+.panel-heading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.panel-notices,
+.field-value {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.field-row {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr);
+  gap: 7px 13px;
+}
+.field-row > label {
+  font-weight: 600;
+  padding-block: 5px;
+}
+.setting-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.setting-input:disabled {
+  opacity: 0.65;
+}
+.show-secret {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  justify-content: flex-end;
+}
+.panel-actions > p {
+  margin: 0 auto 0 0;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 860px) {
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field-row > label {
+    padding: 0;
+  }
+}
+@media (max-width: 720px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-inline-end: 0;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+}
 </style>

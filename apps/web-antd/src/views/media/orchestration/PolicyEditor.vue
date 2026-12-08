@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { TopologyDraft } from './policy';
+import type { RegionTags, RegisteredNode } from './region-tags';
 
 import { computed, ref, watch } from 'vue';
 
 import { Alert, Button, Card, Checkbox, Empty, Input, InputNumber, Pagination, Popconfirm, Switch, Tag } from 'ant-design-vue';
 
 import { operations } from './policy';
+import { activeRegionOptions, registeredNodeOptions } from './region-tags';
 
 const props = defineProps<{
   busy: boolean;
@@ -13,9 +15,13 @@ const props = defineProps<{
   dirty: boolean;
   draft: TopologyDraft;
   live: boolean;
+  nodeChoices: RegisteredNode[];
+  nodeChoicesError: string;
+  nodeChoicesLoading: boolean;
+  regionTags: RegionTags;
   validationError?: string;
 }>();
-const emit = defineEmits<{ discard: []; save: []; sync: [] }>();
+const emit = defineEmits<{ discard: []; refreshNodes: []; save: []; sync: [] }>();
 const nodePage = ref(1);
 const devicePage = ref(1);
 const filter = ref('');
@@ -26,9 +32,34 @@ const nodeItems = computed(() => props.draft.nodes.map((row, i) => ({ row, i }))
 const filtered = computed(() => {
   const q = filter.value.toLocaleLowerCase().trim();
   return props.draft.devices.map((row, i) => ({ row, i })).filter(({ row }) =>
-    !q || row.device.toLocaleLowerCase().includes(q) || row.region.toLocaleLowerCase().includes(q));
+    !q || row.device.toLocaleLowerCase().includes(q) || row.region.toLocaleLowerCase().includes(q)
+    || props.regionTags[row.region]?.name.toLocaleLowerCase().includes(q));
 });
 const deviceItems = computed(() => filtered.value.slice((devicePage.value - 1) * deviceSize, devicePage.value * deviceSize));
+const regions = computed(() => activeRegionOptions(props.regionTags));
+const assignedNodes = computed(() => props.draft.nodes.map(row => row.node));
+const nodeOptions = (id: string) => registeredNodeOptions(props.nodeChoices, assignedNodes.value, id);
+const availableNodes = computed(() => nodeOptions('').length);
+const selectClass = 'h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+const backups = (value: string) => value.split(/[,，]/).map(it => it.trim()).filter(Boolean);
+function writeBackups(row: TopologyDraft['fallbacks'][number], entries: string[]) {
+  row.backups = entries.join(', ');
+}
+function chooseBackup(row: TopologyDraft['fallbacks'][number], event: Event) {
+  const select = event.target as HTMLSelectElement;
+  if (select.value) writeBackups(row, [...backups(row.backups), select.value]);
+  select.value = '';
+}
+function moveBackup(row: TopologyDraft['fallbacks'][number], index: number, direction: number) {
+  const entries = backups(row.backups);
+  const target = index + direction;
+  if (entries[index] && entries[target]) {
+    const current = entries[index];
+    entries[index] = entries[target];
+    entries[target] = current;
+    writeBackups(row, entries);
+  }
+}
 const operationOptions = Object.entries(operations).map(([value, label]) => ({ label, value }));
 const maxPage = (n: number, size: number) => Math.max(1, Math.ceil(n / size));
 
@@ -72,18 +103,33 @@ function addDevice() {
     </Card>
 
     <Card title="区域媒体节点">
+      <template #extra>
+        <Button :loading="nodeChoicesLoading" :disabled="busy" @click="emit('refreshNodes')">刷新已登记节点</Button>
+      </template>
       <p class="mb-3 text-sm text-muted-foreground">
-        填写媒体管理里的节点 ID。排空仅拒绝新的区域会话，不会主动中断既有会话。
+        先选择已登记的 ZLM 节点，再选择区域标签。排空仅拒绝新的区域会话，不会主动中断既有会话。
+      </p>
+      <Alert v-if="nodeChoicesError" class="mb-3" type="warning" show-icon :message="nodeChoicesError" />
+      <p v-else-if="!nodeChoices.length && !nodeChoicesLoading" class="mb-3 text-sm text-muted-foreground">
+        暂无已登记节点。请先在流媒体节点管理中登记节点，再刷新。
       </p>
       <Empty v-if="!draft.nodes.length" description="暂无节点策略" />
       <div v-else class="grid gap-3 lg:grid-cols-2">
         <article v-for="{ row, i } in nodeItems" :key="i" class="min-w-0 rounded-md border p-3">
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="grid min-w-0 gap-1"><span>节点 ID</span>
-              <Input v-model:value="row.node" placeholder="media-north-1" :maxlength="80" :disabled="busy" />
+            <label class="grid min-w-0 gap-1"><span>已登记 ZLM 节点</span>
+              <select v-model="row.node" :class="selectClass" :disabled="busy || nodeChoicesLoading || Boolean(nodeChoicesError)" @change="row.region = ''">
+                <option disabled value="">请选择节点</option>
+                <option v-if="row.node && !nodeOptions(row.node).some(option => option.value === row.node)"
+                  :value="row.node" disabled>{{ row.node }}（历史节点）</option>
+                <option v-for="option in nodeOptions(row.node)" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
             </label>
-            <label class="grid min-w-0 gap-1"><span>区域</span>
-              <Input v-model:value="row.region" placeholder="north" :maxlength="80" :disabled="busy" />
+            <label class="grid min-w-0 gap-1"><span>区域标签</span>
+              <select v-model="row.region" :class="selectClass" :disabled="busy || !row.node">
+                <option disabled value="">请选择区域标签</option>
+                <option v-for="option in regions" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
             </label>
             <label class="grid min-w-0 gap-1"><span>新会话容量上限</span>
               <InputNumber :value="row.capacity ?? undefined" class="w-full" :min="1" :max="10000" :precision="0" :disabled="busy"
@@ -101,7 +147,7 @@ function addDevice() {
         </article>
       </div>
       <div class="mt-3 flex flex-wrap justify-between gap-2">
-        <Button :disabled="busy || draft.nodes.length >= 128" @click="addNode">添加节点</Button>
+        <Button :disabled="busy || nodeChoicesLoading || Boolean(nodeChoicesError) || !availableNodes || !regions.length || draft.nodes.length >= 128" @click="addNode">添加节点</Button>
         <Pagination
           v-if="draft.nodes.length > nodeSize" v-model:current="nodePage" size="small"
           :page-size="nodeSize" :total="draft.nodes.length" :show-size-changer="false"
@@ -112,7 +158,7 @@ function addDevice() {
     <Card title="设备归属">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Input v-model:value="filter" class="sm:max-w-72" aria-label="筛选设备归属" allow-clear placeholder="按设备 ID 或区域查找" />
-        <Button :disabled="busy || draft.devices.length >= 10000" @click="addDevice">添加设备归属</Button>
+        <Button :disabled="busy || !regions.length || draft.devices.length >= 10000" @click="addDevice">添加设备归属</Button>
       </div>
       <Empty v-if="!deviceItems.length" :description="filter ? '未找到匹配的设备' : '暂无设备单独分配区域'" />
       <div v-else class="grid gap-2">
@@ -121,7 +167,10 @@ function addDevice() {
             <Input v-model:value="row.device" :maxlength="80" :disabled="busy" />
           </label>
           <label class="grid min-w-0 gap-1"><span>归属区域</span>
-            <Input v-model:value="row.region" :maxlength="80" :disabled="busy" />
+            <select v-model="row.region" :class="selectClass" :disabled="busy">
+              <option disabled value="">请选择区域标签</option>
+              <option v-for="option in regions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
           </label>
           <Button danger type="text" :disabled="busy" @click="draft.devices.splice(i, 1)">移除归属</Button>
         </div>
@@ -140,15 +189,35 @@ function addDevice() {
       <div v-else class="grid gap-2">
         <div v-for="(row, i) in draft.fallbacks" :key="i" class="grid items-end gap-2 rounded-md border p-2 sm:grid-cols-[1fr_2fr_auto]">
           <label class="grid min-w-0 gap-1"><span>归属区域</span>
-            <Input v-model:value="row.region" :maxlength="80" :disabled="busy" />
+            <select v-model="row.region" :class="selectClass" :disabled="busy">
+              <option disabled value="">请选择区域标签</option>
+              <option v-for="option in regions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
           </label>
-          <label class="grid min-w-0 gap-1"><span>按优先级填写备用区域</span>
-            <Input v-model:value="row.backups" placeholder="west, south" :maxlength="1312" :disabled="busy" />
-          </label>
+          <div class="grid min-w-0 gap-1">
+            <span>备用区域优先级</span>
+            <ol v-if="backups(row.backups).length" class="grid gap-1">
+              <li v-for="(id, index) in backups(row.backups)" :key="id" class="flex flex-wrap items-center gap-1">
+                <span class="mr-auto">{{ index + 1 }}. {{ regionTags[id]?.name || id }}</span>
+                <Button size="small" :disabled="busy || index === 0" :aria-label="`上移 ${regionTags[id]?.name || id}`"
+                  @click="moveBackup(row, index, -1)">上移</Button>
+                <Button size="small" :disabled="busy || index + 1 === backups(row.backups).length"
+                  :aria-label="`下移 ${regionTags[id]?.name || id}`" @click="moveBackup(row, index, 1)">下移</Button>
+                <Button size="small" danger :disabled="busy" :aria-label="`移除 ${regionTags[id]?.name || id}`"
+                  @click="writeBackups(row, backups(row.backups).filter(value => value !== id))">移除</Button>
+              </li>
+            </ol>
+            <select :class="selectClass" value="" aria-label="添加备用区域标签"
+              :disabled="busy || !row.region || backups(row.backups).length >= 16" @change="chooseBackup(row, $event)">
+              <option disabled value="">选择并添加备用区域标签</option>
+              <option v-for="option in regions.filter(option => option.value !== row.region && !backups(row.backups).includes(option.value))"
+                :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </div>
           <Button danger type="text" :disabled="busy" @click="draft.fallbacks.splice(i, 1)">移除策略</Button>
         </div>
       </div>
-      <Button class="mt-3" :disabled="busy" @click="draft.fallbacks.push({ region: '', backups: '' })">添加备用策略</Button>
+      <Button class="mt-3" :disabled="busy || regions.length < 2" @click="draft.fallbacks.push({ region: '', backups: '' })">添加备用策略</Button>
     </Card>
 
     <Card>

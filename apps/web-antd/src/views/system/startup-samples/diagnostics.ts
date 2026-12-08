@@ -22,12 +22,42 @@ export const statusLabel = {
 type Status = keyof typeof statusLabel;
 
 const catalog = [
-  { id: 'database', name: '数据库', group: '核心服务', description: '存取站点业务与配置。' },
-  { id: 'redis', name: 'Redis', group: '核心服务', description: '缓存与运行态支撑。' },
-  { id: 'zlm', name: 'ZLMediaKit', group: '核心服务', description: '承载点播、录像和流媒体。' },
-  { id: 'protocolLab', name: 'GB28181 协议验证台', group: '业务能力', description: '使用独立的模拟设备和媒体。' },
-  { id: 'amapBasemap', name: '高德地图底图', group: '业务能力', description: '设备地图与天眼使用的底图配置。' },
-  { id: 'amapRouting', name: '高德路线规划', group: '业务能力', description: '天眼驾车与步行参考路线配置。' },
+  {
+    id: 'database',
+    name: '数据库',
+    group: '核心服务',
+    description: '存取站点业务与配置。',
+  },
+  {
+    id: 'redis',
+    name: 'Redis',
+    group: '核心服务',
+    description: '缓存与运行态支撑。',
+  },
+  {
+    id: 'zlm',
+    name: 'ZLMediaKit',
+    group: '核心服务',
+    description: '承载点播、录像和流媒体。',
+  },
+  {
+    id: 'protocolLab',
+    name: 'GB28181 协议验证台',
+    group: '业务能力',
+    description: '使用独立的模拟设备和媒体。',
+  },
+  {
+    id: 'amapBasemap',
+    name: '高德地图底图',
+    group: '业务能力',
+    description: '设备地图与天眼使用的底图配置。',
+  },
+  {
+    id: 'amapRouting',
+    name: '高德路线规划',
+    group: '业务能力',
+    description: '天眼驾车与步行参考路线配置。',
+  },
 ] as const;
 
 const reasonLabels: Record<string, string> = {
@@ -54,24 +84,52 @@ function validDate(value?: null | string) {
 }
 
 export function diagnosticsView(report: StartupAnalysis) {
-  if (!report || !Array.isArray(report.items)) throw new Error('Invalid diagnostics');
-  const entries = new Map(report.items.filter(row => row && typeof row.id === 'string').map(row => [row.id, row]));
-  const counts = { UP: 0, CONFIGURED: 0, STARTING: 0, DOWN: 0, NOT_CONFIGURED: 0, DISABLED: 0, UNKNOWN: 0 };
-  const rows = catalog.map(definition => {
+  if (!report || !Array.isArray(report.items))
+    throw new Error('Invalid diagnostics');
+  const entries = new Map(
+    report.items
+      .filter((row) => row && typeof row.id === 'string')
+      .map((row) => [row.id, row]),
+  );
+  const counts = {
+    UP: 0,
+    CONFIGURED: 0,
+    STARTING: 0,
+    DOWN: 0,
+    NOT_CONFIGURED: 0,
+    DISABLED: 0,
+    UNKNOWN: 0,
+  };
+  const rows = catalog.map((definition) => {
     const reading = entries.get(definition.id);
-    const status = reading && Object.hasOwn(statusLabel, reading.status) ? reading.status as Status : 'UNKNOWN';
+    const status =
+      reading && Object.hasOwn(statusLabel, reading.status)
+        ? (reading.status as Status)
+        : 'UNKNOWN';
     counts[status]++;
     const configured = reading?.configuredCount ?? -1;
     const healthy = reading?.healthyCount ?? -1;
-    const media = definition.id === 'zlm' && Number.isSafeInteger(configured)
-      && Number.isSafeInteger(healthy) && healthy >= 0 && configured >= healthy
-      ? { configured, healthy }
-      : undefined;
+    const media =
+      definition.id === 'zlm' &&
+      Number.isSafeInteger(configured) &&
+      Number.isSafeInteger(healthy) &&
+      healthy >= 0 &&
+      configured >= healthy
+        ? { configured, healthy }
+        : undefined;
     return {
       ...definition,
       status,
       media,
-      reason: reading && Object.hasOwn(reasonLabels, reading.reason) ? reasonLabels[reading.reason] : undefined,
+      partialHeartbeat:
+        reading?.reason === 'HEARTBEAT_PARTIAL' &&
+        !!media &&
+        media.healthy > 0 &&
+        media.healthy < media.configured,
+      reason:
+        reading && Object.hasOwn(reasonLabels, reading.reason)
+          ? reasonLabels[reading.reason]
+          : undefined,
       observedAt: validDate(reading?.observedAt),
     };
   });
