@@ -3,6 +3,8 @@ import type { Component } from 'vue';
 
 import { defineAsyncComponent, onMounted, ref } from 'vue';
 
+import { Page } from '@vben/common-ui';
+
 import {
   Alert,
   Button,
@@ -11,7 +13,6 @@ import {
   Space,
   Tag,
 } from 'ant-design-vue';
-import { useRouter } from 'vue-router';
 
 import { requestClient } from '#/api/request';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
@@ -57,7 +58,6 @@ interface AmapSettings {
   webKey: string;
 }
 
-const router = useRouter();
 const endpoint = '/business-settings/amap';
 const status = ref<AmapSettings>();
 const webKey = ref('');
@@ -207,25 +207,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <main
-    class="settings-shell"
-    aria-labelledby="business-heading"
-    data-testid="business-settings"
-  >
-    <header class="settings-head">
-      <div>
-        <p class="settings-kicker">站点配置</p>
-        <h1 id="business-heading">业务设置</h1>
-        <p>更改只在对应分组保存。实时服务状态见启动分析。</p>
-      </div>
-      <Button
-        v-if="router.hasRoute('StartupSamples')"
-        type="link"
-        @click="router.push({ name: 'StartupSamples' })"
-        >启动分析</Button
-      >
-    </header>
-    <div class="settings-layout">
+  <Page auto-content-height>
+    <main
+      class="settings-layout"
+      aria-label="业务设置"
+      data-testid="business-settings"
+    >
       <nav class="settings-menu" aria-label="业务设置分组">
         <button
           v-for="item in categories"
@@ -469,61 +456,30 @@ onMounted(() => {
           <component :is="RegionAssignments" />
         </section>
       </div>
-    </div>
-  </main>
+    </main>
+  </Page>
 </template>
 
 <style scoped>
-.settings-shell {
-  display: grid;
-  box-sizing: border-box;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 19px;
-  width: min(100%, 1160px);
-  margin-inline: auto;
-  padding: clamp(14px, 3vw, 32px);
-}
-.settings-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.settings-head h1 {
-  margin: 0;
-  font-size: clamp(25px, 4vw, 36px);
-  font-weight: 680;
-  letter-spacing: -0.025em;
-}
-.settings-head p,
 .group-head p,
 .panel-heading p {
   margin: 3px 0 0;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
 }
-.settings-head .settings-kicker {
-  margin: 0 0 5px;
-  font-size: 12px;
-  font-weight: 620;
-}
 .settings-layout {
   display: grid;
-  grid-template-columns: clamp(146px, 21%, 204px) minmax(0, 1fr);
+  grid-template-columns: clamp(144px, 18%, 200px) minmax(0, 1fr);
   align-items: start;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 8px);
-  background: hsl(var(--card));
-  overflow: clip;
+  width: 100%;
+  min-height: 100%;
 }
 .settings-menu {
   display: flex;
   align-self: stretch;
   flex-direction: column;
-  padding: 10px;
+  padding-inline-end: 12px;
   gap: 4px;
-  background: hsl(var(--muted) / 0.6);
   border-inline-end: 1px solid hsl(var(--border));
 }
 .settings-menu button {
@@ -556,9 +512,7 @@ onMounted(() => {
   width: 22px;
   height: 22px;
   flex: 0 0 22px;
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 0.12);
-  border-radius: 5px;
+  color: currentColor;
 }
 .category-icon svg {
   width: 15px;
@@ -566,7 +520,7 @@ onMounted(() => {
 }
 .settings-content {
   min-width: 0;
-  padding: clamp(12px, 3vw, 25px);
+  padding-inline-start: 24px;
 }
 .settings-group {
   display: grid;
@@ -588,20 +542,15 @@ onMounted(() => {
 }
 .group-head h2 {
   margin: 0;
-  font-size: 21px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
 }
 .panel {
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 8px);
+  border-top: 1px solid hsl(var(--border));
   min-width: 0;
 }
 .panel-row {
-  padding: 11px 14px;
-}
-.panel-row + .panel-row,
-.panel form {
-  border-top: 1px solid hsl(var(--border));
+  padding-block: 11px;
 }
 .panel-heading {
   display: flex;
@@ -624,7 +573,7 @@ onMounted(() => {
 .field-row {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
   gap: 7px 13px;
 }
 .field-row > label {
@@ -677,8 +626,12 @@ onMounted(() => {
   .settings-menu {
     flex-direction: row;
     flex-wrap: wrap;
+    padding: 0 0 10px;
     border-inline-end: 0;
     border-bottom: 1px solid hsl(var(--border));
+  }
+  .settings-content {
+    padding: 16px 0 0;
   }
 }
 </style>
