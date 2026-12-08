@@ -5,7 +5,7 @@ import type { CollectionScheduleValue } from './CollectionScheduleFields.vue';
 import type { VbenFormSchema } from '#/adapter/form';
 import type { ImageApi, ImageCollectionMode } from '#/api/image';
 
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useAccess } from '@vben/access';
 import { useVbenDrawer } from '@vben/common-ui';
@@ -102,7 +102,11 @@ const mode = ref<ImageCollectionMode>('ONCE');
 const schedule = ref<CollectionScheduleValue>({});
 const scheduleRef = ref<InstanceType<typeof CollectionScheduleFields>>();
 const validationError = ref<string>();
+const validationStatus = ref<HTMLElement>();
+const regionalCameraField = ref<{ focus: () => void }>();
+const submitting = ref(false);
 const submit = useIdempotentSubmit();
+let completed = false;
 let initializing = false;
 
 function reachedBottom(event: Event) {
@@ -116,92 +120,122 @@ function formSchema(): VbenFormSchema[] {
   );
   return [
     {
-      component: 'Input',
-      componentProps: {
-        'data-testid': 'image-collection-task-name',
-        maxlength: 160,
-        showCount: true,
-      },
-      fieldName: 'taskName',
-      label: $t('image.collections.field.name'),
-    },
-    {
-      component: 'RadioGroup',
-      componentProps: {
-        buttonStyle: 'solid',
-        optionType: 'button',
-        options: supportedModes.map((value) => ({
-          label: $t(`image.collections.mode.${value}`),
-          value,
-        })),
-      },
-      fieldName: 'collectionMode',
-      label: $t('image.collections.field.mode'),
+      children: [
+        {
+          component: 'Input',
+          componentProps: {
+            'data-testid': 'image-collection-task-name',
+            maxlength: 160,
+            showCount: true,
+          },
+          fieldName: 'taskName',
+          label: $t('image.collections.field.name'),
+        },
+        {
+          component: 'RadioGroup',
+          componentProps: {
+            buttonStyle: 'solid',
+            optionType: 'button',
+            options: supportedModes.map((value) => ({
+              label: $t(`image.collections.mode.${value}`),
+              value,
+            })),
+          },
+          fieldName: 'collectionMode',
+          label: $t('image.collections.field.mode'),
+        },
+      ],
+      collapsible: false,
+      name: 'collection-task',
+      title: $t('image.collections.create.taskSection'),
+      type: 'group',
     },
     ...(!region.value
       ? ([
           {
-            component: 'Select',
-            componentProps: () => ({
-              allowClear: true,
-              filterOption: false,
-              loading: camera.deviceLoading.value,
-              onPopupScroll: (event: Event) =>
-                reachedBottom(event) && camera.loadMoreDevices(),
-              onSearch: camera.searchDevices,
-              options: camera.devices.value,
-              placeholder: $t('image.collections.camera.devicePlaceholder'),
-              showSearch: true,
-            }),
-            fieldName: 'deviceId',
-            label: $t('image.collections.field.deviceId'),
-          },
-          {
-            component: 'Select',
-            componentProps: ({ rootValues }) => ({
-              allowClear: true,
-              filterOption: false,
-              loading: camera.channelLoading.value,
-              onPopupScroll: (event: Event) =>
-                reachedBottom(event) && camera.loadMoreChannels(),
-              onSearch: (keyword: string) => {
-                const deviceId = rootValues?.deviceId;
-                if (typeof deviceId === 'string' && deviceId)
-                  camera.searchChannels(deviceId, keyword);
+            children: [
+              {
+                component: 'Select',
+                componentProps: () => ({
+                  allowClear: true,
+                  filterOption: false,
+                  loading: camera.deviceLoading.value,
+                  onPopupScroll: (event: Event) =>
+                    reachedBottom(event) && camera.loadMoreDevices(),
+                  onSearch: camera.searchDevices,
+                  options: camera.devices.value,
+                  placeholder: $t('image.collections.camera.devicePlaceholder'),
+                  showSearch: true,
+                }),
+                fieldName: 'deviceId',
+                label: $t('image.collections.field.deviceId'),
               },
-              options: camera.channels.value,
-              placeholder: $t('image.collections.camera.channelPlaceholder'),
-              showSearch: true,
-            }),
-            dependencies: {
-              disabled: (values) => !values.deviceId,
-              triggerFields: ['deviceId'],
-            },
-            fieldName: 'channelId',
-            label: $t('image.collections.field.channelId'),
+              {
+                component: 'Select',
+                componentProps: ({ rootValues }) => ({
+                  allowClear: true,
+                  filterOption: false,
+                  loading: camera.channelLoading.value,
+                  onPopupScroll: (event: Event) =>
+                    reachedBottom(event) && camera.loadMoreChannels(),
+                  onSearch: (keyword: string) => {
+                    const deviceId = rootValues?.deviceId;
+                    if (typeof deviceId === 'string' && deviceId)
+                      camera.searchChannels(deviceId, keyword);
+                  },
+                  options: camera.channels.value,
+                  placeholder: $t(
+                    'image.collections.camera.channelPlaceholder',
+                  ),
+                  showSearch: true,
+                }),
+                dependencies: {
+                  disabled: (values) => !values.deviceId,
+                  triggerFields: ['deviceId'],
+                },
+                fieldName: 'channelId',
+                label: $t('image.collections.field.channelId'),
+              },
+            ],
+            collapsible: false,
+            name: 'collection-device',
+            title: $t('image.collections.create.deviceSection'),
+            type: 'group',
           },
-        ] as VbenFormSchema[])
+        ] satisfies VbenFormSchema[])
       : []),
     ...(constraints.value?.retentionPolicies?.length
-      ? [
+      ? ([
           {
-            component: 'Select' as const,
-            componentProps: {
-              options: constraints.value.retentionPolicies.map((value) => ({
-                label: value,
-                value,
-              })),
-            },
-            fieldName: 'retentionPolicy',
-            label: $t('image.collections.field.retentionPolicy'),
+            children: [
+              {
+                component: 'Select',
+                componentProps: {
+                  options: constraints.value.retentionPolicies.map((value) => ({
+                    label: value,
+                    value,
+                  })),
+                },
+                fieldName: 'retentionPolicy',
+                label: $t('image.collections.field.retentionPolicy'),
+              },
+            ],
+            collapsible: false,
+            name: 'collection-retention',
+            title: $t('image.collections.create.retentionSection'),
+            type: 'group',
           },
-        ]
+        ] satisfies VbenFormSchema[])
       : []),
   ];
 }
 
 const [Form, formApi] = useVbenForm({
-  commonConfig: { colon: true },
+  commonConfig: {
+    colon: false,
+    formItemClass: 'col-span-2 min-w-0 md:col-span-1',
+  },
+  layout: 'vertical',
   handleValuesChange(values, fieldsChanged) {
     mode.value = (values.collectionMode as ImageCollectionMode) ?? 'ONCE';
     if (!initializing && !region.value && fieldsChanged.includes('deviceId')) {
@@ -215,7 +249,7 @@ const [Form, formApi] = useVbenForm({
   },
   schema: formSchema(),
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2 gap-x-4',
+  wrapperClass: 'grid-cols-2 gap-x-4 gap-y-3',
 });
 
 async function buildRequest(values?: CreateFormValues) {
@@ -343,11 +377,18 @@ function confirmUnknownClose() {
 }
 
 const [Drawer, drawerApi] = useVbenDrawer<DrawerPayload>({
+  closeIconPlacement: 'right',
+  closeOnPressEscape: true,
   confirmText: $t('image.collections.action.create'),
+  openAutoFocus: false,
   async onBeforeClose() {
+    if (submitting.value && !completed) return false;
     return submit.isUnknownResult.value ? confirmUnknownClose() : true;
   },
   onConfirm: submitCollection,
+  onOpened() {
+    focusField('taskName');
+  },
   onOpenChange(isOpen) {
     if (!isOpen) {
       reset();
@@ -357,54 +398,95 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerPayload>({
   },
 });
 
+function focusField(name: keyof CreateFormValues) {
+  const field = formApi.getFieldComponentRef<{ focus?: () => void }>(name);
+  if (!field?.focus) return false;
+  field.focus();
+  return true;
+}
+
+function focusInvalidRequest(request: ImageApi.CollectionCreateReq) {
+  if (!request.taskName && focusField('taskName')) return;
+  if (!request.deviceId || !request.channelId) {
+    if (
+      !region.value &&
+      focusField(request.deviceId ? 'channelId' : 'deviceId')
+    )
+      return;
+    if (
+      !regionalBusy.value &&
+      !regionalError.value &&
+      regionalCameraField.value
+    ) {
+      regionalCameraField.value.focus();
+      return;
+    }
+  }
+  validationStatus.value?.focus();
+}
+
 async function submitCollection() {
   if (!hasAccessByCodes(['Image:Collection:Create'])) {
     message.error($t('image.common.permissionDenied'));
     return;
   }
-  const request = await buildRequest();
-  const modeSupported = constraints.value?.modes?.includes(
-    request.collectionMode,
-  );
-  const selectedChannel = camera.channels.value.find(
-    (option) => option.value === request.channelId,
-  );
-  const selectedDevice = camera.devices.value.find(
-    (option) => option.value === request.deviceId,
-  );
-  if (
-    !request.taskName ||
-    !request.deviceId ||
-    !request.channelId ||
-    !modeSupported ||
-    (region.value
-      ? !selectedRegionalCamera.value ||
-        regionalBusy.value ||
-        !!regionalError.value
-      : selectedDevice?.missing ||
-        selectedChannel?.disabled ||
-        selectedChannel?.missing) ||
-    !scheduleRef.value?.validate()
-  ) {
-    validationError.value = $t('image.collections.error.invalid');
-    return;
-  }
-  validationError.value = undefined;
-  const fingerprint = stableFingerprint(
-    normalizedCollectionFingerprint(request),
-  );
-  const idempotencyKey = submit.begin(fingerprint);
+  if (submitting.value) return;
+  submitting.value = true;
+  completed = false;
   drawerApi.lock();
+  let invalidRequest: ImageApi.CollectionCreateReq | undefined;
   try {
-    await createImageCollection(request, idempotencyKey);
-    submit.succeed();
-    message.success($t('image.collections.create.success'));
-    await drawerApi.close();
-    emit('success');
-  } catch (error) {
-    submit.fail(error);
+    const request = await buildRequest();
+    const modeSupported = constraints.value?.modes?.includes(
+      request.collectionMode,
+    );
+    const selectedChannel = camera.channels.value.find(
+      (option) => option.value === request.channelId,
+    );
+    const selectedDevice = camera.devices.value.find(
+      (option) => option.value === request.deviceId,
+    );
+    if (
+      !request.taskName ||
+      !request.deviceId ||
+      !request.channelId ||
+      !modeSupported ||
+      (region.value
+        ? !selectedRegionalCamera.value ||
+          regionalBusy.value ||
+          !!regionalError.value
+        : selectedDevice?.missing ||
+          selectedChannel?.disabled ||
+          selectedChannel?.missing) ||
+      !scheduleRef.value?.validate()
+    ) {
+      validationError.value = $t('image.collections.error.invalid');
+      invalidRequest = request;
+      return;
+    }
+    validationError.value = undefined;
+    const fingerprint = stableFingerprint(
+      normalizedCollectionFingerprint(request),
+    );
+    const idempotencyKey = submit.begin(fingerprint);
+    try {
+      await createImageCollection(request, idempotencyKey);
+      submit.succeed();
+      completed = true;
+      message.success($t('image.collections.create.success'));
+      await drawerApi.close();
+      emit('success');
+    } catch (error) {
+      submit.fail(error);
+    }
   } finally {
+    completed = false;
+    submitting.value = false;
     drawerApi.unlock();
+    if (invalidRequest) {
+      await nextTick();
+      focusInvalidRequest(invalidRequest);
+    }
   }
 }
 
@@ -427,9 +509,14 @@ const cameraError = computed(
 <template>
   <Drawer
     class="w-full max-w-[640px]"
+    :cancel-text="$t('common.cancel')"
+    :close-on-click-modal="!submitting"
+    :close-on-press-escape="!submitting"
+    :description="$t('image.collections.create.description')"
     :title="$t('image.collections.action.create')"
+    header-class="collection-create-drawer-header"
   >
-    <div class="collection-create">
+    <div class="collection-create mx-1 my-3 sm:mx-3" :inert="submitting">
       <Alert
         v-if="constraintsError"
         type="error"
@@ -437,77 +524,102 @@ const cameraError = computed(
         :message="$t('image.collections.create.constraintsError')"
       >
         <template #action>
-          <a @click="initialize(drawerApi.getData() ?? {})">{{
-            $t('common.retry')
-          }}</a>
+          <Button size="small" @click="initialize(drawerApi.getData() ?? {})">
+            {{ $t('common.retry') }}
+          </Button>
         </template>
       </Alert>
-      <CollectionRegionPicker
+      <section
         v-if="constraints"
-        :key="pickerGeneration"
-        :model-value="region"
-        @update:model-value="updateRegion"
-      />
-      <Form />
-      <div v-if="region" class="grid gap-2">
-        <label for="region-camera">区域内可用通道</label>
-        <Select
-          id="region-camera"
-          data-testid="image-collection-region-camera"
-          v-model:value="selectedCameraKey"
-          :options="regionalOptions"
-          :loading="regionalBusy"
-          :disabled="!!regionalError"
-          option-filter-prop="label"
-          placeholder="选择本区域内的设备及通道"
-          show-search
+        class="collection-create-section"
+        aria-labelledby="collection-create-region"
+      >
+        <h3 id="collection-create-region">
+          {{ $t('image.collections.create.rangeSection') }}
+        </h3>
+        <p class="collection-create-hint">
+          {{ $t('image.collections.create.rangeHint') }}
+        </p>
+        <CollectionRegionPicker
+          :key="pickerGeneration"
+          :model-value="region"
+          @update:model-value="updateRegion"
         />
-        <Alert
-          v-if="regionalError"
-          show-icon
-          type="warning"
-          :message="
-            regionalError === 403
-              ? '无权查看该区域的采集通道。'
-              : regionalError === 409
-                ? '行政区划版本已更新，请重新选择区域。'
-                : '无法读取该区域的通道。'
-          "
-        >
-          <template
-            v-if="regionalError !== 403 && regionalError !== 409"
-            #action
+        <div v-if="region" class="grid gap-2">
+          <label for="region-camera">{{
+            $t('image.collections.create.regionCameraLabel')
+          }}</label>
+          <Select
+            id="region-camera"
+            ref="regionalCameraField"
+            v-model:value="selectedCameraKey"
+            data-testid="image-collection-region-camera"
+            :options="regionalOptions"
+            :loading="regionalBusy"
+            :disabled="!!regionalError"
+            option-filter-prop="label"
+            :placeholder="
+              $t('image.collections.create.regionCameraPlaceholder')
+            "
+            show-search
+          />
+          <Alert
+            v-if="regionalError"
+            show-icon
+            type="warning"
+            :message="
+              $t(
+                regionalError === 403
+                  ? 'image.collections.create.regionForbidden'
+                  : regionalError === 409
+                    ? 'image.collections.create.regionChanged'
+                    : 'image.collections.create.regionLoadError',
+              )
+            "
           >
-            <Button size="small" @click="loadRegionalCameras(region)"
-              >重试</Button
+            <template
+              v-if="regionalError !== 403 && regionalError !== 409"
+              #action
             >
-          </template>
-        </Alert>
-        <small
-          v-else-if="!regionalBusy && regionalOptions.length === 0"
-          role="status"
-        >
-          该区域没有在线且已绑定行政编码的采集通道。
-        </small>
-      </div>
+              <Button size="small" @click="loadRegionalCameras(region)">
+                {{ $t('common.retry') }}
+              </Button>
+            </template>
+          </Alert>
+          <small
+            v-else-if="!regionalBusy && regionalOptions.length === 0"
+            class="collection-create-hint"
+            role="status"
+          >
+            {{ $t('image.collections.create.regionNoCameras') }}
+          </small>
+        </div>
+      </section>
+      <Form autocomplete="off" />
       <Alert
         v-if="!region && cameraError"
         type="warning"
         show-icon
         :message="$t('image.collections.camera.loadError')"
       />
-      <ScheduleFields
-        ref="scheduleRef"
-        v-model="schedule"
-        :constraints="constraints"
-        :mode="mode"
-      />
-      <Alert
-        v-if="validationError"
-        type="error"
-        show-icon
-        :message="validationError"
-      />
+      <section
+        v-show="mode === 'SCHEDULED'"
+        class="collection-create-section"
+        aria-labelledby="collection-create-schedule"
+      >
+        <h3 v-if="mode === 'SCHEDULED'" id="collection-create-schedule">
+          {{ $t('image.collections.create.scheduleSection') }}
+        </h3>
+        <ScheduleFields
+          ref="scheduleRef"
+          v-model="schedule"
+          :constraints="constraints"
+          :mode="mode"
+        />
+      </section>
+      <div v-if="validationError" ref="validationStatus" tabindex="-1">
+        <Alert type="error" show-icon :message="validationError" />
+      </div>
       <Alert
         v-if="submit.errorMeta.value"
         :type="submit.isUnknownResult.value ? 'warning' : 'error'"
@@ -523,8 +635,64 @@ const cameraError = computed(
 </template>
 
 <style scoped>
+:global(.collection-create-drawer-header[data-slot='sheet-header']) {
+  align-items: flex-start;
+  column-gap: 0.75rem;
+}
+
+:global(.collection-create-drawer-header > div:first-child) {
+  align-items: flex-start;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+:global(.collection-create-drawer-header [data-slot='sheet-title']) {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+:global(.collection-create-drawer-header [data-slot='sheet-description']) {
+  margin: 0;
+  line-height: 1.5;
+}
+
 .collection-create {
   display: grid;
-  gap: 16px;
+  gap: 0.75rem;
+}
+
+.collection-create-section,
+.collection-create :deep(.form-group) {
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+}
+
+.collection-create-section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.collection-create-section h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.collection-create-hint {
+  margin: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-create :deep(.form-group [data-state]),
+  .collection-create :deep(.form-group-trigger svg) {
+    animation: none;
+    transition: none;
+  }
 }
 </style>

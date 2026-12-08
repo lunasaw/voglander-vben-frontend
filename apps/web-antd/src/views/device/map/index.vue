@@ -562,7 +562,7 @@ onBeforeUnmount(() => {
                     <span class="map-status" :data-status="entry.row.pin.status">
                       <i class="map-status-dot" :data-state="entry.row.pin.status === 1 ? 'online' : entry.row.pin.status === 0 ? 'offline' : 'unknown'"></i>{{ statusText(entry.row.pin.status) }}
                     </span>
-                    <small v-if="reportTime(entry.row.pin.reportedAt)" :title="entry.row.pin.reportedAt">{{ reportTime(entry.row.pin.reportedAt) }}</small>
+                    <small v-if="reportTime(entry.row.pin.reportedAt)" :title="entry.row.pin.reportedAt ?? undefined">{{ reportTime(entry.row.pin.reportedAt) }}</small>
                   </span>
                 </button>
                   </div>
