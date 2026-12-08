@@ -46,7 +46,7 @@ afterEach(() => {
 
 const gb = {
   coordinateSystem: 'GCJ02', deviceId: '000001', name: '东门国标机位', protocol: 'GB28181',
-  raw: [116.397, 39.909], startupExample: true,
+  raw: [116.397, 39.909], regionPath: [{code:'110000',label:'北京市'},{code:'110101',label:'东城区'}], startupExample: true,
   startupHistory: [{ at: '2026-12-08T06:00:00Z', kind: 'REGISTER', summary: '后端示例历史证据' }],
   status: 0,
 };
@@ -84,7 +84,19 @@ describe('the actual map workspace component', () => {
     get.mockResolvedValue({ bindings: {}, devices: [gb, onvif], sampleDevices:[foreignFixture], webKey:'' });
     const el = mount();
     await vi.waitFor(() => expect(el.textContent).toContain('高德底图待配置'));
+    expect(el.querySelectorAll('[data-device]')).toHaveLength(0);
+    const region = (code: string) => el.querySelector<HTMLButtonElement>('[data-region="' + code + '"]')!;
+    region('110000').click();
+    await nextTick();
+    region('110101').click();
+    region('unassigned').click();
+    await nextTick();
     expect(el.querySelectorAll('[data-device]')).toHaveLength(2);
+    const list = el.querySelector('aside')!;
+    const surface = el.querySelector('.map-surface')!;
+    expect(list.nextElementSibling).toBe(surface);
+    expect(list.querySelector('[data-device="000001"] .map-row-status')).not.toBeNull();
+
     expect(el.textContent).toContain('坐标系待确认');
     expect(el.textContent).not.toContain('旧版模拟机位');
     expect(loadSdk).not.toHaveBeenCalled();
@@ -98,6 +110,14 @@ describe('the actual map workspace component', () => {
     search.dispatchEvent(new Event('input'));
     await nextTick();
     expect(el.querySelector('[data-device="onvif-002"]')).not.toBeNull();
+    search.value = '北京市';
+    protocol.value = 'all';
+    protocol.dispatchEvent(new Event('change'));
+    search.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect(el.querySelector('[data-device="000001"]')).not.toBeNull();
+    protocol.value = 'ONVIF';
+    protocol.dispatchEvent(new Event('change'));
     const location = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     location.checked = true;
     location.dispatchEvent(new Event('change'));
@@ -130,12 +150,20 @@ describe('the actual map workspace component', () => {
     const el = mount();
     await vi.waitFor(() => expect(el.querySelectorAll('.device-map-pin')).toHaveLength(1));
     expect(added).toHaveBeenCalledExactlyOnceWith([116.397, 39.909]);
+    expect(el.querySelector('.map-legend')?.textContent).toContain('离线 1');
+    expect(el.querySelector('.map-legend')?.textContent).toContain('在线 0');
+    expect(el.querySelector('.device-map-pin')?.getAttribute('aria-label')).toBe('东门国标机位');
+
     expect(get).toHaveBeenCalledTimes(1);
     const pin = el.querySelector<HTMLButtonElement>('.device-map-pin');
     pin?.click();
     await nextTick();
     expect(el.textContent).toContain('后端示例历史证据');
     expect(centers).toHaveBeenCalledWith([116.397, 39.909]);
+    [...el.querySelectorAll('button')].find((button) => button.textContent?.trim() === '返回列表')?.click();
+    await nextTick();
+    expect(el.querySelector('[data-region="110101"]')?.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('[data-device="000001"]')).not.toBeNull();
     const buttons = [...el.querySelectorAll('button')];
     buttons.find((button) => button.textContent?.trim() === '标准底图')?.click();
     await nextTick();
