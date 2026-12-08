@@ -26,6 +26,7 @@ import {
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getImageCollection, getImageCollectionPage } from '#/api/image';
+import { getRegionRulesCapability } from '#/api/image/region-rules';
 import {
   cancelBusinessTask,
   pauseBusinessTask,
@@ -51,6 +52,7 @@ import TaskProgress from '#/views/task/center/TaskProgress.vue';
 import CollectionCreateDrawer from './components/CollectionCreateDrawer.vue';
 import CollectionDetailDrawer from './components/CollectionDetailDrawer.vue';
 import CollectionRegionPicker from './components/CollectionRegionPicker.vue';
+import CollectionRegionRulesDrawer from './components/CollectionRegionRulesDrawer.vue';
 import CollectionRescheduleDrawer from './components/CollectionRescheduleDrawer.vue';
 import {
   collectionFormValuesToQuery,
@@ -92,6 +94,13 @@ function permissions() {
     canControlTask: canControlTask.value,
   };
 }
+
+const regionRulesAvailable = ref(false);
+const regionCapability = new AbortController();
+const [RegionRulesDrawer, regionRulesDrawerApi] = useVbenDrawer({
+  connectedComponent: CollectionRegionRulesDrawer,
+  destroyOnClose: false,
+});
 
 const [CreateDrawer, createDrawerApi] = useVbenDrawer({
   connectedComponent: CollectionCreateDrawer,
@@ -492,6 +501,11 @@ const livePresentation = computed(() => {
 onMounted(async () => {
   document.addEventListener('visibilitychange', onVisibilityChange);
   if (!canQuery.value) return;
+  if (canCreate.value) {
+    void getRegionRulesCapability(regionCapability.signal).then((enabled) => {
+      if (!regionCapability.signal.aborted) regionRulesAvailable.value = enabled;
+    });
+  }
   await gridApi.formApi.setValues(initialFilters);
   gridApi.formApi.setLatestSubmissionValues(initialFilters);
   await gridApi.query(initialFilters);
@@ -499,6 +513,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  regionCapability.abort();
   document.removeEventListener('visibilitychange', onVisibilityChange);
   stopFallback();
   abortList?.abort();
@@ -520,16 +535,24 @@ onBeforeUnmount(() => {
           :text="livePresentation.text"
         />
         <Button
+          v-if="regionRulesAvailable && canCreate"
+          data-testid="image-region-rules-open"
+          @click="regionRulesDrawerApi.open()"
+        >
+          {{ $t('image.regionRules.title') }}
+        </Button>
+        <Button
           v-if="canCreate"
           data-testid="image-collection-create"
           type="primary"
           @click="showCreate"
         >
-          {{ $t('image.collections.action.create') }}
+          {{ $t(regionRulesAvailable ? 'image.regionRules.fixedCreate' : 'image.collections.action.create') }}
         </Button>
       </Space>
     </template>
 
+    <RegionRulesDrawer v-if="regionRulesAvailable && canCreate" />
     <CreateDrawer @success="gridApi.query" />
     <RescheduleDrawer @success="gridApi.query" />
     <DetailDrawer
