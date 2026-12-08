@@ -25,6 +25,22 @@ type PluginVersionIdentity = Pick<PluginVersion, 'pluginId' | 'version'>;
 type ActionTarget = Pick<PluginVersion, 'pluginId' | 'revision' | 'state' | 'version'>;
 const base = '/api/v1/vision/plugin-versions';
 
+export interface PluginManagementCapability {
+  enabled: boolean;
+  runtimeAvailable: false;
+}
+
+export async function getPluginManagementCapability() {
+  const result = await requestWithErrorMeta<Partial<PluginManagementCapability> | null>(
+    '/api/v1/vision/plugin-management/capabilities',
+    { method: 'GET', responseReturn: 'body' },
+  );
+  if (typeof result?.enabled !== 'boolean' || result.runtimeAvailable !== false) {
+    throw new Error('Invalid plugin-management capability');
+  }
+  return { enabled: result.enabled, runtimeAvailable: false } as const;
+}
+
 function versionPath({ pluginId, version }: PluginVersionIdentity) {
   return `${base}/${encodeURIComponent(pluginId)}/${encodeURIComponent(version)}`;
 }

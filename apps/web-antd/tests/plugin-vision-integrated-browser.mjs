@@ -63,6 +63,7 @@ const server=createServer(async(req,res)=>{
   }
   else if(p===planPath){raw=true;data=plans;}
   else if(p.startsWith(planPath+'/vplan_')){raw=true;data=plans[0];}
+  else if(p.endsWith('/vision/plugin-management/capabilities')){raw=true;data={enabled:false,runtimeAvailable:false};}
   else if(p.endsWith('/vision/plugin-versions'))data=[];
   else if(p==='/api/v1/image-collection-tasks/regions')data={regionVersion:'fixture-v1',items:[region]};
   else if(p==='/api/v1/device-map')data={webKey:''};
@@ -116,7 +117,11 @@ try{
  await page.getByRole('button',{name:'合成演练'}).click();
  assert.equal(await page.getByRole('button',{name:'新建计划'}).count(),0);
  await page.goto(url+'/#'+plugins);
- await page.getByTestId('python-plugin-registry').waitFor();
+ const registry=page.getByTestId('python-plugin-registry');
+ await registry.getByText('Python 插件管理未开启',{exact:true}).waitFor();
+ assert.equal(await registry.getByRole('button',{name:'导入 ZIP'}).count(),0);
+ assert.equal(reads.filter(p=>p.endsWith('/vision/plugin-management/capabilities')).length,1);
+ assert.equal(reads.filter(p=>p.endsWith('/vision/plugin-versions')).length,0);
  await page.getByText('合成角色检测 · YOLO',{exact:true}).waitFor();
  }
  console.log(componentOnly

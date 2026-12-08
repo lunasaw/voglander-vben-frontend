@@ -31,10 +31,12 @@ const plugin = {
   zipSha256: '1'.repeat(64),
 };
 
+const caps = { enabled: true, runtimeAvailable: false };
+const capabilityPath = '/api/v1/vision/plugin-management/capabilities';
 beforeEach(() => request.mockReset());
 
 describe('Python plugin registry', () => {
-  it.each([[404,'未开启'],[403,'仅站点管理员']])('distinguishes API failure %i from an empty list', async (httpStatus, message) => {
+  it.each([[404,'暂时无法读取'],[403,'仅站点管理员'],[503,'暂时无法读取']])('distinguishes API failure %i from an empty list', async (httpStatus, message) => {
     request.mockRejectedValueOnce({meta:{httpStatus}});
     const view = mount(PythonPluginRegistry);
     await flushPromises();
@@ -43,8 +45,25 @@ describe('Python plugin registry', () => {
     expect(view.find('input[type=file]').exists()).toBe(false);
   });
 
+  it('does not request versions or show imports when the real capability is disabled', async () => {
+    request.mockResolvedValueOnce({ enabled: false, runtimeAvailable: false });
+    const view = mount(PythonPluginRegistry);
+    await flushPromises();
+    expect(view.get('[role=alert]').text()).toBe('Python 插件管理未开启');
+    expect(view.text()).not.toContain('导入 ZIP');
+    expect(request.mock.calls).toEqual([[capabilityPath, { method: 'GET', responseReturn: 'body' }]]);
+  });
+
+  it('does not interpret a real HTTP-200/Ajax-500 envelope as a disabled feature', async () => {
+    request.mockResolvedValueOnce({ code: 500, msg: 'No static resource' });
+    const view = mount(PythonPluginRegistry);
+    await flushPromises();
+    expect(view.get('[role=alert]').text()).toBe('暂时无法读取 Python 插件');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('shows true version status, disables missing upload integration and only transitions after confirmation', async () => {
-    request.mockResolvedValueOnce([plugin]).mockResolvedValueOnce(plugin)
+    request.mockResolvedValueOnce(caps).mockResolvedValueOnce([plugin]).mockResolvedValueOnce(plugin)
       .mockResolvedValueOnce({ ...plugin, revision:10, state:'APPROVED' });
     const view = mount(PythonPluginRegistry);
     await flushPromises();
@@ -55,7 +74,7 @@ describe('Python plugin registry', () => {
     await flushPromises();
     expect(view.text()).toContain('demo.test');
     expect(view.text()).toContain('未提供报告明细');
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
     await view.get('[data-testid=confirm]').trigger('click');
     await flushPromises();
     expect(request).toHaveBeenLastCalledWith(
@@ -66,7 +85,7 @@ describe('Python plugin registry', () => {
   });
 
   it('shows a stale conflict without inventing a successful state', async () => {
-    request.mockResolvedValueOnce([plugin]).mockResolvedValueOnce(plugin)
+    request.mockResolvedValueOnce(caps).mockResolvedValueOnce([plugin]).mockResolvedValueOnce(plugin)
       .mockRejectedValueOnce({meta:{httpStatus:409}});
     const view = mount(PythonPluginRegistry);
     await flushPromises();
@@ -77,6 +96,6 @@ describe('Python plugin registry', () => {
     expect(view.get('[role=alert]').text()).toContain('版本状态已变化');
     expect(view.find('[role=status]').exists()).toBe(false);
     await view.get('[data-testid=confirm]').trigger('click');
-    expect(request).toHaveBeenCalledTimes(3);
+    expect(request).toHaveBeenCalledTimes(4);
   });
 });

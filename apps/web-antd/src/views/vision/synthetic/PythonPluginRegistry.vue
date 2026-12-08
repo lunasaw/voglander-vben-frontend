@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from 'vue';
 import { Alert, Button, Card, Popconfirm, Skeleton, Tag } from 'ant-design-vue';
 
 import {
+  getPluginManagementCapability,
   getPluginVersion,
   listPluginVersions,
   pluginVersionAction,
@@ -57,13 +58,21 @@ async function load() {
   error.value = '';
   feedback.value = '';
   conflict.value = false;
+  availability.value = 'unavailable';
   try {
-    items.value = await listPluginVersions();
+    const capability = await getPluginManagementCapability();
+    if (!capability.enabled) {
+      items.value = [];
+      availability.value = 'disabled';
+      return;
+    }
+    const versions = await listPluginVersions();
+    if (!Array.isArray(versions)) throw new Error('Invalid plugin-management inventory');
+    items.value = versions;
     availability.value = 'available';
   } catch (reason) {
     const status = pluginVersionErrorStatus(reason);
-    availability.value = status === 404 ? 'disabled' :
-      status === 403 || status === 401 ? 'forbidden' : 'unavailable';
+    availability.value = status === 403 || status === 401 ? 'forbidden' : 'unavailable';
     items.value = [];
   } finally {
     loading.value = false;
