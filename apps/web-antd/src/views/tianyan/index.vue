@@ -12,7 +12,7 @@ import { useAccess } from '@vben/access';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
-import RegionCatalogSearch from '#/components/RegionCatalogSearch.vue';
+import RegionCatalogPicker from '#/components/RegionCatalogPicker.vue';
 
 import { lookupTianyanRegions } from './api';
 import EvidencePane from './evidence/EvidencePane.vue';
@@ -388,46 +388,23 @@ onBeforeUnmount(() => {
           aria-label="行政区域筛选"
         >
           <strong>行政区域筛选</strong>
-          <RegionCatalogSearch
+          <RegionCatalogPicker
+            v-model:query="regionQ"
+            :busy="regionBusy"
             :lookup="lookupTianyanRegions"
+            :next="!!regionNext"
+            :path="regionPath"
             :region-version="capabilities?.regionVersion"
-            @select="browseLookupRegion"
+            :rows="regions"
+            test-id-prefix="tianyan-region"
+            @back="
+              (depth) =>
+                depth === 0 ? browseRegion() : browseRegion(undefined, depth)
+            "
+            @browse="browseRegion"
+            @lookup-select="browseLookupRegion"
+            @more="loadRegions(true)"
           />
-          <div class="ty-path">
-            <button type="button" @click="browseRegion()">全部</button>
-            <button
-              v-for="(part, i) in regionPath"
-              :key="part.code"
-              type="button"
-              @click="browseRegion(undefined, i + 1)"
-            >
-              {{ part.label }}
-            </button>
-          </div>
-          <input
-            v-model="regionQ"
-            type="search"
-            placeholder="按名称或编码筛选"
-            aria-label="筛选本级行政区"
-          />
-          <div class="ty-rows">
-            <button
-              v-for="region in regions"
-              :key="region.code"
-              type="button"
-              :data-testid="`tianyan-region-${region.code}`"
-              @click="browseRegion(region)"
-            >
-              {{ region.label }}
-              <small
-                >{{ region.code }}{{ region.hasChildren ? ' ›' : '' }}</small
-              >
-            </button>
-            <span v-if="regionBusy">加载行政区域…</span>
-            <button v-if="regionNext" type="button" @click="loadRegions(true)">
-              更多
-            </button>
-          </div>
           <button
             type="button"
             class="ty-primary"
@@ -832,11 +809,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 65px 1fr;
   align-items: center;
-}
-.ty-path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 .ty-rows {
   display: grid;
