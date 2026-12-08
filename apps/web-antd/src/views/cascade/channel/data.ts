@@ -6,30 +6,63 @@ import { useAccess } from '@vben/access';
 
 import { $t } from '#/locales';
 
+export function isPublishedChannelId(value: string) {
+  return /^[0-9]{20}$/.test(value);
+}
+
+export function mappingPayload(
+  values: Record<string, unknown>,
+): CascadeChannelApi.ChannelCreateReq;
+export function mappingPayload(
+  values: Record<string, unknown>,
+  id: number,
+): CascadeChannelApi.ChannelUpdateReq;
+export function mappingPayload(
+  values: Record<string, unknown>,
+  id?: number,
+): CascadeChannelApi.ChannelCreateReq | CascadeChannelApi.ChannelUpdateReq {
+  const changes = {
+    cascadeChannelId: String(values.cascadeChannelId ?? ''),
+    cascadeName:
+      typeof values.cascadeName === 'string' ? values.cascadeName : undefined,
+  };
+  if (id !== undefined) return { id, ...changes };
+  return {
+    platformId: String(values.platformId ?? ''),
+    localDeviceId: String(values.localDeviceId ?? ''),
+    localChannelId: String(values.localChannelId ?? ''),
+    ...changes,
+  };
+}
+
+function group(fieldName: string, title: string): VbenFormSchema {
+  return {
+    component: 'Divider',
+    componentProps: { orientation: 'left', plain: true },
+    fieldName,
+    formItemClass: 'col-span-2 mb-0',
+    hideLabel: true,
+    renderComponentContent: () => ({ default: () => title }),
+  };
+}
+
 /**
  * 通道映射表单 Schema（新增/编辑）
  */
 export function useChannelFormSchema(
   isEditMode = false,
   platformOptions: Array<{ label: string; value: string }> = [],
+  publishedIdRule: Extract<VbenFormSchema, { fieldName: string }>['rules'] = 'required',
 ): VbenFormSchema[] {
   return [
-    // 隐藏字段：主键ID（编辑模式透传）
-    {
-      component: 'Input',
-      dependencies: {
-        show: () => false,
-        triggerFields: ['id'],
-      },
-      fieldName: 'id',
-      label: 'id',
-    },
-    // 第一行：上级平台
+    group('_destination', $t('cascade.channel.form.destination')),
     {
       component: 'Select',
       componentProps: {
         placeholder: $t('cascade.channel.placeholder.platformId'),
         options: platformOptions,
+        showSearch: true,
+        optionFilterProp: 'label',
         disabled: isEditMode, // 编辑模式下平台ID不可改
       },
       fieldName: 'platformId',
@@ -37,7 +70,7 @@ export function useChannelFormSchema(
       rules: 'required',
       formItemClass: 'col-span-2',
     },
-    // 第二行：本地设备ID和本地通道ID
+    group('_source', $t('cascade.channel.form.source')),
     {
       component: 'Input',
       componentProps: {
@@ -58,15 +91,16 @@ export function useChannelFormSchema(
       label: $t('cascade.channel.field.localChannelId'),
       rules: 'required',
     },
-    // 第三行：级联通道ID（占满整行）
+    group('_mapping', $t('cascade.channel.form.mapping')),
     {
       component: 'Input',
       componentProps: {
         placeholder: $t('cascade.channel.placeholder.cascadeChannelId'),
+        inputmode: 'numeric',
       },
       fieldName: 'cascadeChannelId',
       label: $t('cascade.channel.field.cascadeChannelId'),
-      rules: 'required',
+      rules: publishedIdRule,
       formItemClass: 'col-span-2',
       help: $t('cascade.channel.help.cascadeChannelId'),
     },

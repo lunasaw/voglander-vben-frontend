@@ -33,7 +33,9 @@ const REGISTER_STATUS_OPTIONS = [
 /**
  * 平台管理表单 Schema（新增/编辑）
  */
-export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
+export function usePlatformFormSchema(
+  isEditMode = false,
+): Array<Exclude<VbenFormSchema, { type: 'group' }>> {
   return [
     // 隐藏字段：主键ID（编辑模式透传）
     {
@@ -189,6 +191,50 @@ export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
       fieldName: 'charset',
       label: $t('cascade.platform.field.charset'),
       formItemClass: 'col-span-2',
+    },
+  ];
+}
+
+/** Keep protocol defaults and form validation in one schema, then group for the drawer. */
+export function usePlatformDrawerSchema(isEditMode = false): VbenFormSchema[] {
+  const fields = usePlatformFormSchema(isEditMode);
+  const essentials = new Set([
+    'platformId',
+    'platformIp',
+    'platformPort',
+    'localClientId',
+  ]);
+  const credentials = new Set(['username', 'password']);
+
+  return [
+    ...fields.filter(({ fieldName }) => fieldName === 'id'),
+    {
+      type: 'group',
+      name: 'platform-connection',
+      title: $t('cascade.platform.form.connection'),
+      collapsible: false,
+      children: fields.filter(({ fieldName }) => essentials.has(fieldName)),
+    },
+    {
+      type: 'group',
+      name: 'platform-authentication',
+      title: $t('cascade.platform.form.authentication'),
+      collapsible: true,
+      defaultCollapsed: true,
+      children: fields.filter(({ fieldName }) => credentials.has(fieldName)),
+    },
+    {
+      type: 'group',
+      name: 'platform-advanced',
+      title: $t('cascade.platform.form.advanced'),
+      collapsible: true,
+      defaultCollapsed: true,
+      children: fields.filter(
+        ({ fieldName }) =>
+          fieldName !== 'id' &&
+          !essentials.has(fieldName) &&
+          !credentials.has(fieldName),
+      ),
     },
   ];
 }

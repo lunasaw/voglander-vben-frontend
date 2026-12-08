@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   usePlatformColumns,
+  usePlatformDrawerSchema,
   usePlatformFormSchema,
   usePlatformGridFormSchema,
 } from '../platform/data';
@@ -81,6 +82,45 @@ describe('cascade/platform/data', () => {
             )
             .find((s) => s.fieldName === f)?.rules,
         ).toBeTruthy();
+      }
+    });
+  });
+
+  describe('usePlatformDrawerSchema', () => {
+    it('keeps required fields visible and puts advanced SIP settings behind a disclosure', () => {
+      const schema = usePlatformDrawerSchema();
+      const groups = schema.filter((field) => field.type === 'group');
+      const [basic, authentication, advanced] = groups;
+
+      expect(basic?.collapsible).toBe(false);
+      expect(basic?.children.map((field) => field.fieldName)).toEqual([
+        'platformId',
+        'platformIp',
+        'platformPort',
+        'localClientId',
+      ]);
+      expect(advanced?.collapsible).toBe(true);
+      expect(advanced?.defaultCollapsed).toBe(true);
+      expect(authentication?.defaultCollapsed).toBe(true);
+      expect(authentication?.children.map((field) => field.fieldName)).toEqual([
+        'username',
+        'password',
+      ]);
+      expect(advanced?.children.every((field) => !field.rules)).toBe(true);
+    });
+
+    it('preserves every request field and its create/edit rules and defaults', () => {
+      for (const isEdit of [false, true]) {
+        const fields = usePlatformDrawerSchema(isEdit).flatMap((field) =>
+          field.type === 'group' ? field.children : [field],
+        );
+        const ordered = fields.toSorted((a, b) =>
+          a.fieldName.localeCompare(b.fieldName),
+        );
+        const flat = usePlatformFormSchema(isEdit).toSorted((a, b) =>
+          (a.fieldName ?? '').localeCompare(b.fieldName ?? ''),
+        );
+        expect(JSON.stringify(ordered)).toBe(JSON.stringify(flat));
       }
     });
   });

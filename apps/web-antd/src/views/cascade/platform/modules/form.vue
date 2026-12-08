@@ -5,7 +5,6 @@ import { computed, ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
 
-import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 import { message } from 'ant-design-vue';
 
 import {
@@ -14,7 +13,7 @@ import {
 } from '#/api/cascade/platform';
 import { $t } from '#/locales';
 
-import { usePlatformFormSchema } from '../data';
+import { usePlatformDrawerSchema } from '../data';
 
 interface Emits {
   (e: 'success'): void;
@@ -25,42 +24,39 @@ const emit = defineEmits<Emits>();
 const localFormData = ref<CascadePlatformApi.CascadePlatformVO>(
   {} as CascadePlatformApi.CascadePlatformVO,
 );
-const isEditMode = ref(false);
-
-const breakpoints = useBreakpoints(breakpointsTailwind);
-const isHorizontal = computed(() => breakpoints.greaterOrEqual('md').value);
+const submitting = ref(false);
 
 const [Form, formApi] = useVbenForm({
   commonConfig: {
-    colon: true,
+    colon: false,
     formItemClass: 'col-span-2 md:col-span-1',
   },
-  schema: usePlatformFormSchema(false),
+  layout: 'vertical',
+  schema: usePlatformDrawerSchema(false),
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-2 gap-x-4',
+  wrapperClass: 'grid-cols-2 gap-x-4 gap-y-3',
 });
 
 const [Drawer, drawerApi] = useVbenDrawer<CascadePlatformApi.CascadePlatformVO>(
   {
+    closeOnClickModal: false,
     onConfirm: onSubmit,
     onOpenChange(isOpen: boolean) {
       if (isOpen) {
         const data = drawerApi.getData();
         if (data?.id) {
           localFormData.value = data;
-          isEditMode.value = true;
 
           // 根据编辑模式设置schema
-          formApi.setState({ schema: usePlatformFormSchema(true) });
+          formApi.setState({ schema: usePlatformDrawerSchema(true) });
 
           // 回填表单数据
           formApi.setValues(data);
         } else {
           // 创建模式设置schema
-          formApi.setState({ schema: usePlatformFormSchema(false) });
+          formApi.setState({ schema: usePlatformDrawerSchema(false) });
           formApi.resetForm();
           localFormData.value = {} as CascadePlatformApi.CascadePlatformVO;
-          isEditMode.value = false;
         }
       }
     },
@@ -68,34 +64,43 @@ const [Drawer, drawerApi] = useVbenDrawer<CascadePlatformApi.CascadePlatformVO>(
 );
 
 async function onSubmit() {
-  const { valid } = await formApi.validate();
-  if (valid) {
-    drawerApi.lock();
-    try {
-      const formValues = await formApi.getValues();
+  if (submitting.value) return;
+  submitting.value = true;
+  drawerApi.lock();
 
-      if (localFormData.value?.id) {
-        // 编辑模式
-        await updateCascadePlatform(localFormData.value.id, {
-          id: localFormData.value.id,
-          ...formValues,
-        } as CascadePlatformApi.PlatformUpdateReq);
-        message.success($t('device.msg.updateSuccess'));
-      } else {
-        // 新增模式
-        await createCascadePlatform(
-          formValues as CascadePlatformApi.PlatformCreateReq,
-        );
-        message.success(
-          $t('ui.actionMessage.createSuccess', [$t('cascade.platform.name')]),
-        );
+  try {
+    const { errors, valid } = await formApi.validate();
+    if (!valid) {
+      const firstInvalid = Object.keys(errors)[0];
+      if (firstInvalid) {
+        formApi
+          .getFieldComponentRef<{ focus?: () => void }>(firstInvalid)
+          ?.focus?.();
       }
-
-      drawerApi.close();
-      emit('success');
-    } finally {
-      drawerApi.unlock();
+      return;
     }
+
+    const formValues = await formApi.getValues();
+    const id = localFormData.value?.id;
+
+    if (id) {
+      await updateCascadePlatform(id, {
+        id,
+        ...formValues,
+      } as CascadePlatformApi.PlatformUpdateReq);
+      message.success($t('cascade.platform.form.saveSuccess'));
+    } else {
+      await createCascadePlatform(
+        formValues as CascadePlatformApi.PlatformCreateReq,
+      );
+      message.success($t('cascade.platform.form.createSuccess'));
+    }
+
+    drawerApi.close();
+    emit('success');
+  } finally {
+    drawerApi.unlock();
+    submitting.value = false;
   }
 }
 
@@ -107,7 +112,35 @@ const getDrawerTitle = computed(() =>
 </script>
 
 <template>
-  <Drawer class="w-full max-w-[700px]" :title="getDrawerTitle">
-    <Form class="mx-4" :layout="isHorizontal ? 'horizontal' : 'vertical'" />
+  <Drawer
+    class="w-full max-w-[640px]"
+    :cancel-text="$t('common.cancel')"
+    :confirm-text="
+      $t(
+        localFormData.id
+          ? 'cascade.platform.form.save'
+          : 'cascade.platform.form.create',
+      )
+    "
+    :description="$t('cascade.platform.form.description')"
+    :title="getDrawerTitle"
+  >
+    <Form class="platform-form mx-1 my-3 sm:mx-3" />
   </Drawer>
 </template>
+
+<style scoped>
+.platform-form :deep(.form-group) {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 0.75rem 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-form :deep(.form-group [data-state]),
+  .platform-form :deep(.form-group-trigger svg) {
+    animation: none;
+    transition: none;
+  }
+}
+</style>

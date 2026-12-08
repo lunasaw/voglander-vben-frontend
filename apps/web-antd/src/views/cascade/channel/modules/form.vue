@@ -1,43 +1,54 @@
 <script lang="ts" setup>
 import type { CascadeChannelApi } from '#/api/cascade/channel';
 
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
-import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { useVbenDrawer } from '@vben/common-ui';
 
-import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 import { message } from 'ant-design-vue';
 
+import { useVbenForm, z } from '#/adapter/form';
 import {
   createCascadeChannel,
   updateCascadeChannel,
 } from '#/api/cascade/channel';
 import { $t } from '#/locales';
 
-import { useChannelFormSchema } from '../data';
+import {
+  isPublishedChannelId,
+  mappingPayload,
+  useChannelFormSchema,
+} from '../data';
 
 interface Emits {
   (e: 'success'): void;
 }
 
 const emit = defineEmits<Emits>();
-
-const localFormData = ref<CascadeChannelApi.CascadeChannelVO>(
-  {} as CascadeChannelApi.CascadeChannelVO,
+const recordId = ref<number>();
+const title = computed(() =>
+  $t(recordId.value ? 'cascade.channel.edit' : 'cascade.channel.add'),
 );
-const isEditMode = ref(false);
-const platformOptions = ref<Array<{ label: string; value: string }>>([]);
-
-const breakpoints = useBreakpoints(breakpointsTailwind);
-const isHorizontal = computed(() => breakpoints.greaterOrEqual('md').value);
+const description = computed(() =>
+  $t(
+    recordId.value
+      ? 'cascade.channel.form.editHelp'
+      : 'cascade.channel.form.createHelp',
+  ),
+);
+let saving = false;
+const mappingIdRule = z
+  .string({ error: () => $t('cascade.channel.msg.cascadeChannelIdRequired') })
+  .refine(isPublishedChannelId, {
+    error: () => $t('cascade.channel.msg.cascadeChannelIdFormat'),
+  });
 
 const [Form, formApi] = useVbenForm({
-  commonConfig: {
-    colon: true,
-    formItemClass: 'col-span-2 md:col-span-1',
-  },
-  schema: useChannelFormSchema(false, []),
+  commonConfig: { formItemClass: 'col-span-2 sm:col-span-1' },
+  layout: 'vertical',
+  schema: useChannelFormSchema(false, [], mappingIdRule),
   showDefaultActions: false,
+  scrollToFirstError: true,
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
@@ -47,78 +58,81 @@ const [Drawer, drawerApi] = useVbenDrawer<
   }
 >({
   onConfirm: onSubmit,
-  onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      const data = drawerApi.getData();
-
-      // 提取平台选项
-      platformOptions.value = data?.platformOptions || [];
-
-      if (data?.id) {
-        localFormData.value = data;
-        isEditMode.value = true;
-
-        // 根据编辑模式设置schema
-        formApi.setState({
-          schema: useChannelFormSchema(true, platformOptions.value),
-        });
-
-        // 回填表单数据
-        formApi.setValues(data);
-      } else {
-        // 创建模式设置schema
-        formApi.setState({
-          schema: useChannelFormSchema(false, platformOptions.value),
-        });
-        formApi.resetForm();
-        localFormData.value = {} as CascadeChannelApi.CascadeChannelVO;
-        isEditMode.value = false;
-      }
+  async onOpenChange(isOpen: boolean) {
+    if (!isOpen) return;
+    const data = drawerApi.getData();
+    recordId.value = data?.id;
+    const options = [...(data?.platformOptions ?? [])];
+    if (
+      data?.id &&
+      data.platformId &&
+      !options.some(({ value }) => value === data.platformId)
+    ) {
+      options.push({ label: data.platformId, value: data.platformId });
     }
+    formApi.setState({
+      schema: useChannelFormSchema(!!recordId.value, options, mappingIdRule),
+    });
+    await nextTick();
+    await formApi.reset({
+      values: data?.id
+        ? {
+            platformId: data.platformId,
+            localDeviceId: data.localDeviceId,
+            localChannelId: data.localChannelId,
+            cascadeChannelId: data.cascadeChannelId,
+            cascadeName: data.cascadeName,
+          }
+        : {},
+    });
   },
 });
 
 async function onSubmit() {
-  const { valid } = await formApi.validate();
-  if (valid) {
-    drawerApi.lock();
-    try {
-      const formValues = await formApi.getValues();
-
-      if (localFormData.value?.id) {
-        // 编辑模式
-        await updateCascadeChannel(localFormData.value.id, {
-          id: localFormData.value.id,
-          ...formValues,
-        } as CascadeChannelApi.ChannelUpdateReq);
-        message.success($t('device.msg.updateSuccess'));
-      } else {
-        // 新增模式
-        await createCascadeChannel(
-          formValues as CascadeChannelApi.ChannelCreateReq,
-        );
-        message.success(
-          $t('ui.actionMessage.createSuccess', [$t('cascade.channel.name')]),
-        );
+  if (saving) return;
+  saving = true;
+  try {
+    const { valid, errors } = await formApi.validate();
+    if (!valid) {
+      const first = Object.keys(errors)[0];
+      if (first) {
+        formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
       }
-
-      drawerApi.close();
-      emit('success');
-    } finally {
-      drawerApi.unlock();
+      return;
     }
+    drawerApi.lock();
+    const values = await formApi.getValues();
+    const id = recordId.value;
+
+    if (id !== undefined) {
+      await updateCascadeChannel(id, mappingPayload(values, id));
+      message.success($t('device.msg.updateSuccess'));
+    } else {
+      await createCascadeChannel(mappingPayload(values));
+      message.success(
+        $t('ui.actionMessage.createSuccess', [$t('cascade.channel.name')]),
+      );
+    }
+
+    await drawerApi.close();
+    emit('success');
+  } catch {
+    // 请求层展示失败原因。保留本次输入，让用户可以直接修正或重试。
+  } finally {
+    drawerApi.unlock();
+    saving = false;
   }
 }
-
-const getDrawerTitle = computed(() =>
-  localFormData.value?.id
-    ? $t('cascade.channel.edit')
-    : $t('cascade.channel.add'),
-);
 </script>
 
 <template>
-  <Drawer class="w-full max-w-[700px]" :title="getDrawerTitle">
-    <Form class="mx-4" :layout="isHorizontal ? 'horizontal' : 'vertical'" />
+  <Drawer
+    class="w-full max-w-[640px]"
+    :confirm-text="$t('cascade.channel.form.save')"
+    :description="description"
+    :title="title"
+    :close-on-click-modal="false"
+  >
+    <Form class="mx-auto max-w-[540px] px-3 pb-3 sm:px-5" />
   </Drawer>
 </template>

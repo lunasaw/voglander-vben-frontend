@@ -11,6 +11,16 @@
     "status": "启停平台",
     "detail": "平台详情",
     "refreshScheduler": "刷新调度",
+    "form": {
+      "connection": "连接信息",
+      "authentication": "身份验证（可选）",
+      "advanced": "SIP 高级设置",
+      "description": "填写上级平台地址和本端国标 ID；其他参数可按需展开。",
+      "create": "创建平台",
+      "save": "保存更改",
+      "createSuccess": "平台已创建",
+      "saveSuccess": "更改已保存"
+    },
     "field": {
       "id": "ID",
       "platformId": "平台ID",
@@ -117,6 +127,14 @@
     },
     "help": {
       "cascadeChannelId": "对上级平台暴露的通道编码，必须符合国标20位规则"
+    },
+    "form": {
+      "destination": "目标平台",
+      "source": "本地来源",
+      "mapping": "对外映射",
+      "createHelp": "先选上级平台，再填写本地来源和对外映射。",
+      "editHelp": "目标平台和本地来源不可更改，可以更新对外编码与名称。",
+      "save": "保存映射"
     },
     "batchBind": {
       "title": "批量绑定通道",

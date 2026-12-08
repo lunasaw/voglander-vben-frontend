@@ -11,6 +11,16 @@
     "status": "Enable/Disable",
     "detail": "Platform Detail",
     "refreshScheduler": "Refresh Scheduler",
+    "form": {
+      "connection": "Connection",
+      "authentication": "Authentication (optional)",
+      "advanced": "Advanced SIP settings",
+      "description": "Enter the upstream address and the local GB28181 ID. Expand the other settings if needed.",
+      "create": "Create platform",
+      "save": "Save changes",
+      "createSuccess": "Platform created",
+      "saveSuccess": "Changes saved"
+    },
     "field": {
       "id": "ID",
       "platformId": "Platform ID",
@@ -117,6 +127,14 @@
     },
     "help": {
       "cascadeChannelId": "Channel ID exposed to upstream platform, must follow GB28181 20-digit rule"
+    },
+    "form": {
+      "destination": "Destination platform",
+      "source": "Local source",
+      "mapping": "Published mapping",
+      "createHelp": "Choose an upstream platform, then enter the source and the details it will see.",
+      "editHelp": "The platform and source are fixed. You can update the published ID and name.",
+      "save": "Save mapping"
     },
     "batchBind": {
       "title": "Batch Bind Channels",
