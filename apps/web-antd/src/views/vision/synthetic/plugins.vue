@@ -7,6 +7,7 @@ import { Page } from '@vben/common-ui';
 
 import { Alert, Button, Card, Descriptions, Empty, Space, Switch, Tag } from 'ant-design-vue';
 
+import PythonPluginRegistry from './PythonPluginRegistry.vue';
 import { search, time } from './workspace';
 
 const state = ref<VisionState>();
@@ -40,8 +41,9 @@ onBeforeUnmount(() => clearInterval(timer));
 </script>
 
 <template>
-  <Page title="插件管理" description="管理合成视频分析插件、存储与机位状态">
+  <Page title="插件管理" description="管理 Python 插件版本与固定演练插件">
     <Space direction="vertical" size="middle" style="width: 100%">
+      <PythonPluginRegistry />
       <Alert v-if="disconnected" type="error" message="插件服务连接失败" show-icon />
       <Card title="合成角色检测 · YOLO">
         <template #extra>
