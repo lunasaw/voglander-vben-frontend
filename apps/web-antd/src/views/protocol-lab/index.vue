@@ -12,6 +12,7 @@ import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 
 import ClientPanel from './components/ClientPanel.vue';
+import ManagedLabPanel from './components/ManagedLabPanel.vue';
 import ServerPanel from './components/ServerPanel.vue';
 
 /**
@@ -27,7 +28,7 @@ const labDisabled = ref(false);
 
 // SSE：topic 列表来自 config，config 就绪前为空（connect 直接 return），就绪后 restart。
 const { events, status, restart, clear } = useSseEvents(
-  () => config.value?.topics ?? [],
+  () => config.value?.managedLocal ? [] : config.value?.topics ?? [],
 );
 
 const clientcmdEvents = computed(() =>
@@ -58,7 +59,7 @@ const statusBadge = computed(() => {
 onMounted(async () => {
   try {
     config.value = await getLabConfig();
-    restart(); // config 就绪后用完整 topic 列表建连
+    if (!config.value.managedLocal) restart(); // legacy local lab only
   } catch {
     // config 端点仅在 voglander.protocol-lab.enabled=true 时注册，404/失败即视为未开启
     labDisabled.value = true;
@@ -72,7 +73,7 @@ onMounted(async () => {
       <p class="lab-desc text-muted-foreground">{{ $t('protocolLab.desc') }}</p>
     </template>
     <template #extra>
-      <div class="header-extra">
+      <div v-if="!config?.managedLocal" class="header-extra">
         <Badge
           :status="statusBadge.status"
           :text="$t(`protocolLab.sse.${statusBadge.key}`)"
@@ -91,6 +92,8 @@ onMounted(async () => {
       :description="$t('protocolLab.disabled.desc')"
       class="mb-4"
     />
+
+    <ManagedLabPanel v-else-if="config?.managedLocal" :config="config" />
 
     <div v-else class="lab-grid">
       <ClientPanel :config="config" :received="clientcmdEvents" />
