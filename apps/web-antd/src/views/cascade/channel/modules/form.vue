@@ -47,7 +47,7 @@ const deviceControl = ref<Focusable>();
 const channelControl = ref<Focusable>();
 const platformControl = ref<Focusable>();
 const nameControl = ref<Focusable>();
-let saving = false;
+const saving = ref(false);
 
 const editing = computed(() => record.value?.id !== undefined);
 const mapText = (key: string) => $t(`cascade.channel.form.${key}`);
@@ -217,7 +217,7 @@ function failAt(field: MappingField, reason: string) {
 }
 
 async function onSubmit() {
-  if (saving) return;
+  if (saving.value) return;
   clearIssue();
   const deviceId = chosenDevice.value?.deviceId;
   const channel = chosenChannel.value;
@@ -232,7 +232,7 @@ async function onSubmit() {
     if (!platformId) return failAt('platform', mapText('choosePlatform'));
   }
 
-  saving = true;
+  saving.value = true;
   drawerApi.lock();
   try {
     if (existing?.id !== undefined) {
@@ -279,7 +279,7 @@ async function onSubmit() {
   } catch {
     submitError.value = mapText('saveFailed');
   } finally {
-    saving = false;
+    saving.value = false;
     drawerApi.unlock();
   }
 }
@@ -292,7 +292,7 @@ async function onSubmit() {
     :confirm-text="mapText('save')"
     :description="mapText(editing ? 'editHelp' : 'createHelp')"
     :title="$t(editing ? 'cascade.channel.edit' : 'cascade.channel.add')"
-    :close-on-click-modal="false"
+    :close-on-click-modal="!saving"
     :close-on-press-escape="true"
   >
     <div class="space-y-4 px-1.5 py-3 sm:px-4">

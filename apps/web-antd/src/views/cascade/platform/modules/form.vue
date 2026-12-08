@@ -40,7 +40,6 @@ const [Form, formApi] = useVbenForm({
 const [Drawer, drawerApi] = useVbenDrawer<CascadePlatformApi.CascadePlatformVO>(
   {
     closeIconPlacement: 'right',
-    closeOnClickModal: false,
     closeOnPressEscape: true,
     openAutoFocus: false,
     onConfirm: onSubmit,
@@ -117,6 +116,7 @@ const getDrawerTitle = computed(() =>
 <template>
   <Drawer
     class="w-full max-w-[640px]"
+    :close-on-click-modal="!submitting"
     :cancel-text="$t('common.cancel')"
     :confirm-text="
       $t(
