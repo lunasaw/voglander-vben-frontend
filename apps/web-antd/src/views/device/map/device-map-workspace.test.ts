@@ -3,9 +3,10 @@ import { createApp, nextTick } from 'vue';
 
 import Workspace from './index.vue';
 
-const { get, loadSdk, centers, layers, added } = vi.hoisted(() => ({
+const { get, loadSdk, centers, layers, added, fitted } = vi.hoisted(() => ({
   added: vi.fn(),
   centers: vi.fn(),
+  fitted: vi.fn(),
   get: vi.fn(),
   layers: vi.fn(),
   loadSdk: vi.fn(),
@@ -13,7 +14,7 @@ const { get, loadSdk, centers, layers, added } = vi.hoisted(() => ({
 
 vi.mock('#/api/request', () => ({ requestClient: { get } }));
 vi.mock('#/views/vision/synthetic/workspace', () => ({ evidence: vi.fn(), time: vi.fn() }));
-vi.mock('@vben/common-ui', () => ({ Page: { template: '<div><slot /></div>' } }));
+vi.mock('@vben/common-ui', () => ({ Page: { props: ['title'], template: '<div><header v-if="title" data-page-title>{{ title }}</header><slot /></div>' } }));
 vi.mock('ant-design-vue', () => ({
   Button: { template: '<button type="button"><slot /></button>' },
   Empty: { template: '<p />' },
@@ -70,7 +71,7 @@ class FakeMap {
   getZoom() { return 10; }
   on(_: string, callback: () => void) { queueMicrotask(callback); }
   remove(marker: FakeMarker) { marker.options.content.remove(); }
-  setFitView() {}
+  setFitView(markers: FakeMarker[]) { fitted(markers.map((m) => m.options.content.title)); }
   setLayers(values: unknown[]) { layers(values); }
   setZoomAndCenter(_: number, point: unknown) { centers(point); }
 }
@@ -84,6 +85,7 @@ describe('the actual map workspace component', () => {
     get.mockResolvedValue({ bindings: {}, devices: [gb, onvif], sampleDevices:[foreignFixture], webKey:'' });
     const el = mount();
     await vi.waitFor(() => expect(el.textContent).toContain('高德底图待配置'));
+    expect(el.querySelector('[data-page-title]')).toBeNull();
     expect(el.querySelectorAll('[data-device]')).toHaveLength(0);
     const region = (code: string) => el.querySelector<HTMLButtonElement>('[data-region="' + code + '"]')!;
     region('110000').click();
@@ -172,4 +174,23 @@ describe('the actual map workspace component', () => {
     await vi.waitFor(() => expect(el.textContent).toContain('暂无识别事件。'));
     expect(get).toHaveBeenLastCalledWith('/api/v1/synthetic-vision/events', expect.any(Object));
   });
+  it('fits just the selected region, while expansion only changes the sidebar', async () => {
+    const other = { ...gb, deviceId: '000003', name: '浦东机位', raw: [121.49, 31.23],
+      regionPath: [{ code: '310000', label: '上海市' }, { code: '310115', label: '浦东新区' }] };
+    get.mockResolvedValue({ bindings: {}, devices: [gb, other], webKey: 'fixture-key' });
+    loadSdk.mockResolvedValue({ Map: FakeMap, Marker: FakeMarker, TileLayer: VectorTile });
+    const el = mount();
+    await vi.waitFor(() => expect(el.querySelectorAll('.device-map-pin')).toHaveLength(2));
+    el.querySelector<HTMLButtonElement>('[data-region="310000"]')?.click();
+    await nextTick();
+    expect(el.querySelectorAll('.device-map-pin')).toHaveLength(2);
+    el.querySelector<HTMLButtonElement>('[data-map-region="310115"]')?.click();
+    await vi.waitFor(() => expect(el.querySelectorAll('.device-map-pin')).toHaveLength(1));
+    expect(el.querySelector('.device-map-pin')?.getAttribute('aria-label')).toBe('浦东机位');
+    expect(el.querySelector('[data-device="000003"]')).not.toBeNull();
+    expect(fitted).toHaveBeenLastCalledWith(['浦东机位']);
+    [...el.querySelectorAll('button')].find((button) => button.textContent?.trim() === '显示全部')?.click();
+    await vi.waitFor(() => expect(el.querySelectorAll('.device-map-pin')).toHaveLength(2));
+  });
+
 });

@@ -48,6 +48,7 @@ const mapPanel = ref<HTMLElement>();
 const meta = ref<Overview>();
 const panel = ref<null | Panel>('devices');
 const query = ref('');
+const mapScope = ref<{ code: string; label: string }>();
 const expandedRegions = ref(new Set<string>());
 const collapsedSearchRegions = ref(new Set<string>());
 const protocolFilter = ref<'all' | SampleProtocol>('all');
@@ -84,15 +85,22 @@ function toggleRegion(code: string) {
   target.value = next;
 }
 watch(query, () => { collapsedSearchRegions.value = new Set(); });
+function inMapScope(row: MapRow) {
+  const code = mapScope.value?.code;
+  if (!code) return true;
+  const path = row.pin.regionPath;
+  return code === 'unassigned' ? !path?.length : !!path?.some((region) => region.code === code);
+}
+const mapRows = computed(() => shown.value.filter(inMapScope));
 const current = computed(() => rows.value.find((row) => row.key === selected.value));
 const currentHistory = computed(() => readSampleHistory(current.value?.pin.startupHistory));
 const coordinateNotice = computed(() => needsCoordinateNotice(rows.value));
-const availablePositions = computed(() => shown.value.filter(({ pin }) => mapLocation(pin) === 'mappable').length);
-const plottedCount = computed(() => shown.value.filter(({ key }) => plottedKeys.value.has(key)).length);
+const availablePositions = computed(() => mapRows.value.filter(({ pin }) => mapLocation(pin) === 'mappable').length);
+const plottedCount = computed(() => mapRows.value.filter(({ key }) => plottedKeys.value.has(key)).length);
 
 const legend = computed(() => {
   const counts = { online: 0, offline: 0, unknown: 0 };
-  for (const { key, pin } of shown.value) {
+  for (const { key, pin } of mapRows.value) {
     if (plottedKeys.value.has(key)) {
       counts[pin.status === 1 ? 'online' : pin.status === 0 ? 'offline' : 'unknown']++;
     }
@@ -112,6 +120,7 @@ let historical: Marker | undefined;
 let poll: ReturnType<typeof setInterval>;
 let filterTimer: ReturnType<typeof setTimeout> | undefined;
 let autoFitPending = true;
+let centerPending: string | undefined;
 let active = true;
 let loadingOverview = false;
 let initPending = false;
@@ -172,7 +181,7 @@ async function place() {
   const instance = map;
   const markerSdk = sdk;
   if (!instance || !markerSdk || !meta.value?.webKey) return;
-  const devices = shown.value;
+  const devices = mapRows.value;
   const present = new Set<string>();
   for (let start = 0; start < devices.length; start += 16) {
     const batch = await Promise.all(devices.slice(start, start + 16).map(async (row) => [row, await pointFor(row.pin)] as const));
@@ -212,7 +221,12 @@ async function place() {
     }
   }
   plottedKeys.value = present;
-  if (autoFitPending && present.size) {
+  if (centerPending && present.has(centerPending)) {
+    const row = devices.find(({ key }) => key === centerPending);
+    if (row) center(row);
+    centerPending = undefined;
+    autoFitPending = false;
+  } else if (autoFitPending && present.size) {
     fit();
     autoFitPending = false;
   }
@@ -228,11 +242,28 @@ function center(row: MapRow) {
   const marker = markers.get(row.key);
   if (marker && map) map.setZoomAndCenter(Math.max(17, map.getZoom()), marker.point);
 }
+function setMapScope(code?: string, label?: string) {
+  mapScope.value = code && label ? { code, label } : undefined;
+  autoFitPending = true;
+  centerPending = undefined;
+  eventVersion++;
+  if (historical) map?.remove(historical);
+  historical = undefined;
+}
+function selectMapRegion(entry: { id: string; label: string; open: boolean }) {
+  if (!entry.open) toggleRegion(entry.id);
+  setMapScope(entry.id, entry.label);
+}
 function inspect(key: string) {
   const row = rows.value.find((entry) => entry.key === key);
   if (!row) return;
   selected.value = key;
-  center(row);
+  if (!inMapScope(row)) {
+    setMapScope();
+    centerPending = key;
+  } else {
+    center(row);
+  }
   openPanel('device');
 }
 function openPanel(next: Panel) {
@@ -418,7 +449,7 @@ function seek(event: Event) {
   const video = event.currentTarget as HTMLVideoElement;
   if (selectedEvent.value) video.currentTime = Math.min(selectedEvent.value.offset, video.duration);
 }
-watch([query, protocolFilter, hasLocation], () => {
+watch([query, protocolFilter, hasLocation, mapScope], () => {
   if (filterTimer) clearTimeout(filterTimer);
   filterTimer = setTimeout(() => void place(), 120);
 });
@@ -437,7 +468,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Page auto-content-height title="设备地图">
+  <Page auto-content-height>
     <section class="map-workspace" aria-label="设备地图工作区" @keydown.esc="onEscape">
       <header class="map-toolbar">
         <div class="map-views" role="group" aria-label="地图视图">
@@ -472,7 +503,11 @@ onBeforeUnmount(() => {
       <div class="map-state-line" aria-live="polite">
         <span v-if="dataError" class="map-warning">{{ dataError }}</span>
         <span v-else-if="!meta">正在读取设备位置…</span>
-        <span v-else>{{ ready ? `已标记 ${plottedCount}` : `可定位 ${availablePositions}` }} / {{ shown.length }} 台</span>
+        <span v-else>{{ ready ? `已标记 ${plottedCount}` : `可定位 ${availablePositions}` }} / {{ mapRows.length }} 台</span>
+        <span v-if="mapScope" class="map-active-scope">
+          <span>地图范围：{{ mapScope.label }}</span>
+          <button type="button" @click="setMapScope()">显示全部</button>
+        </span>
         <span v-if="coordinateNotice" class="map-warning">部分位置坐标系待确认，暂不标记。</span>
       </div>
       <div class="map-body" :class="{ 'map-has-panel': !!panel }">
@@ -488,18 +523,25 @@ onBeforeUnmount(() => {
             <p v-if="!shown.length" class="map-note">{{ rows.length ? '没有符合筛选条件的设备。' : '暂无设备。' }}</p>
             <ul v-else class="map-device-list">
               <li v-for="entry in list" :key="entry.id" :class="'map-entry-' + entry.kind">
-                <button
-                  v-if="entry.kind === 'region'" type="button" class="map-region-row"
-                  :data-region="entry.id" :aria-expanded="entry.open"
-                  :style="{ paddingInlineStart: (entry.depth * .85 + .35) + 'rem' }"
-                  @click="toggleRegion(entry.id)"
+                <div
+                  v-if="entry.kind === 'region'" class="map-region-row"
+                  :style="{ paddingInlineStart: (entry.depth * .85 + .2) + 'rem' }"
                 >
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                    <path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <span>{{ entry.label }}</span>
-                  <small aria-label="设备数量">{{ entry.count }}</small>
-                </button>
+                  <button type="button" class="map-region-disclosure" :data-region="entry.id"
+                    :aria-expanded="entry.open" :aria-label="(entry.open ? '收起' : '展开') + entry.label"
+                    @click="toggleRegion(entry.id)"
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                      <path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                  <button type="button" class="map-region-focus" :data-map-region="entry.id"
+                    :aria-pressed="mapScope?.code === entry.id" @click="selectMapRegion(entry)"
+                  >
+                    <span>{{ entry.label }}</span>
+                    <small aria-label="设备数量">{{ entry.count }}</small>
+                  </button>
+                </div>
                 <template v-else>
                   <div :style="{ paddingInlineStart: (entry.depth * .65) + 'rem' }">
                 <button
@@ -629,7 +671,7 @@ onBeforeUnmount(() => {
 .map-state-line{display:flex;flex-wrap:wrap;gap:.65rem;color:hsl(var(--muted-foreground));font-size:.75rem}
 .map-warning{color:hsl(var(--foreground))}
 .map-body{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;flex:1;min-height:420px}
-.map-has-panel{grid-template-columns:minmax(280px, 32fr) minmax(0, 68fr)}
+.map-has-panel{grid-template-columns:clamp(248px, 27cqw, 310px) minmax(0, 1fr)}
 .map-surface,.map-panel{min-width:0;overflow:hidden}
 .map-surface{position:relative;min-height:420px;border:1px solid hsl(var(--border));border-radius:.8rem;background:hsl(var(--muted))}
 .map-canvas{position:absolute;inset:0}
@@ -651,13 +693,19 @@ onBeforeUnmount(() => {
 .map-panel-scroll{max-height:100%;min-height:0;overflow:auto;scrollbar-width:thin}
 .map-device-list{margin:0;padding:0 .15rem;list-style:none}
 .map-device-list li+li{border-top:1px solid hsl(var(--border))}
-.map-region-row{display:flex;gap:.55rem;align-items:center;width:100%;min-height:2.45rem;text-align:left;padding-inline-end:.4rem;border-radius:.38rem;font-weight:600;font-size:.84rem}
-.map-region-row svg{width:.95rem;height:.95rem;flex:none;color:hsl(var(--muted-foreground))}
-.map-region-row[aria-expanded='true'] svg{transform:rotate(90deg)}
-.map-region-row small{margin-inline-start:auto;border-radius:99px;padding:.08rem .4rem;background:hsl(var(--muted));color:hsl(var(--muted-foreground));font-size:.7rem}
-.map-region-row:hover{background:hsl(var(--accent))}
-.map-region-row:active{background:hsl(var(--muted))}
-.map-region-row:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
+.map-region-row{display:flex;gap:.25rem;align-items:center;width:100%;min-height:2.45rem;padding-inline-end:.35rem}
+.map-region-disclosure,.map-region-focus{display:flex;align-items:center;min-height:2.2rem;border-radius:.38rem;text-align:left}
+.map-region-disclosure{width:1.5rem;justify-content:center;flex:none}
+.map-region-focus{flex:1;min-width:0;gap:.5rem;padding-inline:.32rem;font-weight:600;font-size:.84rem}
+.map-region-focus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-region-disclosure svg{width:.95rem;height:.95rem;flex:none;color:hsl(var(--muted-foreground))}
+.map-region-disclosure[aria-expanded='true'] svg{transform:rotate(90deg)}
+.map-region-focus small{margin-inline-start:auto;border-radius:99px;padding:.08rem .4rem;background:hsl(var(--muted));color:hsl(var(--muted-foreground));font-size:.7rem}
+.map-region-disclosure:hover,.map-region-focus:hover,.map-region-focus[aria-pressed='true']{background:hsl(var(--accent))}
+.map-region-focus[aria-pressed='true']{color:hsl(var(--foreground))}
+.map-region-disclosure:focus-visible,.map-region-focus:focus-visible,.map-active-scope button:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
+.map-active-scope{display:inline-flex;gap:.4rem;align-items:center;color:hsl(var(--foreground))}
+.map-active-scope button{color:hsl(var(--primary));text-decoration:underline;text-underline-offset:.15rem}
 .map-entry-device .map-row{min-height:3.55rem}
 .map-row{display:flex;align-items:center;gap:.65rem;width:100%;min-height:4rem;border-radius:.45rem;padding:.55rem .4rem;text-align:left;font-size:.85rem}
 .map-device-glyph{flex:none;display:grid;place-items:center;width:2rem;height:2rem;color:hsl(var(--muted-foreground));border:1px solid hsl(var(--border));border-radius:50%}
