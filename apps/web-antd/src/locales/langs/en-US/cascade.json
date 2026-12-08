@@ -134,7 +134,8 @@
       "mapping": "Published mapping",
       "createHelp": "Choose an upstream platform, then enter the source and the details it will see.",
       "editHelp": "The platform and source are fixed. You can update the published ID and name.",
-      "save": "Save mapping"
+      "save": "Save mapping",
+      "saved": "Mapping saved"
     },
     "batchBind": {
       "title": "Batch Bind Channels",

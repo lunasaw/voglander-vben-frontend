@@ -1,0 +1,55 @@
+import type { VbenFormSchema } from '#/adapter/form';
+
+type Group = Extract<VbenFormSchema, { type: 'group' }>;
+type Field = Group['children'][number];
+type Sections = 'basics' | 'identity' | 'network';
+
+const groups = {
+  basics: ['name', 'status'],
+  identity: ['deviceId', 'channelId'],
+  network: ['type', 'ip', 'port', 'serverIp'],
+} as const;
+
+/** Reuses the existing controls, constraints and raw API field names. */
+export function groupDeviceEditFields(
+  schema: VbenFormSchema[],
+  titles: Record<Sections, string>,
+): VbenFormSchema[] {
+  const remaining = new Set(schema);
+  const fields = new Map(
+    schema.flatMap((field) =>
+      field.type === 'group' ? [] : [[field.fieldName, field] as const],
+    ),
+  );
+  const identityKey = fields.get('id');
+  if (identityKey) remaining.delete(identityKey);
+  const grouped = (Object.keys(groups) as Sections[]).flatMap((name) => {
+    const children: Field[] = groups[name].flatMap((key) => {
+      const field = fields.get(key);
+      if (!field) return [];
+      remaining.delete(field);
+      if (field.component !== 'Input' || typeof field.componentProps === 'function') {
+        return [field];
+      }
+      if (name === 'identity') {
+        const props = { ...field.componentProps };
+        delete props.disabled;
+        return [{ ...field, componentProps: { ...props, readonly: true } }];
+      }
+      return key === 'name'
+        ? [{ ...field, componentProps: { ...field.componentProps, autofocus: true } }]
+        : [field];
+    });
+    if (!children.length) return [];
+    const group: Group = {
+      children,
+      collapsible: name === 'network',
+      defaultCollapsed: name === 'network',
+      name,
+      title: titles[name],
+      type: 'group',
+    };
+    return [group];
+  });
+  return [...(identityKey ? [identityKey] : []), ...grouped, ...remaining];
+}

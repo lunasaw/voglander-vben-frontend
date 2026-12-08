@@ -12,6 +12,15 @@
     "offline": "Offline",
     "select": "Select channel"
   },
+  "editForm": {
+    "basics": "Basics",
+    "identity": "Identifiers",
+    "network": "Connection settings",
+    "deviceTitle": "Edit GB28181 device",
+    "channelTitle": "Edit GB28181 channel",
+    "save": "Save",
+    "description": "Device and channel IDs are read-only and can be copied."
+  },
   "field": {
     "deviceId": "Device ID",
     "channelId": "Channel ID",

@@ -87,9 +87,16 @@ describe('cascade/platform/data', () => {
   });
 
   describe('usePlatformDrawerSchema', () => {
+    type DrawerItem = ReturnType<typeof usePlatformDrawerSchema>[number];
+    function isGroup(
+      field: DrawerItem,
+    ): field is Extract<DrawerItem, { type: 'group' }> {
+      return 'type' in field && field.type === 'group';
+    }
+
     it('keeps required fields visible and puts advanced SIP settings behind a disclosure', () => {
       const schema = usePlatformDrawerSchema();
-      const groups = schema.filter((field) => field.type === 'group');
+      const groups = schema.filter(isGroup);
       const [basic, authentication, advanced] = groups;
 
       expect(basic?.collapsible).toBe(false);
@@ -112,7 +119,7 @@ describe('cascade/platform/data', () => {
     it('preserves every request field and its create/edit rules and defaults', () => {
       for (const isEdit of [false, true]) {
         const fields = usePlatformDrawerSchema(isEdit).flatMap((field) =>
-          field.type === 'group' ? field.children : [field],
+          isGroup(field) ? field.children : [field],
         );
         const ordered = fields.toSorted((a, b) =>
           a.fieldName.localeCompare(b.fieldName),

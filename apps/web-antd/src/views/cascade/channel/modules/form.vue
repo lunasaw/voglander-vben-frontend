@@ -58,6 +58,9 @@ const [Drawer, drawerApi] = useVbenDrawer<
   }
 >({
   onConfirm: onSubmit,
+  onOpened() {
+    focusField(recordId.value ? 'cascadeChannelId' : 'platformId');
+  },
   async onOpenChange(isOpen: boolean) {
     if (!isOpen) return;
     const data = drawerApi.getData();
@@ -88,6 +91,10 @@ const [Drawer, drawerApi] = useVbenDrawer<
   },
 });
 
+function focusField(field: string) {
+  formApi.getFieldComponentRef<{ focus?: () => void }>(field)?.focus?.();
+}
+
 async function onSubmit() {
   if (saving) return;
   saving = true;
@@ -95,9 +102,7 @@ async function onSubmit() {
     const { valid, errors } = await formApi.validate();
     if (!valid) {
       const first = Object.keys(errors)[0];
-      if (first) {
-        formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
-      }
+      if (first) focusField(first);
       return;
     }
     drawerApi.lock();
@@ -106,14 +111,11 @@ async function onSubmit() {
 
     if (id !== undefined) {
       await updateCascadeChannel(id, mappingPayload(values, id));
-      message.success($t('device.msg.updateSuccess'));
     } else {
       await createCascadeChannel(mappingPayload(values));
-      message.success(
-        $t('ui.actionMessage.createSuccess', [$t('cascade.channel.name')]),
-      );
     }
 
+    message.success($t('cascade.channel.form.saved'));
     await drawerApi.close();
     emit('success');
   } catch {
@@ -132,6 +134,7 @@ async function onSubmit() {
     :description="description"
     :title="title"
     :close-on-click-modal="false"
+    :close-on-press-escape="true"
   >
     <Form class="mx-auto max-w-[540px] px-3 pb-3 sm:px-5" />
   </Drawer>

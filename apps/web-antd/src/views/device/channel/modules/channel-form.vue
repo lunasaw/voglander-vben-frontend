@@ -9,6 +9,7 @@ import { updateDeviceChannel } from '#/api/device';
 import { $t } from '#/locales';
 
 import { useFormSchema } from '../data';
+import { groupDeviceEditFields } from '../../edit-form-schema';
 
 /**
  * 通道编辑表单抽屉（通道更新支链）。
@@ -23,15 +24,21 @@ interface Emits {
 }
 
 const emit = defineEmits<Emits>();
+let submitting = false;
 
 const [Form, formApi] = useVbenForm({
   commonConfig: {
-    colon: true,
-    formItemClass: 'col-span-2 md:col-span-1',
+    colon: false,
+    formItemClass: 'col-span-1',
   },
-  schema: useFormSchema(),
+  layout: 'vertical',
+  schema: groupDeviceEditFields(useFormSchema(), {
+    basics: $t('device.editForm.basics'),
+    identity: $t('device.editForm.identity'),
+    network: $t('device.editForm.network'),
+  }),
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-2 gap-x-4',
+  wrapperClass: 'grid grid-cols-1 gap-x-4 sm:grid-cols-2',
 });
 
 const [Drawer, drawerApi] = useVbenDrawer<DeviceApi.DeviceChannelVO>({
@@ -55,26 +62,42 @@ const [Drawer, drawerApi] = useVbenDrawer<DeviceApi.DeviceChannelVO>({
 });
 
 async function onSubmit() {
-  const { valid } = await formApi.validate();
-  if (!valid) {
-    return;
-  }
-  const values = await formApi.getValues<DeviceApi.DeviceChannelUpdateReq>();
-
-  drawerApi.setState({ confirmLoading: true });
+  if (submitting) return;
+  submitting = true;
   try {
+    const { valid } = await formApi.validate();
+    if (!valid) return;
+    const values = await formApi.getValues<DeviceApi.DeviceChannelUpdateReq>();
+
+    drawerApi.setState({ confirmLoading: true });
     await updateDeviceChannel(values);
     message.success($t('device.msg.updateSuccess'));
     drawerApi.close();
     emit('success');
   } finally {
+    submitting = false;
     drawerApi.setState({ confirmLoading: false });
   }
 }
 </script>
 
 <template>
-  <Drawer :title="$t('device.action.edit')">
-    <Form />
+  <Drawer
+    :title="$t('device.editForm.channelTitle')"
+    :description="$t('device.editForm.description')"
+    :confirm-text="$t('device.editForm.save')"
+  >
+    <div class="edit-settings-form">
+      <Form />
+    </div>
   </Drawer>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: reduce) {
+  .edit-settings-form :deep(.form-group [data-state]) {
+    animation: none;
+    transition: none;
+  }
+}
+</style>
