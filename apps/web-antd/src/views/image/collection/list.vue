@@ -385,6 +385,14 @@ async function updateRegionFilter(
   await gridApi.query(filters);
 }
 
+function filterByRegionSnapshot(row: ImageApi.CollectionVO) {
+  const selection = collectionRegionFromValues({
+    regionCode: row.regionCode,
+    regionVersion: row.regionVersion,
+  });
+  if (selection) void updateRegionFilter(selection);
+}
+
 const routeFilterFingerprint = computed(() =>
   stableFingerprint(collectionQueryFromRoute(route.query)),
 );
@@ -600,9 +608,24 @@ onBeforeUnmount(() => {
             <small class="text-muted-foreground block truncate">
               {{ row.deviceId || '-' }} / {{ row.channelId || '-' }}
             </small>
-            <Tag v-if="row.regionCode" class="mt-1"
-              >{{ row.regionCode }} · {{ row.regionVersion }}</Tag
+            <Tag v-if="row.regionCode" class="mt-1">
+              {{
+                row.regionPath
+                  ?.map((part: { label: string }) => part.label)
+                  .join(' / ') ||
+                row.regionLabel ||
+                '创建时区划'
+              }}
+              · {{ row.regionCode }} · {{ row.regionVersion }}
+            </Tag>
+            <Button
+              v-if="row.regionCode && row.regionVersion"
+              size="small"
+              type="link"
+              @click.stop="filterByRegionSnapshot(row)"
             >
+              按创建时区划筛选
+            </Button>
           </div>
         </template>
 

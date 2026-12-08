@@ -1,5 +1,7 @@
 import type { AxiosResponse } from '@vben/request';
 
+import type { RegionLookup } from '#/api/region-catalog';
+
 import type { ImageApi } from './types';
 
 import { requestClient, requestWithErrorMeta } from '#/api/request';
@@ -150,6 +152,13 @@ export async function rescheduleImageCollection(
 
 const collectionRegionsPath = '/api/v1/image-collection-tasks/regions';
 
+export const lookupImageCollectionRegions: RegionLookup = (params, signal) =>
+  requestClient.get(`${collectionRegionsPath}/lookup`, {
+    params,
+    signal,
+    suppressGlobalError: true,
+  });
+
 export function getImageCollectionRegions(
   params: { parentCode?: string; regionVersion?: string } = {},
   signal?: AbortSignal,
@@ -175,7 +184,8 @@ export function getImageCollectionRegionCameras(
   );
 }
 
-const collectionRegionAssignmentsPath = '/business-settings/image-collection-regions';
+const collectionRegionAssignmentsPath =
+  '/business-settings/image-collection-regions';
 
 export function getImageCollectionRegionAssignments(signal?: AbortSignal) {
   return requestClient.get<ImageApi.CollectionRegionAssignments>(

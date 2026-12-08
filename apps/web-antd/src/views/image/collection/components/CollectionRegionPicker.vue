@@ -5,7 +5,11 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 
 import { Alert, Button, Select, Space, Tag } from 'ant-design-vue';
 
-import { getImageCollectionRegions } from '#/api/image';
+import {
+  getImageCollectionRegions,
+  lookupImageCollectionRegions,
+} from '#/api/image';
+import RegionCatalogSearch from '#/components/RegionCatalogSearch.vue';
 
 import { collectionRegionErrorStatus } from '../data';
 
@@ -46,6 +50,7 @@ async function load(depth: number, parentCode?: string) {
 
 function start() {
   opened.value = true;
+  version.value = undefined;
   path.value = [];
   available.value = [];
   void load(0);
@@ -63,11 +68,18 @@ function choose(depth: number, raw: unknown) {
   if (entry.hasChildren) void load(depth + 1, entry.code);
 }
 
+function chooseLookup(entry: ImageApi.CollectionRegion, regionVersion: string) {
+  if (version.value !== regionVersion) return;
+  available.value = [[entry]];
+  choose(0, entry.code);
+}
+
 function clear() {
   active?.abort();
   loading.value = false;
   available.value = [];
   opened.value = false;
+  version.value = undefined;
   error.value = undefined;
   path.value = [];
   selection.value = undefined;
@@ -84,6 +96,7 @@ watch(selection, (value) => {
   active = undefined;
   loading.value = false;
   opened.value = false;
+  version.value = undefined;
   error.value = undefined;
   available.value = [];
   path.value = [];
@@ -106,6 +119,12 @@ onBeforeUnmount(() => active?.abort());
         >清除区域</Button
       >
     </Space>
+    <RegionCatalogSearch
+      v-if="opened && version"
+      :lookup="lookupImageCollectionRegions"
+      :region-version="version"
+      @select="chooseLookup"
+    />
     <Space v-if="opened" wrap>
       <Select
         v-for="(items, index) in available"

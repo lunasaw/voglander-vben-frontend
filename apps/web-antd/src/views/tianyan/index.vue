@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RegionCatalogEntry } from '#/api/region-catalog';
+
 import type { EventRow } from './api/types';
 import type { WorkbenchBasemap } from './map/base-layers';
 import type { MapPin } from './map/WorkbenchMap.vue';
@@ -10,6 +12,9 @@ import { useAccess } from '@vben/access';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
+import RegionCatalogSearch from '#/components/RegionCatalogSearch.vue';
+
+import { lookupTianyanRegions } from './api';
 import EvidencePane from './evidence/EvidencePane.vue';
 import EvidenceThumb from './evidence/EvidenceThumb.vue';
 import WorkbenchMap from './map/WorkbenchMap.vue';
@@ -193,6 +198,11 @@ function openBucket(code: string, label: string) {
     level: selectedRegion.value ? 'CITY' : 'PROVINCE',
   });
 }
+function browseLookupRegion(entry: RegionCatalogEntry, version: string) {
+  if (version !== capabilities.value?.regionVersion) return;
+  browseRegion(entry, undefined, true);
+}
+
 const collectionRegion = computed(
   () => regionPath.value.at(-1) ?? selectedRegion.value,
 );
@@ -378,6 +388,11 @@ onBeforeUnmount(() => {
           aria-label="行政区域筛选"
         >
           <strong>行政区域筛选</strong>
+          <RegionCatalogSearch
+            :lookup="lookupTianyanRegions"
+            :region-version="capabilities?.regionVersion"
+            @select="browseLookupRegion"
+          />
           <div class="ty-path">
             <button type="button" @click="browseRegion()">全部</button>
             <button

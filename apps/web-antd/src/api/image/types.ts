@@ -1,3 +1,8 @@
+import type {
+  RegionCatalogEntry,
+  RegionCatalogSelection,
+} from '../region-catalog';
+
 export const IMAGE_FORMAT_CODES = ['JPEG', 'PNG', 'WEBP'] as const;
 export type ImageFormatCode = (typeof IMAGE_FORMAT_CODES)[number];
 export type ImageAssetStatus =
@@ -94,21 +99,12 @@ export namespace ImageApi {
   }
 
   export type CollectionRegionAssignmentUpdate = Pick<
-    CollectionRegionAssignments, 'bindings' | 'regionVersion' | 'revision'
+    CollectionRegionAssignments,
+    'bindings' | 'regionVersion' | 'revision'
   >;
 
-  export interface CollectionRegionSelection {
-    regionCode: string;
-    regionVersion: string;
-  }
-
-  export interface CollectionRegion {
-    code: string;
-    parentCode?: null | string;
-    level: string;
-    label: string;
-    hasChildren: boolean;
-  }
+  export type CollectionRegionSelection = RegionCatalogSelection;
+  export type CollectionRegion = RegionCatalogEntry;
 
   export interface CollectionRegionCamera {
     deviceId: string;
@@ -150,6 +146,8 @@ export namespace ImageApi {
   }
   export interface CollectionVO extends Partial<CollectionRegionSelection> {
     taskId: string;
+    regionLabel?: string;
+    regionPath?: Array<Pick<RegionCatalogEntry, 'code' | 'label'>>;
     taskName?: string;
     taskMode?: string;
     collectionMode?: ImageCollectionMode;

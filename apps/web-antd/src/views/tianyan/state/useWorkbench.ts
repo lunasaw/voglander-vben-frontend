@@ -287,11 +287,11 @@ export function useWorkbench() {
       if (!ctl.signal.aborted) regionBusy.value = false;
     }
   }
-  function browseRegion(region?: Region, back?: number) {
+  function browseRegion(region?: Region, back?: number, fromLookup = false) {
     regionPath.value =
       back === undefined
         ? region
-          ? [...regionPath.value, region]
+          ? [...(fromLookup ? [] : regionPath.value), region]
           : []
         : regionPath.value.slice(0, back);
     regionQ.value = '';

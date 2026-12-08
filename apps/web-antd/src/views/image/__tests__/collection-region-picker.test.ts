@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import CollectionRegionPicker from '../collection/components/CollectionRegionPicker.vue';
 
-const catalog = vi.hoisted(() => ({ list: vi.fn() }));
-vi.mock('#/api/image', () => ({ getImageCollectionRegions: catalog.list }));
+const catalog = vi.hoisted(() => ({ list: vi.fn(), lookup: vi.fn() }));
+vi.mock('#/api/image', () => ({
+  getImageCollectionRegions: catalog.list,
+  lookupImageCollectionRegions: catalog.lookup,
+}));
 
 const region = (
   code: string,
@@ -79,6 +82,40 @@ describe('collection administrative region picker', () => {
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
         { regionCode: '350000', regionVersion: 'fixture-v1' },
       ]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('selects a canonical city by code from the image collection picker without AMap', async () => {
+    const city = region('440100', '广州');
+    catalog.list
+      .mockReset()
+      .mockResolvedValue(page(region('440000', '广东', true)));
+    catalog.lookup.mockReset().mockResolvedValue({
+      ...page(city),
+      providerStatus: 'NOT_REQUESTED',
+      source: 'offline',
+    });
+    const wrapper = mountPicker();
+    try {
+      await wrapper.get('button').trigger('click');
+      await flushPromises();
+      await wrapper
+        .get('input[aria-label="搜索全部行政区"]')
+        .setValue('440100');
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+      await wrapper
+        .get('[data-testid="region-catalog-result-440100"]')
+        .trigger('click');
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+        { regionCode: '440100', regionVersion: 'fixture-v1' },
+      ]);
+      expect(catalog.lookup).toHaveBeenCalledWith(
+        { q: '440100', regionVersion: 'fixture-v1', source: 'offline' },
+        expect.any(AbortSignal),
+      );
     } finally {
       wrapper.unmount();
     }
