@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref } from 'vue';
 
-import DeviceStartupSamples from './DeviceStartupSamples.vue';
 import SampleDeviceHistory from './SampleDeviceHistory.vue';
-
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock('#/api/request', () => ({ baseRequestClient: { get } }));
-vi.mock('@vben/stores', () => ({ useAccessStore: () => ({ accessToken: 'sample-local-test' }) }));
+import SampleDeviceTimeline from './SampleDeviceTimeline.vue';
 
 vi.mock('ant-design-vue', async () => {
   const { defineComponent, h } = await import('vue');
@@ -66,27 +62,19 @@ describe('sample device history view', () => {
     await nextTick();
     expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
-  it('opens the read-only timeline from a protocol list without additional API requests', async () => {
-    get.mockResolvedValueOnce({ data: { code: 0, data: {
-      sampleDevices: [
-        { deviceId:'sample-onvif',name:'模拟 ONVIF 摄像机',protocol:'ONVIF',
-          history:[{at:'2026-12-08T08:00:00Z',kind:'DISCOVERY',summary:'模拟网络发现'}] },
-        { deviceId:'sample-gb', name:'模拟国标机位', protocol:'GB28181' },
-      ],
-    } } });
+  it('renders the same event history inline in the real detail drawer without map-only branding', () => {
     const el = document.createElement('div');
     document.body.append(el);
-    const app = createApp(DeviceStartupSamples, { protocol: 'ONVIF' });
+    const app = createApp(SampleDeviceTimeline, {
+      history: [{ at: '2026-12-08T08:00:00Z', kind: 'OFFLINE', summary: '离线历史' }],
+      startup: true,
+    });
     app.mount(el);
     mounted.push(() => { app.unmount(); el.remove(); });
-    await vi.waitFor(() => expect(el.querySelector('[aria-haspopup="dialog"]')).not.toBeNull());
-    const button = el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]');
-    expect(button?.textContent).toContain('模拟离线');
-    expect(el.textContent).not.toContain('模拟国标机位');
-    button?.click();
-    await nextTick();
-    expect(el.querySelector('[role="dialog"]')?.textContent).toContain('模拟网络发现');
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('启动示例，历史只读');
+    expect(el.textContent).not.toContain('模拟离线');
+    expect(el.querySelector('ol')?.getAttribute('aria-label')).toBe('历史事件');
+    expect(el.querySelectorAll('li')).toHaveLength(1);
   });
 
 });

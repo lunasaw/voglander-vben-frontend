@@ -4,6 +4,7 @@ import type { CascadePlatformApi } from '#/api/cascade/platform';
 
 import { useAccess } from '@vben/access';
 
+import { z } from '#/adapter/form';
 import { $t } from '#/locales';
 
 /** 注册状态 Tag 选项（在线绿/离线灰/注册中蓝/失败红）。 */
@@ -30,6 +31,21 @@ const REGISTER_STATUS_OPTIONS = [
   },
 ];
 
+const gbIdentifierInput = {
+  autocomplete: 'off',
+  inputmode: 'numeric',
+} as const;
+
+function gbIdentifierRule(field: 'localClientId' | 'platformId') {
+  const required = $t(`cascade.platform.msg.${field}Required`);
+  return z
+    .string({ error: required })
+    .min(1, { error: required })
+    .regex(/^[0-9]{20}$/, {
+      error: $t(`cascade.platform.msg.${field}Format`),
+    });
+}
+
 /**
  * 平台管理表单 Schema（新增/编辑）
  */
@@ -51,12 +67,13 @@ export function usePlatformFormSchema(
     {
       component: 'Input',
       componentProps: {
+        ...gbIdentifierInput,
         placeholder: $t('cascade.platform.placeholder.platformId'),
         disabled: isEditMode,
       },
       fieldName: 'platformId',
       label: $t('cascade.platform.field.platformId'),
-      rules: 'required',
+      rules: gbIdentifierRule('platformId'),
       formItemClass: 'col-span-2',
     },
     // 上级平台 IP 和端口
@@ -96,11 +113,12 @@ export function usePlatformFormSchema(
     {
       component: 'Input',
       componentProps: {
+        ...gbIdentifierInput,
         placeholder: $t('cascade.platform.placeholder.localClientId'),
       },
       fieldName: 'localClientId',
       label: $t('cascade.platform.field.localClientId'),
-      rules: 'required',
+      rules: gbIdentifierRule('localClientId'),
     },
     {
       component: 'Input',

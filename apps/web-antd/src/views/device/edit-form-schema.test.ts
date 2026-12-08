@@ -2,7 +2,7 @@ import type { VbenFormSchema } from '#/adapter/form';
 
 import { describe, expect, it } from 'vitest';
 
-import { groupDeviceEditFields } from './edit-form-schema';
+import { groupDeviceEditFields, isDeviceEditFieldGroup } from './edit-form-schema';
 
 const identity = { component: 'Input', componentProps: {disabled:true}, fieldName: 'deviceId' } as const;
 const channelId = { component: 'Input', componentProps: {disabled:true}, fieldName: 'channelId' } as const;
@@ -14,7 +14,7 @@ const labels={basics:'Basics',identity:'Identity',network:'Network'};
 describe('GB28181 edit interaction schema', () => {
   it('keeps the primary channel editing fields, preserves validation and permits identity copying', () => {
     const s=groupDeviceEditFields([identity,channelId,name,status],labels);
-    const groups=s.filter(x=>x.type==='group');
+    const groups=s.filter(isDeviceEditFieldGroup);
     expect(groups.map(x=>x.name)).toEqual(['basics','identity']);
     expect(groups[0]?.children).toEqual([{...name,componentProps:{autofocus:true}},status]);
     expect(groups[1]?.children.map(x=>x.componentProps)).toEqual([{readonly:true},{readonly:true}]);
@@ -24,8 +24,8 @@ describe('GB28181 edit interaction schema', () => {
     const fields = [hiddenId, identity, name, port, status, {component:'Input',fieldName:'future'}] as VbenFormSchema[];
     const [id,basic,ident,advanced,extra]=groupDeviceEditFields(fields,labels);
     expect(id).toBe(fields[0]);
-    expect(basic?.type).toBe('group');
-    expect(ident?.type).toBe('group');
+    expect(basic).toMatchObject({ type: 'group', name: 'basics' });
+    expect(ident).toMatchObject({ type: 'group', name: 'identity' });
     expect(advanced).toMatchObject({ defaultCollapsed:true,children:[port],name:'network' });
     expect(extra).toBe(fields[5]);
   });

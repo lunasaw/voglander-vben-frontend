@@ -66,6 +66,34 @@ describe('cascade/platform/data', () => {
       expect((platformIdField?.componentProps as any)?.disabled).toBe(true);
     });
 
+    it('treats both GB IDs as 20-digit strings instead of credential fields', () => {
+      for (const isEdit of [false, true]) {
+        for (const name of ['platformId', 'localClientId']) {
+          const field = usePlatformFormSchema(isEdit).find(
+            (candidate) => candidate.fieldName === name,
+          );
+          expect(field?.componentProps).toMatchObject({
+            autocomplete: 'off',
+            inputmode: 'numeric',
+          });
+          const rule = field?.rules;
+          if (!rule || typeof rule === 'string' || !('safeParse' in rule)) {
+            throw new Error('Expected schema-level GB ID validation');
+          }
+          expect(rule.safeParse('04020000002000000001').success).toBe(true);
+          for (const invalid of [
+            '',
+            undefined,
+            'x'.repeat(32),
+            '1'.repeat(32),
+            '1'.repeat(19),
+          ]) {
+            expect(rule.safeParse(invalid).success).toBe(false);
+          }
+        }
+      }
+    });
+
     it('必填字段带 required 规则', () => {
       const schema = usePlatformFormSchema(false);
       for (const f of [

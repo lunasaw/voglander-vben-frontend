@@ -26,7 +26,6 @@ import {
   loadOnvifNodes,
   loadOnvifState,
 } from '#/api/media/onvif';
-import DeviceStartupSamples from '#/components/DeviceStartupSamples.vue';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 
@@ -358,8 +357,6 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
           </div>
         </div>
       </header>
-
-      <DeviceStartupSamples protocol="GB28181" />
 
       <!-- 控制台化表格 -->
       <div class="fleet-grid">

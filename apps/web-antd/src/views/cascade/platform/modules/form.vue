@@ -39,7 +39,10 @@ const [Form, formApi] = useVbenForm({
 
 const [Drawer, drawerApi] = useVbenDrawer<CascadePlatformApi.CascadePlatformVO>(
   {
+    closeIconPlacement: 'right',
     closeOnClickModal: false,
+    closeOnPressEscape: true,
+    openAutoFocus: false,
     onConfirm: onSubmit,
     onOpenChange(isOpen: boolean) {
       if (isOpen) {
@@ -123,13 +126,37 @@ const getDrawerTitle = computed(() =>
       )
     "
     :description="$t('cascade.platform.form.description')"
+    header-class="cascade-platform-drawer-header"
     :title="getDrawerTitle"
   >
-    <Form class="platform-form mx-1 my-3 sm:mx-3" />
+    <Form autocomplete="off" class="platform-form mx-1 my-3 sm:mx-3" />
   </Drawer>
 </template>
 
 <style scoped>
+:global(.cascade-platform-drawer-header[data-slot='sheet-header']) {
+  align-items: flex-start;
+  column-gap: 0.75rem;
+}
+
+:global(.cascade-platform-drawer-header > div:first-child) {
+  align-items: flex-start;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+:global(.cascade-platform-drawer-header [data-slot='sheet-title']) {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+:global(.cascade-platform-drawer-header [data-slot='sheet-description']) {
+  line-height: 1.5;
+  margin: 0;
+}
+
 .platform-form :deep(.form-group) {
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);

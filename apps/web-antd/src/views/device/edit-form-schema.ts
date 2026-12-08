@@ -10,6 +10,10 @@ const groups = {
   network: ['type', 'ip', 'port', 'serverIp'],
 } as const;
 
+export function isDeviceEditFieldGroup(item: VbenFormSchema): item is Group {
+  return 'type' in item && item.type === 'group';
+}
+
 /** Reuses the existing controls, constraints and raw API field names. */
 export function groupDeviceEditFields(
   schema: VbenFormSchema[],
@@ -18,7 +22,7 @@ export function groupDeviceEditFields(
   const remaining = new Set(schema);
   const fields = new Map(
     schema.flatMap((field) =>
-      field.type === 'group' ? [] : [[field.fieldName, field] as const],
+      isDeviceEditFieldGroup(field) ? [] : [[field.fieldName, field] as const],
     ),
   );
   const identityKey = fields.get('id');
@@ -32,8 +36,9 @@ export function groupDeviceEditFields(
         return [field];
       }
       if (name === 'identity') {
-        const props = { ...field.componentProps };
-        delete props.disabled;
+        const props = Object.fromEntries(
+          Object.entries(field.componentProps ?? {}).filter(([key]) => key !== 'disabled'),
+        );
         return [{ ...field, componentProps: { ...props, readonly: true } }];
       }
       return key === 'name'

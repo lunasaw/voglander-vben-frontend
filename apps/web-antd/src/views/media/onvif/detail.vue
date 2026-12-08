@@ -26,6 +26,8 @@ import {
   resolveOnvif,
   stopOnvif,
 } from '#/api/media/onvif';
+import SampleDeviceTimeline from '#/components/SampleDeviceTimeline.vue';
+import { readSampleHistory } from '#/components/sample-device-history';
 import { $t } from '#/locales';
 import MediaPlayer from '../media-player/index.vue';
 
@@ -47,6 +49,7 @@ const { hasAccessByCodes } = useAccess();
 const canOperate = computed(() => hasAccessByCodes(['Media:Onvif:Operate']));
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const selected = computed(() => props.camera);
+const startupHistory = computed(() => readSampleHistory(selected.value?.startupHistory));
 const auth = reactive({ password: '', username: '' });
 const profile = ref<string>();
 const details = ref<null | OnvifInformation>(null);
@@ -154,7 +157,7 @@ async function clearDetails() {
 
 async function request(kind: 'inspect' | 'preview' | 'resolve') {
   const id = selected.value?.id;
-  if (!id || action.value) return;
+  if (!id || action.value || selected.value?.startupExample === true) return;
   const run = ++operationId;
   const token = profile.value === nativeProfile ? '' : profile.value;
   const credentials = { ...auth };
@@ -218,20 +221,24 @@ onBeforeUnmount(() => {
           nodeOptions.find((n) => n.id === selected?.node)?.name ||
           selected.node
         }}</Descriptions.Item>
+        <Descriptions.Item v-if="selected.startupExample === true && selected.status === 'offline'" :label="$t('device.field.status')">
+          {{ $t('device.status.offline') }}
+        </Descriptions.Item>
       </Descriptions>
+      <SampleDeviceTimeline v-if="selected.startupExample === true" startup :history="startupHistory" />
       <OnvifPresence
-        v-if="open"
+        v-if="open && selected.startupExample !== true"
         :camera-id="selected.id"
         :credentials="auth"
         :can-operate="canOperate"
       />
       <Alert
-        v-if="!canOperate"
+        v-if="selected.startupExample !== true && !canOperate"
         show-icon
         type="info"
         :message="tr('readOnly')"
       />
-      <template v-else>
+      <template v-else-if="selected.startupExample !== true">
         <Alert show-icon type="info" :message="tr('credentialHint')" />
         <Space wrap>
           <Input
