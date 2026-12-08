@@ -2,17 +2,23 @@
 import type { HitReplayGrant } from './hit-replay';
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useAccessStore } from '@vben/stores';
 
 import { loadReplayClip, resolveHitReplay, validSeekTarget } from './hit-replay';
 
 const props = defineProps<{ eventId: string; grant?: HitReplayGrant | null; taskId: string }>();
-const candidate = computed(() => resolveHitReplay(props.grant,props.taskId,props.eventId,window.location.origin));
+const access = useAccessStore();
+const expired = ref(false);
+const candidate = computed(() => !expired.value && access.accessToken
+  ? resolveHitReplay(props.grant,props.taskId,props.eventId,window.location.origin)
+  : undefined);
 const phase = ref<'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'error'>('idle');
 const reason = ref('');
 const mediaUrl = ref<string>();
 const player = ref<HTMLVideoElement>();
 const epoch = ref(0);
 let request: AbortController | undefined;
+let grantDeadline: ReturnType<typeof setTimeout> | undefined;
 let decodeDeadline: ReturnType<typeof setTimeout> | undefined;
 
 function reset() {
@@ -39,19 +45,32 @@ function fail(message: string) {
   phase.value = 'error';
 }
 
-watch([() => props.taskId,() => props.eventId,candidate],reset,{flush:'sync'});
-onBeforeUnmount(reset);
+watch([() => props.taskId,() => props.eventId,() => props.grant,() => access.accessToken],() => {
+  reset();
+  if (grantDeadline) clearTimeout(grantDeadline);
+  const until = props.grant?.expiresAtMs;
+  expired.value = until !== undefined && until <= Date.now();
+  if (until !== undefined && !expired.value && Number.isSafeInteger(until)) {
+    const expire = () => { expired.value = true; reset(); };
+    grantDeadline = setTimeout(expire,Math.min(120_000,until-Date.now()));
+  }
+},{flush:'sync',immediate:true});
+onBeforeUnmount(() => {
+  if (grantDeadline) clearTimeout(grantDeadline);
+  reset();
+});
 
 async function seekHit() {
   const target = candidate.value;
-  if (!target || phase.value === 'loading') return;
+  const token = access.accessToken;
+  if (!target || !token || phase.value === 'loading') return;
   reset();
   const generation = epoch.value;
   phase.value = 'loading';
   request = new AbortController();
   try {
     const signal = AbortSignal.any([request.signal,AbortSignal.timeout(15_000)]);
-    const clip = await loadReplayClip(target.url,signal);
+    const clip = await loadReplayClip(target.url,signal,token);
     if (generation !== epoch.value || !candidate.value) return;
     mediaUrl.value = URL.createObjectURL(clip);
     decodeDeadline = setTimeout(() => {

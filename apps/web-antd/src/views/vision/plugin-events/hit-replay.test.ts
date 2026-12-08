@@ -22,17 +22,17 @@ describe('scoped hit replay',() => {
   });
   it('does not follow a redirect; rejects denied, oversized, nonvideo or empty media',async() => {
     const signal=new AbortController().signal;
-    const url=origin+'/fixtures/local.mp4';
+    const url=window.location.origin+'/fixtures/local.mp4';
     const request=vi.fn()
       .mockResolvedValueOnce(new Response('',{status:403}))
       .mockResolvedValueOnce(new Response('fake HTML',{headers:{'content-type':'text/html'}}))
       .mockResolvedValueOnce(new Response(new Uint8Array(1),{headers:{'content-type':'video/mp4','content-length':'1000000000'}}))
       .mockResolvedValueOnce(new Response(null,{headers:{'content-type':'video/mp4'}}))
       .mockResolvedValueOnce(new Response(new Uint8Array([1,2]),{headers:{'content-type':'video/mp4'}}));
-    for(let i=0;i<4;i++) await expect(loadReplayClip(url,signal,request)).rejects.toThrow();
-    expect(await loadReplayClip(url,signal,request)).toMatchObject({size:2,type:'video/mp4'});
+    for(let i=0;i<4;i++) await expect(loadReplayClip(url,signal,'synthetic-only',request)).rejects.toThrow();
+    expect(await loadReplayClip(url,signal,'synthetic-only',request)).toMatchObject({size:2,type:'video/mp4'});
     expect(request).toHaveBeenLastCalledWith(url,{
-      cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal,
+      cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer synthetic-only'},mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal,
     });
   });
 });

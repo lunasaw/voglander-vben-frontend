@@ -49,7 +49,10 @@ createApp({setup:()=>()=>[
 const result=await build({
  configFile:false,logLevel:'error',root:fileURLToPath(new URL('../',import.meta.url)),
  define:{'process.env.NODE_ENV':JSON.stringify('production')},
- plugins:[vue(),{name:'replay-browser-fixture',resolveId(id){return id.endsWith('/fixture-entry')?'\0fixture-entry':null;},load(id){return id==='\0fixture-entry'?source:null;}}],
+ plugins:[vue(),{name:'replay-test-session',enforce:'pre',
+   resolveId(id){return id==='@vben/stores'?'\0fixture-stores':null;},
+   load(id){return id==='\0fixture-stores'?'export const useAccessStore=()=>({accessToken:"fixture-only-replay"});':null;}},
+ {name:'replay-browser-fixture',resolveId(id){return id.endsWith('/fixture-entry')?'\0fixture-entry':null;},load(id){return id==='\0fixture-entry'?source:null;}}],
  build:{write:false,minify:false,lib:{entry:'fixture-entry',formats:['es'],fileName:'fixture'}},
 });
 const output=(Array.isArray(result)?result[0]:result).output;
@@ -63,6 +66,11 @@ const server=createServer((req,res)=>{
  if(path==='/'){res.writeHead(200,{'content-type':'text/html;charset=utf-8'}).end('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel=stylesheet href=/style.css><div id=app></div><script type=module src=/app.js></script>');return;}
  if(path==='/app.js'){res.writeHead(200,{'content-type':'text/javascript'}).end(js.code);return;}
  if(path==='/style.css'){res.writeHead(200,{'content-type':'text/css'}).end(css.source);return;}
+ if(path?.endsWith('.mp4')){
+   assert.equal(req.headers.authorization,'Bearer fixture-only-replay');
+   assert.equal(req.headers.range,undefined);
+   assert.ok(!path.includes('fixture-only-replay'));
+ }
  if(path==='/denied.mp4'){requests++;res.writeHead(403).end();return;}
  if(path==='/slow.mp4'){
    requests++;res.writeHead(200,{'content-type':'video/mp4'});res.write(fixture[0].raw.subarray(0,100));
