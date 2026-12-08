@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { OnvifCamera, OnvifDiscovery } from '#/api/media/onvif';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccess } from '@vben/access';
 import { Page } from '@vben/common-ui';
@@ -31,6 +31,7 @@ import {
 import { $t } from '#/locales';
 import OnvifDetail from './detail.vue';
 import CredentialDiscovery from './credential-discovery.vue';
+import { missingOnvifEditField, onvifFieldIsMissing } from './edit-form';
 
 const tr = (key: string) => $t(`media.onvif.${key}`);
 const { hasAccessByCodes } = useAccess();
@@ -53,12 +54,20 @@ const editOpen = ref(false);
 const discoverOpen = ref(false);
 const editing = ref<string>();
 const saving = ref(false);
+const attempted = ref(false);
+const saveError = ref(false);
+const nameInput = ref<{ focus: () => void }>();
+const addressInput = ref<{ focus: () => void }>();
+const nodeInput = ref<{ focus: () => void }>();
 const discoveryBusy = ref(false);
 const discoveryNode = ref<string>();
 const discoveries = ref<OnvifDiscovery[]>([]);
 const discoveryDone = ref(false);
 const discoveryError = ref(false);
 const target = reactive({ address: '', name: '', node: '' });
+const missingField = computed(() => missingOnvifEditField(target));
+const fieldError = (field: keyof typeof target) =>
+  attempted.value && onvifFieldIsMissing(target, field);
 const nodeOptions = computed(() =>
   nodes.value.map(({ id, name }) => ({ label: name, value: id })),
 );
@@ -100,6 +109,8 @@ async function reload() {
 }
 
 function edit(row?: OnvifCamera, discovered?: OnvifDiscovery) {
+  attempted.value = false;
+  saveError.value = false;
   editing.value = row?.id;
   target.address = row?.address || discovered?.address || '';
   target.name = row?.name || discovered?.name || '';
@@ -109,19 +120,23 @@ function edit(row?: OnvifCamera, discovered?: OnvifDiscovery) {
 }
 
 async function save() {
-  if (
-    saving.value ||
-    !target.address.trim() ||
-    !target.name.trim() ||
-    !target.node
-  )
+  if (saving.value) return;
+  attempted.value = true;
+  saveError.value = false;
+  if (missingField.value) {
+    const field = { name: nameInput, address: addressInput, node: nodeInput }[missingField.value];
+    await nextTick();
+    field.value?.focus();
     return;
+  }
   saving.value = true;
   try {
     await saveOnvif({ ...target }, editing.value);
     editOpen.value = false;
     message.success(tr('saved'));
     await reload();
+  } catch {
+    saveError.value = true;
   } finally {
     saving.value = false;
   }
@@ -221,7 +236,13 @@ onMounted(async () => {
         :scroll="{ x: 680 }"
       >
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'node'">{{
+          <template v-if="column.key === 'name'">
+            {{ record.name }}
+            <Tag v-if="record.startupExample === true && record.status === 'offline'" class="ml-2">
+              {{ $t('device.status.offline') }}
+            </Tag>
+          </template>
+          <template v-else-if="column.key === 'node'">{{
             nodes.find((n) => n.id === record.node)?.name || record.node
           }}</template>
           <Space v-if="column.key === 'actions'">
@@ -265,27 +286,82 @@ onMounted(async () => {
 
     <Modal
       v-model:open="editOpen"
-      :title="tr(editing ? 'edit' : 'add')"
+      :title="tr(editing ? 'form.editTitle' : 'add')"
+      :ok-text="tr(editing ? 'form.save' : 'form.add')"
+      :cancel-text="tr('form.cancel')"
       :confirm-loading="saving"
-      :ok-button-props="{
-        disabled: !target.name.trim() || !target.address.trim() || !target.node,
-      }"
+      :cancel-button-props="{ disabled: saving }"
+      :closable="!saving"
+      :keyboard="!saving"
+      :mask-closable="false"
       @ok="save"
     >
-      <Form layout="vertical">
-        <Form.Item required :label="tr('name')">
-          <Input v-model:value="target.name" :maxlength="80" />
-        </Form.Item>
-        <Form.Item required :label="tr('node')">
-          <Select v-model:value="target.node" :options="nodeOptions" />
-        </Form.Item>
-        <Form.Item required :label="tr('address')">
-          <Input
-            v-model:value="target.address"
-            placeholder="http://192.168.20.10/onvif/device_service"
-            :maxlength="512"
-          />
-        </Form.Item>
+      <Form :disabled="saving" layout="vertical" @finish="save">
+        <fieldset class="min-w-0 border-0 p-0">
+          <legend class="text-foreground mb-3 text-sm font-medium">
+            {{ tr('form.device') }}
+          </legend>
+          <Form.Item
+            required
+            html-for="onvif-edit-name"
+            :label="tr('name')"
+            :help="fieldError('name') ? tr('form.nameRequired') : undefined"
+            :validate-status="fieldError('name') ? 'error' : undefined"
+          >
+            <Input
+              id="onvif-edit-name"
+              ref="nameInput"
+              v-model:value="target.name"
+              :aria-invalid="fieldError('name')"
+              :maxlength="80"
+            />
+          </Form.Item>
+          <Form.Item
+            required
+            html-for="onvif-edit-address"
+            :label="tr('address')"
+            :help="fieldError('address') ? tr('form.addressRequired') : undefined"
+            :validate-status="fieldError('address') ? 'error' : undefined"
+          >
+            <Input
+              id="onvif-edit-address"
+              ref="addressInput"
+              v-model:value="target.address"
+              :aria-invalid="fieldError('address')"
+              :maxlength="512"
+              placeholder="http://192.168.20.10/onvif/device_service"
+            />
+          </Form.Item>
+        </fieldset>
+        <fieldset class="border-border min-w-0 border-0 border-t border-solid pt-3">
+          <legend class="text-foreground px-1 text-sm font-medium">
+            {{ tr('form.connection') }}
+          </legend>
+          <Form.Item
+            required
+            html-for="onvif-edit-node"
+            :label="tr('node')"
+            :help="fieldError('node') ? tr('form.nodeRequired') : tr('form.nodeHint')"
+            :validate-status="fieldError('node') ? 'error' : undefined"
+          >
+            <Select
+              id="onvif-edit-node"
+              ref="nodeInput"
+              v-model:value="target.node"
+              :options="nodeOptions"
+              :aria-invalid="fieldError('node')"
+            />
+          </Form.Item>
+        </fieldset>
+        <Alert
+          v-if="saveError"
+          :message="tr('form.saveError')"
+          show-icon
+          type="error"
+        />
+        <button aria-hidden="true" class="hidden" tabindex="-1" type="submit">
+          {{ tr('form.save') }}
+        </button>
       </Form>
     </Modal>
 

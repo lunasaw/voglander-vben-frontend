@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import type { DispatchStatus, PolicyAudit, RouteAllocation } from './client';
 import type { Topology, TopologyDraft } from './policy';
+import type { RegionTags, RegisteredNode } from './region-tags';
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Page } from '@vben/common-ui';
 import { Alert, Button, Card, Empty, Input, Spin, Tag } from 'ant-design-vue';
 import { requestClient } from '#/api/request';
 
-import { fetchAllocations, fetchAudit, fetchStatus, fetchTopology, updateTopology } from './client';
+import { fetchAllocations, fetchAudit, fetchNodeOptions, fetchStatus, fetchTopology, updateRegionTags, updateTopology } from './client';
 import PolicyEditor from './PolicyEditor.vue';
+import RegionTagEditor from './RegionTagEditor.vue';
 import { errorCode, operations, serializeDraft, toDraft } from './policy';
+import { inferRegionTags, normalizeRegionTags, regionReferences, validateRegionTags } from './region-tags';
 
 type Health = 'READY' | 'DRAINING' | 'UNAVAILABLE' | 'UNKNOWN';
 type Rejected = 'AT_CAPACITY' | 'NOT_READY' | 'OPERATION_NOT_SUPPORTED' | 'OUTSIDE_POLICY';
@@ -24,9 +27,23 @@ interface Plan {
 const status = ref<DispatchStatus>();
 const enabled = computed(() => status.value?.enabled === true);
 const canEdit = computed(() => status.value?.readOnly === false && Boolean(policy.value && draft.value));
-const display = ref<'policy' | 'preview' | 'runtime'>('preview');
+type View = 'policy' | 'preview' | 'runtime' | 'tags';
+const display = ref<View>('preview');
 const policy = ref<Topology>();
 const draft = ref<TopologyDraft>();
+const tagDraft = ref<RegionTags>({});
+const tagError = ref('');
+const workspaceError = ref('');
+const publishedTags = computed(() => policy.value ? inferRegionTags(policy.value) : {});
+const referencedTags = computed(() => policy.value ? regionReferences(policy.value) : new Set<string>());
+const tagsDirty = computed(() => JSON.stringify(normalizeRegionTags(tagDraft.value))
+  !== JSON.stringify(normalizeRegionTags(publishedTags.value)));
+const tagsValidation = computed(() => validateRegionTags(tagDraft.value, referencedTags.value));
+const availableTags = computed(() => Object.values(publishedTags.value).filter(tag => tag.active).length);
+const registeredNodes = ref<RegisteredNode[]>([]);
+const nodeChoicesError = ref('');
+const nodeChoicesLoading = ref(false);
+const regionName = (id?: string) => id && Object.hasOwn(publishedTags.value, id) ? publishedTags.value[id]?.name ?? id : id;
 const active = computed(() => policy.value?.dispatchEnabled ?? status.value?.dispatchEnabled === true);
 const validation = computed(() => draft.value ? serializeDraft(draft.value) : undefined);
 const validationError = computed(() => validation.value && 'error' in validation.value ? validation.value.error : undefined);
@@ -89,6 +106,9 @@ function adopt(value: Topology) {
   runPlan?.abort();
   policy.value = value;
   draft.value = toDraft(value);
+  tagDraft.value = inferRegionTags(value);
+  tagError.value = '';
+  workspaceError.value = '';
   conflict.value = false;
   result.value = undefined;
 }
@@ -129,7 +149,7 @@ async function save() {
   } catch (e) {
     if (!life.signal.aborted) {
       if (errorCode(e) === 409) conflict.value = true;
-      else policyError.value = errorText(e, '保存未确认，原草稿仍保留。请核对节点 ID、区域和容量后重试。');
+      else policyError.value = errorText(e, '保存未确认，原草稿仍保留。请刷新已登记节点与区域标签，并检查容量后重试。');
     }
   } finally { saving.value = false; }
 }
@@ -138,6 +158,7 @@ function discard() {
   if (!policy.value || saving.value) return;
   draft.value = toDraft(policy.value);
   policyError.value = '';
+  workspaceError.value = '';
 }
 
 async function loadRuntime() {
@@ -153,9 +174,51 @@ async function loadRuntime() {
   } finally { runtimeLoading.value = false; }
 }
 
-function showRuntime() {
-  display.value = 'runtime';
-  void loadRuntime();
+async function refreshNodes() {
+  if (nodeChoicesLoading.value) return;
+  nodeChoicesLoading.value = true;
+  nodeChoicesError.value = '';
+  try { registeredNodes.value = await fetchNodeOptions(life.signal); }
+  catch (e) {
+    if (!life.signal.aborted) nodeChoicesError.value = errorText(e, '暂时无法读取已登记节点，请刷新后重试。');
+  } finally { nodeChoicesLoading.value = false; }
+}
+
+function show(view: View) {
+  if (display.value === view || saving.value) return;
+  if (dirty.value || tagsDirty.value) {
+    workspaceError.value = '请先保存或放弃当前草稿，再切换工作区。';
+    return;
+  }
+  workspaceError.value = '';
+  saved.value = '';
+  display.value = view;
+  if (view === 'policy') void refreshNodes();
+  if (view === 'runtime') void loadRuntime();
+}
+
+function discardTags() {
+  if (!policy.value || saving.value) return;
+  tagDraft.value = inferRegionTags(policy.value);
+  tagError.value = '';
+  workspaceError.value = '';
+}
+
+async function saveTags() {
+  if (!policy.value || !tagsDirty.value || !canEdit.value || saving.value || conflict.value || tagsValidation.value) return;
+  saving.value = true;
+  tagError.value = '';
+  saved.value = '';
+  try {
+    const value = await updateRegionTags(policy.value.revision, normalizeRegionTags(tagDraft.value), life.signal);
+    adopt(value);
+    saved.value = `区域标签已保存，修订 ${value.revision}。调度开关未变更。`;
+  } catch (e) {
+    if (!life.signal.aborted) {
+      if (errorCode(e) === 409) conflict.value = true;
+      else tagError.value = errorText(e, '保存区域标签未确认，草稿仍保留。请检查仍被引用的标签。');
+    }
+  } finally { saving.value = false; }
 }
 
 function time(value: number | string) {
@@ -203,32 +266,44 @@ async function run() {
           <template v-else>
             <div class="grid gap-3 sm:grid-cols-3">
               <div class="rounded-md border bg-muted p-3"><p class="text-xs text-muted-foreground">已发布修订</p><strong>{{ policy?.revision }}</strong></div>
-              <div class="rounded-md border bg-muted p-3"><p class="text-xs text-muted-foreground">已配置区域</p><strong>{{ overview.length }}</strong></div>
+              <div class="rounded-md border bg-muted p-3"><p class="text-xs text-muted-foreground">已配置区域</p><strong>{{ availableTags }}</strong></div>
               <div class="rounded-md border bg-muted p-3"><p class="text-xs text-muted-foreground">已分配设备</p><strong>{{ Object.keys(policy?.deviceRegions || {}).length }}</strong></div>
             </div>
             <div class="mt-3 flex flex-wrap gap-2" aria-label="集群编排工作区">
-              <Button :type="display === 'preview' ? 'primary' : 'default'" @click="display = 'preview'">选路预演</Button>
-              <Button :type="display === 'policy' ? 'primary' : 'default'" @click="display = 'policy'">策略与拓扑</Button>
-              <Button :type="display === 'runtime' ? 'primary' : 'default'" @click="showRuntime">会话与审计</Button>
+              <Button :type="display === 'preview' ? 'primary' : 'default'" @click="show('preview')">选路预演</Button>
+              <Button :type="display === 'policy' ? 'primary' : 'default'" @click="show('policy')">策略与拓扑</Button>
+              <Button :type="display === 'tags' ? 'primary' : 'default'" @click="show('tags')">区域标签</Button>
+              <Button :type="display === 'runtime' ? 'primary' : 'default'" @click="show('runtime')">会话与审计</Button>
             </div>
           </template>
         </Card>
         <Alert v-if="policyError" type="error" show-icon :message="policyError" />
+        <Alert v-if="workspaceError" type="warning" show-icon :message="workspaceError" />
+        <template v-if="display === 'tags' && policy && canEdit">
+          <Alert v-if="saved" type="success" show-icon :message="saved" />
+          <RegionTagEditor
+            :draft="tagDraft" :published="publishedTags" :referenced="referencedTags" :revision="policy.revision"
+            :busy="saving" :dirty="tagsDirty" :conflict="conflict" :error="tagError" :validation-error="tagsValidation"
+            @save="saveTags" @discard="discardTags" @sync="refreshPolicy"
+          />
+        </template>
         <template v-if="display === 'policy' && draft && canEdit">
           <Alert v-if="saved" type="success" show-icon :message="saved" />
           <Card v-if="overview.length" title="已发布区域拓扑">
             <div class="grid max-h-80 gap-2 overflow-auto sm:grid-cols-2 lg:grid-cols-3" aria-label="区域拓扑">
               <article v-for="[region, item] in overview" :key="region" class="min-w-0 rounded-md border p-2">
-                <strong class="break-all">{{ region }}</strong>
+                <strong class="break-all">{{ regionName(region) }}</strong>
                 <p class="text-xs text-muted-foreground">{{ item.nodes.length }} 个节点 · {{ item.devices }} 台已分配设备</p>
                 <p class="mt-1 break-all text-sm">{{ item.nodes.join(' · ') || '未配置媒体节点' }}</p>
-                <p class="mt-1 break-all text-xs text-muted-foreground">备用优先级：{{ Array.isArray(policy?.fallbacks[region]) ? policy?.fallbacks[region]?.join(' → ') : '不跨区域' }}</p>
+                <p class="mt-1 break-all text-xs text-muted-foreground">备用优先级：{{ Array.isArray(policy?.fallbacks[region]) ? policy?.fallbacks[region]?.map(regionName).join(' → ') : '不跨区域' }}</p>
               </article>
             </div>
           </Card>
           <PolicyEditor
             :draft="draft" :busy="saving" :dirty="dirty" :live="active" :conflict="conflict" :validation-error="validationError"
-            @save="save" @discard="discard" @sync="refreshPolicy"
+            :region-tags="publishedTags" :node-choices="registeredNodes" :node-choices-error="nodeChoicesError"
+            :node-choices-loading="nodeChoicesLoading"
+            @save="save" @discard="discard" @sync="refreshPolicy" @refresh-nodes="refreshNodes"
           />
         </template>
         <template v-if="display === 'runtime' && canEdit">
@@ -243,7 +318,7 @@ async function run() {
                   <strong class="break-all">{{ lease.deviceId }}</strong>
                   <div class="flex max-w-full flex-wrap gap-1"><Tag v-for="op in lease.operation.split('+')" :key="op">{{ operationLabel(op) }}</Tag></div>
                 </div>
-                <p class="break-all text-sm">{{ lease.region }} / {{ lease.nodeId }} · {{ reasons[lease.reason as RoutingReason] || lease.reason }}</p>
+                <p class="break-all text-sm">{{ regionName(lease.region) }} / {{ lease.nodeId }} · {{ reasons[lease.reason as RoutingReason] || lease.reason }}</p>
                 <p class="break-all text-xs">会话绑定 ID：{{ lease.leaseId }}</p>
                 <p v-if="lease.sessionId" class="break-all text-xs">媒体会话 ID：{{ lease.sessionId }}</p>
                 <p class="text-xs text-muted-foreground">{{ time(lease.createdAt) }}</p>
@@ -281,7 +356,7 @@ async function run() {
           <div class="grid gap-3 md:grid-cols-3">
             <div class="rounded-md border bg-muted p-3">
               <p class="text-xs text-muted-foreground">设备归属</p>
-              <p class="font-semibold">{{ result.homeRegion || '未分配' }}</p><p class="break-all text-xs text-muted-foreground">{{ result.deviceId }}</p>
+              <p class="font-semibold">{{ regionName(result.homeRegion) || '未分配' }}</p><p class="break-all text-xs text-muted-foreground">{{ result.deviceId }}</p>
             </div>
             <div class="rounded-md border bg-muted p-3">
               <p class="text-xs text-muted-foreground">媒体节点</p>
@@ -304,7 +379,7 @@ async function run() {
                 <strong>{{ node.id }}</strong>
                 <Tag :color="node.id === result.decision.nodeId ? 'success' : 'default'">{{ node.id === result.decision.nodeId ? '已选中' : health[node.health] }}</Tag>
               </div>
-              <p class="mt-2 text-xs text-muted-foreground">{{ node.region }} · 平台活动会话 {{ node.active }}/{{ node.capacity }}</p>
+              <p class="mt-2 text-xs text-muted-foreground">{{ regionName(node.region) }} · 平台活动会话 {{ node.active }}/{{ node.capacity }}</p>
               <p class="mt-1 text-sm">{{ eligibility.get(node.id) || '满足本次功能要求' }}</p>
             </article>
           </div>

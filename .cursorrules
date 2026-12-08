@@ -16,6 +16,7 @@
 - 页面结构、布局、组件使用必须严格参考`playground/`目录下的对应示例
 - 保持与playground示例一致的设计语言和交互模式
 - 使用相同的组件库和样式规范
+- **管理表单例外**：新建、编辑管理表单的交互遵循 `docs/skills/voglander-management-forms/SKILL.md`；仍复用 Vben 组件和现有主题。
 
 ### 2. API对接规范
 - 基于`apps/web-antd/api/Voglander.openapi.json`文件中的接口定义进行开发

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { Alert, Button, Card, Space, Tag } from 'ant-design-vue';
+import { Alert, Button, Space, Tag } from 'ant-design-vue';
 import { useRouter } from 'vue-router';
 import { requestClient } from '#/api/request';
 
@@ -45,12 +45,13 @@ onMounted(read);
 </script>
 
 <template>
-  <Card title="GB28181 协议验证台">
-    <template #extra>
+  <section aria-labelledby="protocol-lab-title" class="min-w-0 border-t pt-3">
+    <header class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h3 id="protocol-lab-title" class="text-sm font-semibold">GB28181 协议验证台</h3>
       <Tag v-if="state?.available" :color="state.enabled ? 'green' : 'default'">{{ state.enabled ? '已开启' : '已关闭' }}</Tag>
       <Tag v-else-if="state">运行依赖未部署</Tag>
-    </template>
-    <p class="mb-4 text-sm opacity-75">仅站点管理员可用。单站 Compose 的验证台使用独立的模拟服务，不会把演练设备、录像或告警写进真实业务。</p>
+    </header>
+    <p class="mb-4 text-sm text-muted-foreground">仅站点管理员可用。单站 Compose 的验证台使用独立的模拟服务，不会把演练设备、录像或告警写进真实业务。</p>
     <Alert v-if="failure" :message="failure" type="warning" show-icon class="mb-4" />
     <Space wrap>
       <Button v-if="state?.available" type="primary" :loading="busy" @click="toggle">{{ state.enabled ? '关闭协议验证台' : '开启协议验证台' }}</Button>
@@ -58,5 +59,5 @@ onMounted(read);
       <Button :disabled="busy" @click="read">重新读取</Button>
     </Space>
     <p v-if="feedback" class="mt-3 text-sm" role="status">{{ feedback }}</p>
-  </Card>
+  </section>
 </template>

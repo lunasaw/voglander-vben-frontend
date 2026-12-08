@@ -8,7 +8,10 @@ import { Alert, Button, Card, Descriptions, Spin, Tag } from 'ant-design-vue';
 import { getZlmProtocolStatus } from '#/api/media/zlm-query';
 import { $t } from '#/locales';
 
-const props = defineProps<{ nodeKey: string }>();
+const props = withDefaults(
+  defineProps<{ nodeKey: string; active?: boolean }>(),
+  { active: true },
+);
 const diagnostics = ref<null | ZlmProtocolStatus>(null);
 const loading = ref(false);
 const failed = ref(false);
@@ -22,14 +25,22 @@ const buttonText = computed(() =>
   ),
 );
 let sequence = 0;
+let controller: AbortController | undefined;
+function cancel() {
+  controller?.abort();
+  sequence++;
+  loading.value = false;
+}
 
 async function refresh() {
+  if (!props.active || loading.value) return;
   const request = ++sequence;
+  controller = new AbortController();
   loading.value = true;
   failed.value = false;
   diagnostics.value = null;
   try {
-    const result = await getZlmProtocolStatus(props.nodeKey);
+    const result = await getZlmProtocolStatus(props.nodeKey, controller.signal);
     if (request === sequence) diagnostics.value = result;
   } catch {
     if (request === sequence) failed.value = true;
@@ -41,13 +52,19 @@ async function refresh() {
 watch(
   () => props.nodeKey,
   () => {
-    sequence++;
+    cancel();
     diagnostics.value = null;
     loading.value = false;
     failed.value = false;
   },
 );
-onBeforeUnmount(() => sequence++);
+watch(
+  () => props.active,
+  (active) => {
+    if (!active) cancel();
+  },
+);
+onBeforeUnmount(cancel);
 </script>
 
 <template>

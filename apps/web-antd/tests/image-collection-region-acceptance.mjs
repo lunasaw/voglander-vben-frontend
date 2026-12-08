@@ -130,6 +130,30 @@ try {
     'PASS Tianyan transfers only region code/version and capture history is scoped',
   );
 
+  if (offlineLookup) {
+    const historyPicker = page
+      .getByTestId('image-region-control')
+      .filter({ visible: true });
+    await historyPicker.getByTestId('image-region-open').click();
+    await historyPicker.getByTestId('shared-region-catalog-picker').waitFor();
+    for (const code of path) {
+      await historyPicker.getByTestId(`image-region-${code}`).click();
+    }
+    const [scopeChange] = await Promise.all([
+      response('POST', '/image-collection-tasks/getPage'),
+      historyPicker.getByTestId('image-region-apply').click(),
+    ]);
+    assert.equal(scopeChange.request().postDataJSON()?.regionCode, regionCode);
+    assert.equal(
+      scopeChange.request().postDataJSON()?.regionVersion,
+      regionVersion,
+    );
+    await result(scopeChange);
+    await historyPicker
+      .getByTestId('shared-region-catalog-picker')
+      .waitFor({ state: 'hidden' });
+  }
+
   const [cameraResponse] = await Promise.all([
     response('GET', `/image-collection-tasks/regions/${regionCode}/cameras`),
     page.getByTestId('image-collection-create').click(),
@@ -151,8 +175,17 @@ try {
   assert.ok(camera, 'Expected enrolled synthetic camera is not eligible');
   if (offlineLookup) {
     const drawer = page.getByRole('dialog');
-    await drawer.getByRole('button', { name: '更换区域', exact: true }).click();
+    await drawer.getByTestId('image-region-open').click();
+    await drawer.getByTestId('shared-region-catalog-picker').waitFor();
     await searchCanonicalCode(drawer, '/image-collection-tasks/regions/lookup');
+    const [updatedCandidates] = await Promise.all([
+      response('GET', `/image-collection-tasks/regions/${regionCode}/cameras`),
+      drawer.getByTestId('image-region-apply').click(),
+    ]);
+    await result(updatedCandidates);
+    await drawer
+      .getByTestId('shared-region-catalog-picker')
+      .waitFor({ state: 'hidden' });
     console.log(
       'PASS both page entry points search the same canonical code/version offline',
     );

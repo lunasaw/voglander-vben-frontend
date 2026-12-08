@@ -25,25 +25,16 @@ const page = (...items: ImageApi.CollectionRegion[]) => ({
   items,
   regionVersion: 'fixture-v1',
 });
-const Select = {
-  emits: ['change'],
-  props: ['options', 'value'],
-  template:
-    '<select :value="value" @change="$emit(\'change\', $event.target.value)"><option disabled value=""></option><option v-for="item in options" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
-};
-
 function mountPicker() {
   return mount(CollectionRegionPicker, {
     global: {
       stubs: {
         AAlert: true,
         AButton: { template: '<button><slot /></button>' },
-        ASelect: Select,
         ASpace: { template: '<div><slot /></div>' },
         ATag: true,
         Alert: true,
         Button: { template: '<button><slot /></button>' },
-        Select,
         Space: { template: '<div><slot /></div>' },
         Tag: true,
       },
@@ -70,15 +61,19 @@ describe('collection administrative region picker', () => {
     try {
       await wrapper.get('button').trigger('click');
       await flushPromises();
-      await wrapper.get('select').setValue('440000');
+      await wrapper.get('[data-testid="image-region-440000"]').trigger('click');
       const older = catalog.list.mock.calls[1]?.[1] as AbortSignal;
-      await wrapper.get('select').setValue('350000');
+      await wrapper.get('[data-testid="region-picker-root"]').trigger('click');
+      await flushPromises();
+      await wrapper.get('[data-testid="image-region-350000"]').trigger('click');
       await flushPromises();
       expect(older.aborted).toBe(true);
       pending(page(region('440100', '广州')));
       await flushPromises();
       expect(wrapper.text()).toContain('福州');
       expect(wrapper.text()).not.toContain('广州');
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      await wrapper.get('[data-testid="image-region-apply"]').trigger('click');
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
         { regionCode: '350000', regionVersion: 'fixture-v1' },
       ]);
@@ -109,6 +104,8 @@ describe('collection administrative region picker', () => {
       await wrapper
         .get('[data-testid="region-catalog-result-440100"]')
         .trigger('click');
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      await wrapper.get('[data-testid="image-region-apply"]').trigger('click');
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
         { regionCode: '440100', regionVersion: 'fixture-v1' },
       ]);
@@ -116,6 +113,22 @@ describe('collection administrative region picker', () => {
         { q: '440100', regionVersion: 'fixture-v1', source: 'offline' },
         expect.any(AbortSignal),
       );
+    } finally {
+      wrapper.unmount();
+    }
+  });
+  it('does not apply an in-progress regional change when the panel is collapsed', async () => {
+    catalog.list.mockReset().mockResolvedValue(page(region('440100', '广州')));
+    const wrapper = mountPicker();
+    try {
+      await wrapper.get('[data-testid="image-region-open"]').trigger('click');
+      await flushPromises();
+      await wrapper.get('[data-testid="image-region-440100"]').trigger('click');
+      await wrapper.get('[data-testid="image-region-open"]').trigger('click');
+      expect(
+        wrapper.find('[data-testid="shared-region-catalog-picker"]').exists(),
+      ).toBe(false);
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     } finally {
       wrapper.unmount();
     }

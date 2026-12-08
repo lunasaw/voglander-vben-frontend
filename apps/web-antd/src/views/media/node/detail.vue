@@ -1,12 +1,24 @@
 <script lang="ts" setup>
+import type { Ref } from 'vue';
+
 import type { MediaNodeApi } from '#/api/media/medianode';
 import type { ZlmQueryApi } from '#/api/media/zlm-query';
 
-import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  computed,
+  h,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAccess } from '@vben/access';
 import { Page } from '@vben/common-ui';
+import { getTabKey } from '@vben/stores';
 import {
   ArrowLeft,
   CarbonPower,
@@ -48,17 +60,37 @@ import { setCurrentNodeKey } from '#/utils/node-state';
 import ProtocolDiagnostics from './protocol-diagnostics.vue';
 
 import { isNodeOnline } from './data';
+import { createForegroundPoll } from './foreground-poll';
 
 const { hasAccessByCodes } = useAccess();
 const route = useRoute();
 const router = useRouter();
 const nodeStore = useNodeStore();
 
-// 获取节点Key参数
-const nodeKey = computed(() => route.params.nodeKey as string);
-const nodeName = computed(
-  () => (route.query.nodeName as string) || nodeKey.value,
+// Vben keeps separate keyed views alive, including v-show DOM-cached tabs.
+const ownTab = getTabKey(route);
+const nodeKey = ref(
+  typeof route.params.nodeKey === 'string' ? route.params.nodeKey : '',
 );
+const nodeName =
+  typeof route.query.nodeName === 'string'
+    ? route.query.nodeName
+    : nodeKey.value;
+const mountedViewer = ref(false);
+const browserVisible = ref(document.visibilityState !== 'hidden');
+const allowed = hasAccessByCodes(['Media:Node:List']);
+const foreground = computed(
+  () =>
+    allowed &&
+    mountedViewer.value &&
+    browserVisible.value &&
+    Boolean(nodeKey.value) &&
+    route.params.nodeKey === nodeKey.value &&
+    getTabKey(route) === ownTab,
+);
+let session: AbortController | undefined;
+let firstReadFinished = false;
+let restartTimer: ReturnType<typeof setTimeout> | undefined;
 
 // 加载状态
 const loading = ref(false);
@@ -91,111 +123,72 @@ const savingConfig = ref<null | string>(null);
 // 配置项搜索状态
 const configSearchText = ref<string>('');
 
-// 检查权限
-if (!hasAccessByCodes(['Media:Node:List'])) {
+if (!allowed) {
   message.error('您没有查看节点详情的权限');
   router.push('/media/node');
 }
 
-// 获取版本信息
-async function fetchVersion() {
-  versionLoading.value = true;
+const nodePoll = createForegroundPoll(
+  async (signal) => nodeSelectorRef.value?.refresh(signal),
+  10_000,
+);
+
+async function read<T>(
+  busy: Ref<boolean>,
+  query: (key: string, signal: AbortSignal) => Promise<T>,
+  apply: (data: T) => void,
+  fail?: () => void,
+) {
+  const active = session;
+  if (!foreground.value || !active || busy.value) return false;
+  busy.value = true;
   try {
-    const data = await getZlmVersion(nodeKey.value);
-    versionData.value = data;
-  } catch (error) {
-    console.error('获取版本信息失败:', error);
-    message.error('获取版本信息失败');
+    const data = await query(nodeKey.value, active.signal);
+    if (active !== session || active.signal.aborted) return false;
+    apply(data);
+    return true;
+  } catch {
+    if (active === session && !active.signal.aborted) fail?.();
+    return false;
   } finally {
-    versionLoading.value = false;
+    if (active === session) busy.value = false;
   }
 }
 
-// 获取API列表
-async function fetchApiList() {
-  const requestedNode = nodeKey.value;
-  apiListLoading.value = true;
-  apiListFailed.value = false;
-  try {
-    const data = await getZlmApiList(requestedNode);
-    if (requestedNode === nodeKey.value) {
+const fetchVersion = () =>
+  read(versionLoading, getZlmVersion, (data) => {
+    versionData.value = data;
+  });
+const fetchApiList = () => {
+  if (!apiListLoading.value) apiListFailed.value = false;
+  return read(
+    apiListLoading,
+    getZlmApiList,
+    (data) => {
       apiListData.value = data;
-    }
-  } catch {
-    if (requestedNode === nodeKey.value) {
+    },
+    () => {
       apiListData.value = [];
       apiListFailed.value = true;
-    }
-  } finally {
-    if (requestedNode === nodeKey.value) {
-      apiListLoading.value = false;
-    }
-  }
-}
-
-// 获取网络线程负载
-async function fetchThreadsLoad() {
-  threadsLoadLoading.value = true;
-  try {
-    const data = await getZlmThreadsLoad(nodeKey.value);
+    },
+  );
+};
+const fetchThreadsLoad = () =>
+  read(threadsLoadLoading, getZlmThreadsLoad, (data) => {
     threadsLoadData.value = data;
-  } catch (error) {
-    console.error('获取网络线程负载失败:', error);
-    message.error('获取网络线程负载失败');
-  } finally {
-    threadsLoadLoading.value = false;
-  }
-}
-
-// 获取后台线程负载
-async function fetchWorkThreadsLoad() {
-  workThreadsLoadLoading.value = true;
-  try {
-    const data = await getZlmWorkThreadsLoad(nodeKey.value);
+  });
+const fetchWorkThreadsLoad = () =>
+  read(workThreadsLoadLoading, getZlmWorkThreadsLoad, (data) => {
     workThreadsLoadData.value = data;
-  } catch (error) {
-    console.error('获取后台线程负载失败:', error);
-    message.error('获取后台线程负载失败');
-  } finally {
-    workThreadsLoadLoading.value = false;
-  }
-}
-
-// 获取对象统计
-async function fetchStatistic() {
-  statisticLoading.value = true;
-  try {
-    const data = await getZlmStatistic(nodeKey.value);
+  });
+const fetchStatistic = () =>
+  read(statisticLoading, getZlmStatistic, (data) => {
     statisticData.value = data;
-  } catch (error) {
-    console.error('获取对象统计失败:', error);
-    message.error('获取对象统计失败');
-  } finally {
-    statisticLoading.value = false;
-  }
-}
-
-// 获取服务器配置
-async function fetchServerConfig() {
-  serverConfigLoading.value = true;
-  try {
-    const data = await getZlmServerConfig(nodeKey.value);
+  });
+const fetchServerConfig = () =>
+  read(serverConfigLoading, getZlmServerConfig, (data) => {
     serverConfigData.value = data;
-  } catch (error) {
-    console.error('获取服务器配置失败:', error);
-    message.error('获取服务器配置失败');
-  } finally {
-    serverConfigLoading.value = false;
-  }
-}
-
-// 节点列表加载完成的处理
-function onNodeListLoaded(_nodes: MediaNodeApi.MediaNodeVO[]) {
-  // 确保当前节点Key也设置到全局状态
-  if (nodeKey.value) {
-    nodeStore.setCurrentNodeKey(nodeKey.value);
-  }
-}
+  });
 
 // 开始编辑单个配置项
 function startEditConfigItem(key: string, value: string) {
@@ -216,7 +209,8 @@ function cancelEditConfigItem() {
 
 // 保存单个配置项
 async function saveConfigItem(key: string) {
-  if (!editingConfig.value) return;
+  const active = session;
+  if (!foreground.value || !active || !editingConfig.value) return;
 
   savingConfig.value = key;
   try {
@@ -226,6 +220,7 @@ async function saveConfigItem(key: string) {
     };
 
     await setZlmServerConfig(configData, nodeKey.value);
+    if (active !== session) return;
     message.success($t('media.node.query.configSaved'));
 
     // 取消编辑状态
@@ -234,10 +229,11 @@ async function saveConfigItem(key: string) {
     // 重新获取配置以确保数据同步
     await fetchServerConfig();
   } catch (error) {
+    if (active !== session) return;
     console.error('保存配置项失败:', error);
     message.error($t('media.node.query.saveFailed'));
   } finally {
-    savingConfig.value = null;
+    if (active === session) savingConfig.value = null;
   }
 }
 
@@ -259,11 +255,12 @@ function handleConfigCardClick(event: Event) {
   }
 }
 
-// 刷新所有数据
-async function refreshAllData() {
+async function refreshAllData(notify = true) {
+  const active = session;
+  if (!foreground.value || !active || loading.value) return;
   loading.value = true;
   try {
-    const results = await Promise.allSettled([
+    const results = await Promise.all([
       fetchVersion(),
       fetchApiList(),
       fetchThreadsLoad(),
@@ -271,50 +268,22 @@ async function refreshAllData() {
       fetchStatistic(),
       fetchServerConfig(),
     ]);
-
-    // 同时刷新节点列表
-    if (nodeSelectorRef.value) {
-      await nodeSelectorRef.value.refresh();
-    }
-
-    // 统计成功和失败的数量
-    const successful = results.filter(
-      (result) => result.status === 'fulfilled',
-    ).length;
-    const failed = results.filter(
-      (result) => result.status === 'rejected',
-    ).length;
-
-    if (failed === 0) {
-      message.success('数据刷新成功');
-    } else if (successful > 0) {
-      message.warning(
-        `数据部分刷新成功（${successful}/${results.length}），部分接口可能无响应`,
-      );
-    } else {
-      message.error('数据刷新失败，请检查节点状态');
-    }
-
-    // 记录失败的请求
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') {
-        const apiNames = [
-          '版本信息',
-          'API列表',
-          '网络线程负载',
-          '后台线程负载',
-          '对象统计',
-          '服务器配置',
-        ];
-        console.error(`${apiNames[index]}获取失败:`, result.reason);
-      }
-    });
-  } catch (error) {
-    console.error('刷新数据时发生意外错误:', error);
-    message.error('刷新数据时发生意外错误');
+    if (active !== session || active.signal.aborted) return;
+    firstReadFinished = true;
+    if (!notify) return;
+    const succeeded = results.filter(Boolean).length;
+    if (succeeded === results.length) message.success('数据刷新成功');
+    else if (succeeded)
+      message.warning(`数据部分刷新成功（${succeeded}/${results.length}）`);
+    else message.error('数据刷新失败，请检查节点状态');
   } finally {
-    loading.value = false;
+    if (active === session) loading.value = false;
   }
+}
+
+function manualRefresh() {
+  void nodePoll.refresh();
+  void refreshAllData();
 }
 
 // 返回列表
@@ -324,6 +293,8 @@ function goBack() {
 
 // 重启服务器
 async function restartServer() {
+  const active = session;
+  if (!foreground.value || !active) return;
   if (!hasAccessByCodes(['Media:Node:Edit'])) {
     message.error('您没有重启节点的权限');
     return;
@@ -333,7 +304,7 @@ async function restartServer() {
   const confirmed = await new Promise((resolve) => {
     Modal.confirm({
       title: '确认重启服务器',
-      content: `确定要重启节点 "${nodeName.value}" 的服务器吗？重启后可能会导致正在进行的流媒体服务中断。`,
+      content: `确定要重启节点 "${nodeName}" 的服务器吗？重启后可能会导致正在进行的流媒体服务中断。`,
       okText: '确认重启',
       okType: 'danger',
       cancelText: '取消',
@@ -342,21 +313,25 @@ async function restartServer() {
     });
   });
 
-  if (!confirmed) {
+  if (!confirmed || active !== session) {
     return;
   }
 
   restartLoading.value = true;
   try {
     await restartZlmServer(nodeKey.value);
+    if (active !== session) return;
     message.success('服务器重启请求已发送，正在等待服务器响应...');
 
     // 保持加载状态10秒，然后自动刷新数据
-    setTimeout(() => {
-      refreshAllData();
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => {
+      if (active !== session) return;
+      void refreshAllData();
       restartLoading.value = false;
     }, 10_000);
   } catch (error) {
+    if (active !== session) return;
     console.error('重启服务器失败:', error);
     message.error('重启服务器失败');
     restartLoading.value = false;
@@ -368,10 +343,7 @@ async function onNodeSwitch(
   selectedNodeKey: null | number | string,
   selectedNode?: MediaNodeApi.MediaNodeVO,
 ) {
-  if (!selectedNodeKey) {
-    nodeStore.clearCurrentNodeKey();
-    return;
-  }
+  if (!foreground.value || !selectedNodeKey) return;
 
   const nodeKeyStr = String(selectedNodeKey);
   if (nodeKeyStr === nodeKey.value) {
@@ -404,9 +376,6 @@ async function onNodeSwitch(
       key: 'node_switch_msg',
     });
 
-    // 更新全局节点状态
-    nodeStore.setCurrentNodeKey(nodeKeyStr);
-
     // 更新路由参数
     await router.push({
       name: 'MediaNodeDetail',
@@ -418,7 +387,7 @@ async function onNodeSwitch(
       },
     });
 
-    // 路由变更后会自动触发数据刷新（通过watch监听nodeKey变化）
+    // A manually selected node opens its own Vben tab.
   } catch (error) {
     console.error('节点切换失败:', error);
     message.error({
@@ -433,6 +402,7 @@ const searchInputRef = ref();
 
 // 键盘快捷键处理
 function handleKeyDown(event: KeyboardEvent) {
+  if (!foreground.value) return;
   // Ctrl+F 或 Cmd+F 聚焦搜索框
   if ((event.ctrlKey || event.metaKey) && event.key === 'f') {
     event.preventDefault();
@@ -691,51 +661,56 @@ const configStats = computed(() => {
   };
 });
 
-// 监听节点Key变化，自动刷新数据
-watch(nodeKey, async (newNodeKey, oldNodeKey) => {
-  if (newNodeKey && newNodeKey !== oldNodeKey) {
-    try {
-      // 同步新 nodeKey 到全局模块镜像，保证后续 /zlm/api 请求头携带正确的 X-Node-Key
-      setCurrentNodeKey(newNodeKey);
-      nodeStore.setCurrentNodeKey(newNodeKey);
-
-      // 清理旧数据
-      versionData.value = null;
-      apiListData.value = [];
-      threadsLoadData.value = [];
-      workThreadsLoadData.value = [];
-      statisticData.value = null;
-      serverConfigData.value = [];
-
-      // 取消任何编辑状态
-      cancelEditConfigItem();
-
-      // 刷新所有数据
-      await refreshAllData();
-    } catch (error) {
-      console.error('节点切换时刷新数据失败:', error);
-      message.error('节点切换时刷新数据失败，请手动刷新');
+function updateVisibility() {
+  browserVisible.value = document.visibilityState !== 'hidden';
+}
+watch(
+  foreground,
+  (visible) => {
+    if (visible) {
+      session = new AbortController();
+      setCurrentNodeKey(nodeKey.value);
+      nodeStore.setCurrentNodeKey(nodeKey.value);
+      nodePoll.setActive(true);
+      if (!firstReadFinished) void refreshAllData(false);
+    } else {
+      session?.abort();
+      session = undefined;
+      nodePoll.setActive(false);
+      clearTimeout(restartTimer);
+      for (const status of [
+        loading,
+        versionLoading,
+        apiListLoading,
+        threadsLoadLoading,
+        workThreadsLoadLoading,
+        statisticLoading,
+        serverConfigLoading,
+        restartLoading,
+      ]) {
+        status.value = false;
+      }
+      savingConfig.value = null;
     }
-  }
-});
+  },
+  { flush: 'sync' },
+);
 
-// 组件挂载时加载数据
-onMounted(async () => {
-  // 同步路由参数中的 nodeKey 到全局模块镜像（请求拦截器据此注入 X-Node-Key）
-  // 必须在首次 refreshAllData() 之前执行，否则 /zlm/api 请求会因缺少 node key 而失败
-  if (nodeKey.value) {
-    setCurrentNodeKey(nodeKey.value);
-    nodeStore.setCurrentNodeKey(nodeKey.value);
-  }
-
-  await refreshAllData();
-
-  // 添加键盘快捷键监听
+onMounted(() => {
+  document.addEventListener('visibilitychange', updateVisibility);
   window.addEventListener('keydown', handleKeyDown);
+  updateVisibility();
+  mountedViewer.value = true;
 });
-
-// 组件卸载时移除事件监听
-onUnmounted(() => {
+onActivated(() => {
+  mountedViewer.value = true;
+});
+onDeactivated(() => {
+  mountedViewer.value = false;
+});
+onBeforeUnmount(() => {
+  mountedViewer.value = false;
+  document.removeEventListener('visibilitychange', updateVisibility);
   window.removeEventListener('keydown', handleKeyDown);
 });
 </script>
@@ -772,9 +747,11 @@ onUnmounted(() => {
                   ref="nodeSelectorRef"
                   :model-value="nodeKey"
                   :show-container="false"
+                  :auto-select="false"
+                  :allow-clear="false"
+                  manual-refresh
                   :placeholder="$t('media.node.query.selectNode')"
                   @node-switch="onNodeSwitch"
-                  @node-list-loaded="onNodeListLoaded"
                   style="min-width: 300px"
                 />
               </div>
@@ -782,7 +759,7 @@ onUnmounted(() => {
               <Button
                 type="primary"
                 :loading="loading"
-                @click="refreshAllData"
+                @click="manualRefresh"
                 :title="$t('media.node.query.refreshData')"
               >
                 <RotateCw class="mr-1 size-4" />
@@ -1046,7 +1023,7 @@ onUnmounted(() => {
         </Spin>
       </Card>
 
-      <ProtocolDiagnostics :node-key="nodeKey" />
+      <ProtocolDiagnostics :node-key="nodeKey" :active="foreground" />
 
       <!-- API列表 -->
       <Card>

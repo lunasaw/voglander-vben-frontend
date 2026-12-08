@@ -1,0 +1,43 @@
+{
+  "create": {
+    "begin": "Start time",
+    "channels": "Scan channels",
+    "defaultChannels": "All authorized synthetic channels",
+    "description": "Choose a detector and authorized channels. Synthetic characters are for rehearsal only; person detection does not identify people.",
+    "detector": "Detector",
+    "duration": "Task duration (seconds)",
+    "end": "End time",
+    "failure": "Could not create the task. Check the template settings or try again.",
+    "fixtureHint": "Start test media manually only if needed. This does not submit a task or start detection.",
+    "fixtureSection": "Prepare synthetic media",
+    "input": "Detector and channels",
+    "interval": "Scan interval (seconds)",
+    "invalidArchive": "Choose a valid recording time range in the past",
+    "person": "YOLO person detection",
+    "personHint": "Detects people without matching identities across cameras.",
+    "subject": "Synthetic character",
+    "syntheticFace": "Synthetic character matching",
+    "template": "Task template",
+    "timing": "Execution timing",
+    "title": "New visual task",
+    "trigger": "+ New task",
+    "startFixture": "Start synthetic cameras",
+    "submit": "Start detection",
+    "amber": "Orange-shirt character A",
+    "navy": "Blue-shirt character B",
+    "modes": {
+      "SINGLE_LIVE": {
+        "label": "Live snapshot",
+        "note": "Scan the current frame of each authorized channel once."
+      },
+      "CONTINUOUS_LIVE": {
+        "label": "Continuous observation",
+        "note": "Scan on a fixed interval and keep observed hits."
+      },
+      "ARCHIVE": {
+        "label": "Archive search",
+        "note": "Search a recording time range for matching events."
+      }
+    }
+  }
+}

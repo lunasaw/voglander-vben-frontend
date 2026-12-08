@@ -4,6 +4,7 @@ import type { CascadePlatformApi } from '#/api/cascade/platform';
 
 import { useAccess } from '@vben/access';
 
+import { z } from '#/adapter/form';
 import { $t } from '#/locales';
 
 /** 注册状态 Tag 选项（在线绿/离线灰/注册中蓝/失败红）。 */
@@ -30,10 +31,27 @@ const REGISTER_STATUS_OPTIONS = [
   },
 ];
 
+const gbIdentifierInput = {
+  autocomplete: 'off',
+  inputmode: 'numeric',
+} as const;
+
+function gbIdentifierRule(field: 'localClientId' | 'platformId') {
+  const required = $t(`cascade.platform.msg.${field}Required`);
+  return z
+    .string({ error: required })
+    .min(1, { error: required })
+    .regex(/^[0-9]{20}$/, {
+      error: $t(`cascade.platform.msg.${field}Format`),
+    });
+}
+
 /**
  * 平台管理表单 Schema（新增/编辑）
  */
-export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
+export function usePlatformFormSchema(
+  isEditMode = false,
+): Array<Exclude<VbenFormSchema, { type: 'group' }>> {
   return [
     // 隐藏字段：主键ID（编辑模式透传）
     {
@@ -49,12 +67,13 @@ export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
     {
       component: 'Input',
       componentProps: {
+        ...gbIdentifierInput,
         placeholder: $t('cascade.platform.placeholder.platformId'),
         disabled: isEditMode,
       },
       fieldName: 'platformId',
       label: $t('cascade.platform.field.platformId'),
-      rules: 'required',
+      rules: gbIdentifierRule('platformId'),
       formItemClass: 'col-span-2',
     },
     // 上级平台 IP 和端口
@@ -94,11 +113,12 @@ export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
     {
       component: 'Input',
       componentProps: {
+        ...gbIdentifierInput,
         placeholder: $t('cascade.platform.placeholder.localClientId'),
       },
       fieldName: 'localClientId',
       label: $t('cascade.platform.field.localClientId'),
-      rules: 'required',
+      rules: gbIdentifierRule('localClientId'),
     },
     {
       component: 'Input',
@@ -189,6 +209,50 @@ export function usePlatformFormSchema(isEditMode = false): VbenFormSchema[] {
       fieldName: 'charset',
       label: $t('cascade.platform.field.charset'),
       formItemClass: 'col-span-2',
+    },
+  ];
+}
+
+/** Keep protocol defaults and form validation in one schema, then group for the drawer. */
+export function usePlatformDrawerSchema(isEditMode = false): VbenFormSchema[] {
+  const fields = usePlatformFormSchema(isEditMode);
+  const essentials = new Set([
+    'platformId',
+    'platformIp',
+    'platformPort',
+    'localClientId',
+  ]);
+  const credentials = new Set(['username', 'password']);
+
+  return [
+    ...fields.filter(({ fieldName }) => fieldName === 'id'),
+    {
+      type: 'group',
+      name: 'platform-connection',
+      title: $t('cascade.platform.form.connection'),
+      collapsible: false,
+      children: fields.filter(({ fieldName }) => essentials.has(fieldName)),
+    },
+    {
+      type: 'group',
+      name: 'platform-authentication',
+      title: $t('cascade.platform.form.authentication'),
+      collapsible: true,
+      defaultCollapsed: true,
+      children: fields.filter(({ fieldName }) => credentials.has(fieldName)),
+    },
+    {
+      type: 'group',
+      name: 'platform-advanced',
+      title: $t('cascade.platform.form.advanced'),
+      collapsible: true,
+      defaultCollapsed: true,
+      children: fields.filter(
+        ({ fieldName }) =>
+          fieldName !== 'id' &&
+          !essentials.has(fieldName) &&
+          !credentials.has(fieldName),
+      ),
     },
   ];
 }

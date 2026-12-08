@@ -1,4 +1,5 @@
 import type { Topology } from './policy';
+import type { RegionTags, RegisteredNode } from './region-tags';
 
 import { requestClient } from '#/api/request';
 
@@ -33,3 +34,8 @@ export const fetchTopology = (signal?: AbortSignal) => requestClient.get<Topolog
 export const updateTopology = (data: Topology, signal?: AbortSignal) => requestClient.put<Topology>(`${base}/topology`, data, options(signal));
 export const fetchAllocations = (signal?: AbortSignal) => requestClient.get<RouteAllocation[]>(`${base}/allocations`, { ...options(signal), params: { limit: 50 } });
 export const fetchAudit = (signal?: AbortSignal) => requestClient.get<PolicyAudit[]>(`${base}/audit`, { ...options(signal), params: { limit: 50 } });
+
+export const fetchNodeOptions = (signal?: AbortSignal) =>
+  requestClient.get<RegisteredNode[]>(`${base}/node-options`, options(signal));
+export const updateRegionTags = (revision: number, regionTags: RegionTags, signal?: AbortSignal) =>
+  requestClient.put<Topology>(`${base}/region-tags`, { revision, regionTags }, options(signal));

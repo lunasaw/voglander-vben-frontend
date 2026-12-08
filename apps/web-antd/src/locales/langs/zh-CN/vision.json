@@ -1,0 +1,43 @@
+{
+  "create": {
+    "begin": "开始时间",
+    "channels": "扫描机位",
+    "defaultChannels": "全部授权合成机位",
+    "description": "选择检测方式和已有授权机位。合成角色仅用于演练；人形检测不识别身份。",
+    "detector": "检测类型",
+    "duration": "任务时长（秒）",
+    "end": "结束时间",
+    "failure": "未能创建任务，请检查模板参数或稍后重试。",
+    "fixtureHint": "仅在需要演练素材时手动启动。启动媒体不会自动创建任务或开始识别。",
+    "fixtureSection": "合成媒体准备",
+    "input": "检测与机位",
+    "interval": "扫描间隔（秒）",
+    "invalidArchive": "请选择有效的过去录像时段",
+    "person": "YOLO 人形检测",
+    "personHint": "人形检测仅识别人形，不做跨机位身份关联。",
+    "subject": "合成角色",
+    "syntheticFace": "合成角色匹配",
+    "template": "任务模板",
+    "timing": "执行时间",
+    "title": "新建视觉任务",
+    "trigger": "+ 新建任务",
+    "startFixture": "启动合成机位",
+    "submit": "发起检测",
+    "amber": "橙衣角色 A",
+    "navy": "蓝衣角色 B",
+    "modes": {
+      "SINGLE_LIVE": {
+        "label": "在线快照",
+        "note": "扫描现有授权机位的当前画面，一轮即结束。"
+      },
+      "CONTINUOUS_LIVE": {
+        "label": "持续观察",
+        "note": "按设定间隔扫描，记录实际命中。"
+      },
+      "ARCHIVE": {
+        "label": "录像检索",
+        "note": "按过去的录像时段查找事件。"
+      }
+    }
+  }
+}

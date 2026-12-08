@@ -1,3 +1,5 @@
+import type { SampleHistoryEvent } from '#/components/sample-device-history';
+
 import { requestClient } from '#/api/request';
 
 /**
@@ -69,6 +71,8 @@ export namespace DeviceApi {
     registerTime?: number;
     keepaliveTime?: number;
     channelCount?: number; // S1 新增：该设备下通道数
+    startupExample?: boolean;
+    startupHistory?: SampleHistoryEvent[];
     extend?: string;
     extendInfo?: ExtendInfoVO;
     // GB28181-2022 §9.11 订阅意图开关状态（后端批量回填）
