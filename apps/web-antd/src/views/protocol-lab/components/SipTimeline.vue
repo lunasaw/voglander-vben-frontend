@@ -22,6 +22,7 @@ const props = defineProps<{
   /** 空态提示文案。 */
   emptyText?: string;
   events: LabEvent[];
+  showProtocolFields?: boolean;
 }>();
 
 /** 最新事件在顶部。 */
@@ -38,6 +39,11 @@ function timeOf(ts: number): string {
 /** 摘要：PTZ 带方向+速度+hex，其它取关键字段。 */
 function summaryOf(ev: LabEvent): string {
   const d = ev.data ?? {};
+  if (props.showProtocolFields) {
+    return ['direction', 'status', 'code', 'sn', 'channelCount', 'count', 'expires', 'expire', 'moving']
+      .filter((key) => ['boolean', 'number', 'string'].includes(typeof d[key]))
+      .map((key) => `${key}=${d[key]}`).join(' · ');
+  }
   if (ev.topic === 'clientcmd.ptz') {
     const parsed = d.parsed ?? {};
     const dir = parsed.direction ?? '?';
