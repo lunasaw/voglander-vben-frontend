@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RegionCatalogEntry } from '#/api/region-catalog';
+
 import type { EventRow } from './api/types';
 import type { WorkbenchBasemap } from './map/base-layers';
 import type { MapPin } from './map/WorkbenchMap.vue';
@@ -6,9 +8,13 @@ import type { MapPin } from './map/WorkbenchMap.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useAccess } from '@vben/access';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
+import RegionCatalogSearch from '#/components/RegionCatalogSearch.vue';
+
+import { lookupTianyanRegions } from './api';
 import EvidencePane from './evidence/EvidencePane.vue';
 import EvidenceThumb from './evidence/EvidenceThumb.vue';
 import WorkbenchMap from './map/WorkbenchMap.vue';
@@ -83,6 +89,7 @@ const {
 const route = useRoute();
 const router = useRouter();
 const access = useAccessStore();
+const { hasAccessByCodes } = useAccess();
 const user = useUserStore();
 const mapFocus = computed(() => isTianyanMapFocus(route));
 const browserWebGL = supportsNormalWebGL();
@@ -189,6 +196,29 @@ function openBucket(code: string, label: string) {
     label,
     hasChildren: true,
     level: selectedRegion.value ? 'CITY' : 'PROVINCE',
+  });
+}
+function browseLookupRegion(entry: RegionCatalogEntry, version: string) {
+  if (version !== capabilities.value?.regionVersion) return;
+  browseRegion(entry, undefined, true);
+}
+
+const collectionRegion = computed(
+  () => regionPath.value.at(-1) ?? selectedRegion.value,
+);
+const canOpenRegionCollection = computed(
+  () =>
+    !!collectionRegion.value &&
+    !!capabilities.value?.regionVersion &&
+    hasAccessByCodes(['Image:Collection:Query']),
+);
+async function openRegionCollection() {
+  const regionCode = collectionRegion.value?.code;
+  const regionVersion = capabilities.value?.regionVersion;
+  if (!canOpenRegionCollection.value || !regionCode || !regionVersion) return;
+  await router.push({
+    path: '/image/collection',
+    query: { regionCode, regionVersion },
   });
 }
 function clickPin(id: string) {
@@ -358,6 +388,11 @@ onBeforeUnmount(() => {
           aria-label="行政区域筛选"
         >
           <strong>行政区域筛选</strong>
+          <RegionCatalogSearch
+            :lookup="lookupTianyanRegions"
+            :region-version="capabilities?.regionVersion"
+            @select="browseLookupRegion"
+          />
           <div class="ty-path">
             <button type="button" @click="browseRegion()">全部</button>
             <button
@@ -400,6 +435,14 @@ onBeforeUnmount(() => {
             @click="applyRegion"
           >
             应用范围
+          </button>
+          <button
+            v-if="canOpenRegionCollection"
+            type="button"
+            data-testid="tianyan-open-region-collection"
+            @click="openRegionCollection"
+          >
+            查看该区域的图像采集
           </button>
         </section>
         <section

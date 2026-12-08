@@ -1,3 +1,8 @@
+import type {
+  RegionCatalogEntry,
+  RegionCatalogSelection,
+} from '../region-catalog';
+
 export const IMAGE_FORMAT_CODES = ['JPEG', 'PNG', 'WEBP'] as const;
 export type ImageFormatCode = (typeof IMAGE_FORMAT_CODES)[number];
 export type ImageAssetStatus =
@@ -80,7 +85,42 @@ export namespace ImageApi {
     formats?: string[];
   }
 
-  export interface CollectionCreateReq {
+  export interface CollectionRegionBinding {
+    deviceId: string;
+    channelId: string;
+    regionCode: string;
+  }
+
+  export interface CollectionRegionAssignments {
+    bindings: CollectionRegionBinding[];
+    regionVersion: string;
+    revision: number;
+    source: 'DATABASE' | 'LEGACY' | 'NONE';
+  }
+
+  export type CollectionRegionAssignmentUpdate = Pick<
+    CollectionRegionAssignments,
+    'bindings' | 'regionVersion' | 'revision'
+  >;
+
+  export type CollectionRegionSelection = RegionCatalogSelection;
+  export type CollectionRegion = RegionCatalogEntry;
+
+  export interface CollectionRegionCamera {
+    deviceId: string;
+    deviceName?: string;
+    channelId: string;
+    channelName?: string;
+    protocol?: string;
+    regionCode: string;
+  }
+
+  export interface CollectionRegionPage<T> {
+    items: T[];
+    regionVersion: string;
+  }
+
+  export interface CollectionCreateReq extends Partial<CollectionRegionSelection> {
     taskName: string;
     collectionMode: ImageCollectionMode;
     deviceId: string;
@@ -97,15 +137,17 @@ export namespace ImageApi {
     state?: string;
     taskId: string;
   }
-  export interface CollectionQueryReq {
+  export interface CollectionQueryReq extends Partial<CollectionRegionSelection> {
     taskName?: string;
     collectionMode?: string;
     state?: string;
     deviceId?: string;
     channelId?: string;
   }
-  export interface CollectionVO {
+  export interface CollectionVO extends Partial<CollectionRegionSelection> {
     taskId: string;
+    regionLabel?: string;
+    regionPath?: Array<Pick<RegionCatalogEntry, 'code' | 'label'>>;
     taskName?: string;
     taskMode?: string;
     collectionMode?: ImageCollectionMode;

@@ -50,11 +50,14 @@ import TaskProgress from '#/views/task/center/TaskProgress.vue';
 
 import CollectionCreateDrawer from './components/CollectionCreateDrawer.vue';
 import CollectionDetailDrawer from './components/CollectionDetailDrawer.vue';
+import CollectionRegionPicker from './components/CollectionRegionPicker.vue';
 import CollectionRescheduleDrawer from './components/CollectionRescheduleDrawer.vue';
 import {
   collectionFormValuesToQuery,
   collectionQueryFromRoute,
   collectionQueryToRoute,
+  collectionRegionErrorStatus,
+  collectionRegionFromValues,
   collectionTaskIdFromRoute,
   useCollectionGridFormSchema,
 } from './data';
@@ -68,7 +71,12 @@ const initialContext = {
   deviceId: initialFilters.deviceId,
 };
 const currentFilters = ref<ImageApi.CollectionQueryReq>(initialFilters);
+const regionFilter = ref(collectionRegionFromValues(route.query));
 const listError = ref(false);
+const staleRegion = ref(false);
+let queryTicket = 0;
+let abortList: AbortController | undefined;
+let latestList: ImageApi.CollectionListResp = { items: [], total: 0 };
 const actionBusy = ref<string>();
 
 const canQuery = computed(() => hasAccessByCodes(['Image:Collection:Query']));
@@ -173,19 +181,34 @@ const [Grid, gridApi] = useVbenVxeGrid({
     proxyConfig: {
       ajax: {
         query: async ({ page }, formValues) => {
-          const filters = collectionFormValuesToQuery(formValues);
+          const filters = {
+            ...collectionFormValuesToQuery(formValues),
+            regionCode: regionFilter.value?.regionCode,
+            regionVersion: regionFilter.value?.regionVersion,
+          };
+          abortList?.abort();
+          const request = new AbortController();
+          abortList = request;
+          const ticket = ++queryTicket;
           listError.value = false;
+          staleRegion.value = false;
           try {
             const result = await getImageCollectionPage(
               { page: page.currentPage, size: page.pageSize },
               filters,
+              request.signal,
             );
+            if (ticket !== queryTicket) return latestList;
+            latestList = result;
             currentFilters.value = filters;
             await syncQuery(filters);
             return result;
           } catch (error) {
+            if (ticket !== queryTicket || request.signal.aborted)
+              return latestList;
             listError.value = true;
-            throw error;
+            staleRegion.value = collectionRegionErrorStatus(error) === 409;
+            return { items: [], total: 0 };
           }
         },
       },
@@ -213,6 +236,7 @@ function showCreate() {
     .setData({
       channelId: currentFilters.value.channelId,
       deviceId: currentFilters.value.deviceId,
+      ...regionFilter.value,
     })
     .open();
 }
@@ -348,11 +372,33 @@ async function clearContext(field: 'channelId' | 'deviceId') {
   await gridApi.query(filters);
 }
 
+async function updateRegionFilter(
+  selection?: ImageApi.CollectionRegionSelection,
+) {
+  regionFilter.value = selection;
+  await gridApi.formApi.setFieldValue('deviceId', undefined);
+  await gridApi.formApi.setFieldValue('channelId', undefined);
+  const filters = collectionFormValuesToQuery(
+    await gridApi.formApi.getValues(),
+  );
+  gridApi.formApi.setLatestSubmissionValues(filters);
+  await gridApi.query(filters);
+}
+
+function filterByRegionSnapshot(row: ImageApi.CollectionVO) {
+  const selection = collectionRegionFromValues({
+    regionCode: row.regionCode,
+    regionVersion: row.regionVersion,
+  });
+  if (selection) void updateRegionFilter(selection);
+}
+
 const routeFilterFingerprint = computed(() =>
   stableFingerprint(collectionQueryFromRoute(route.query)),
 );
 watch(routeFilterFingerprint, async () => {
   const filters = collectionQueryFromRoute(route.query);
+  regionFilter.value = collectionRegionFromValues(route.query);
   if (stableFingerprint(filters) === stableFingerprint(currentFilters.value)) {
     return;
   }
@@ -455,6 +501,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
   stopFallback();
+  abortList?.abort();
   listRefresher.dispose();
   sse.close();
 });
@@ -472,7 +519,12 @@ onBeforeUnmount(() => {
           :status="livePresentation.status"
           :text="livePresentation.text"
         />
-        <Button v-if="canCreate" type="primary" @click="showCreate">
+        <Button
+          v-if="canCreate"
+          data-testid="image-collection-create"
+          type="primary"
+          @click="showCreate"
+        >
           {{ $t('image.collections.action.create') }}
         </Button>
       </Space>
@@ -493,11 +545,19 @@ onBeforeUnmount(() => {
       :title="$t('image.common.forbidden')"
     />
     <div v-else class="collection-page">
+      <CollectionRegionPicker
+        :model-value="regionFilter"
+        @update:model-value="updateRegionFilter"
+      />
       <Alert
         v-if="listError"
         type="error"
         show-icon
-        :message="$t('image.collections.error.load')"
+        :message="
+          staleRegion
+            ? '行政区划版本已更新，请重新选择区域。'
+            : $t('image.collections.error.load')
+        "
       >
         <template #action>
           <a @click="gridApi.query">{{ $t('common.retry') }}</a>
@@ -548,6 +608,24 @@ onBeforeUnmount(() => {
             <small class="text-muted-foreground block truncate">
               {{ row.deviceId || '-' }} / {{ row.channelId || '-' }}
             </small>
+            <Tag v-if="row.regionCode" class="mt-1">
+              {{
+                row.regionPath
+                  ?.map((part: { label: string }) => part.label)
+                  .join(' / ') ||
+                row.regionLabel ||
+                '创建时区划'
+              }}
+              · {{ row.regionCode }} · {{ row.regionVersion }}
+            </Tag>
+            <Button
+              v-if="row.regionCode && row.regionVersion"
+              size="small"
+              type="link"
+              @click.stop="filterByRegionSnapshot(row)"
+            >
+              按创建时区划筛选
+            </Button>
           </div>
         </template>
 

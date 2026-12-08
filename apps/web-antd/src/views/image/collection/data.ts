@@ -26,6 +26,29 @@ function routeText(value: unknown, maxLength = 160) {
   return text && text.length <= maxLength ? text : undefined;
 }
 
+/** Accept both transport status and the API's numeric business status. */
+export function collectionRegionErrorStatus(failure: unknown) {
+  const error = failure as {
+    response?: { data?: { code?: number | string }; status?: number };
+    status?: number;
+  };
+  const http = error?.response?.status ?? error?.status;
+  const code = Number(error?.response?.data?.code);
+  if (http === 403 || http === 409) return http;
+  if (code === 710018 || code === 403) return 403;
+  return code === 409 ? 409 : 'unknown';
+}
+
+export function collectionRegionFromValues(
+  values: Record<string, unknown>,
+): ImageApi.CollectionRegionSelection | undefined {
+  const regionCode = routeText(values.regionCode, 6);
+  const regionVersion = routeText(values.regionVersion, 96);
+  return regionCode && /^\d{6}$/.test(regionCode) && regionVersion
+    ? { regionCode, regionVersion }
+    : undefined;
+}
+
 export function collectionQueryFromRoute(
   routeQuery: Record<string, unknown>,
 ): ImageApi.CollectionQueryReq {
@@ -45,6 +68,7 @@ export function collectionQueryFromRoute(
       ? state
       : undefined,
     taskName: routeText(routeQuery.taskName),
+    ...collectionRegionFromValues(routeQuery),
   };
 }
 
@@ -60,6 +84,8 @@ export function collectionQueryToRoute(filters: ImageApi.CollectionQueryReq) {
           'channelId',
           'collectionMode',
           'deviceId',
+          'regionCode',
+          'regionVersion',
           'state',
           'taskName',
         ].includes(key) &&
@@ -86,6 +112,7 @@ export function collectionFormValuesToQuery(
       ? (values.state as string)
       : undefined,
     taskName: routeText(values.taskName),
+    ...collectionRegionFromValues(values),
   };
 }
 
@@ -199,6 +226,7 @@ export function normalizedCollectionFingerprint(
     collectionMode: request.collectionMode,
     deviceId: request.deviceId,
     intervalSeconds: request.intervalSeconds,
+    ...collectionRegionFromValues({ ...request }),
     retentionPolicy: request.retentionPolicy,
     scheduleEndTime: request.scheduleEndTime,
     scheduleStartTime: request.scheduleStartTime,
