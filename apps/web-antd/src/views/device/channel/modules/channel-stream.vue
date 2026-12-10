@@ -13,6 +13,7 @@ import {
 
 import CloudRecordingPanel from './cloud-recording-panel.vue';
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from './live-recovery';
+import { createPlaybackTrace } from './playback-trace';
 import { playbackSeekRange, recordInterval, recordingDuration } from './stream-policy';
 
 const props = defineProps<{ channelId: string; deviceId: string; title: string }>();
@@ -99,12 +100,14 @@ async function connect(range?: DeviceRecordRange, recover = false) {
   status.value = '正在等待设备和媒体服务';
   const request = new AbortController();
   operation = request;
+  const trace = range ? createPlaybackTrace(request.signal) : undefined;
   let stage: PlaybackStage = 'session';
   try {
     const id = await enqueue(async () => {
       if (request.signal.aborted) return;
       // Don't abort session acquisition itself: if it completes after a close, we
       // must release its reference. Stop/acquire are ordered for reusable stream IDs.
+      trace?.mark('request-start');
       const result = range
         ? await startChannelPlayback(range)
         : await liveStart({ deviceId: props.deviceId, channelId: props.channelId, ...(recover && { recover: true }) }, 30_000, true);
@@ -117,6 +120,7 @@ async function connect(range?: DeviceRecordRange, recover = false) {
       return streamId;
     });
     if (!id || request.signal.aborted) return;
+    trace?.mark('session-ready');
     let leasePending = false;
     lease = setInterval(() => {
       if (leasePending) return;
@@ -143,8 +147,14 @@ async function connect(range?: DeviceRecordRange, recover = false) {
     rtc.ontrack = (event) => {
       if (video.value && event.track.kind === 'video' && !request.signal.aborted) {
         video.value.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+        trace?.watchFrame(video.value);
       }
     };
+    if (trace) {
+      rtc.oniceconnectionstatechange = () => {
+        if (['connected', 'completed'].includes(rtc.iceConnectionState)) trace.mark('ice-connected');
+      };
+    }
     rtc.onconnectionstatechange = () => {
       if (rtc.connectionState === 'failed' && !request.signal.aborted) {
         fail(diagnosePlayback('rtc'));
@@ -154,6 +164,7 @@ async function connect(range?: DeviceRecordRange, recover = false) {
     if (request.signal.aborted) return;
     const answer = await negotiateDeviceWebRtc(id, rtc.localDescription?.sdp ?? '', request.signal);
     if (request.signal.aborted) return;
+    trace?.mark('sdp-answer');
     await rtc.setRemoteDescription({ type: 'answer', sdp: answer });
     if (request.signal.aborted) return;
     if (!playing) {
