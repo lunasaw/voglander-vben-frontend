@@ -13,6 +13,7 @@ import {
 
 import CloudRecordingPanel from './cloud-recording-panel.vue';
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from './live-recovery';
+import { createPlaybackTrace } from './playback-trace';
 import { playbackSeekRange, recordInterval, recordingDuration } from './stream-policy';
 
 const props = defineProps<{ channelId: string; deviceId: string; title: string }>();
@@ -43,13 +44,18 @@ let firstFrame: ReturnType<typeof setTimeout> | undefined;
 let stall: ReturnType<typeof setInterval> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 let playing = false;
-let sessionWork = Promise.resolve();
+const sessionWork = { live: Promise.resolve(), recording: Promise.resolve() };
 const retrying = ref(false);
 const recovery = createLiveRecovery();
 
-function enqueue<T>(work: () => Promise<T>) {
-  const task = sessionWork.then(work);
-  sessionWork = task.then(() => {}, () => {});
+function enqueue<T>(kind: keyof typeof sessionWork, work: () => Promise<T>) {
+  // Live reuses channel-level IDs. A selected archive has its own ID and
+  // can start while obsolete live work drains. Serialize all archive work.
+  const previous = kind === 'recording'
+    ? sessionWork.recording
+    : Promise.all([sessionWork.live, sessionWork.recording]);
+  const task = previous.then(work);
+  sessionWork[kind] = task.then(() => {}, () => {});
   return task;
 }
 
@@ -65,7 +71,7 @@ function reset() {
   peer = undefined;
   const id = streamId;
   streamId = undefined;
-  if (id) void enqueue(() => liveStop(id)).catch(() => {});
+  if (id) void enqueue(playback ? 'recording' : 'live', () => liveStop(id)).catch(() => {});
   if (video.value) video.value.srcObject = null;
   playing = false;
 }
@@ -99,12 +105,14 @@ async function connect(range?: DeviceRecordRange, recover = false) {
   status.value = '正在等待设备和媒体服务';
   const request = new AbortController();
   operation = request;
+  const trace = range ? createPlaybackTrace(request.signal) : undefined;
   let stage: PlaybackStage = 'session';
   try {
-    const id = await enqueue(async () => {
+    const id = await enqueue(range ? 'recording' : 'live', async () => {
       if (request.signal.aborted) return;
       // Don't abort session acquisition itself: if it completes after a close, we
       // must release its reference. Stop/acquire are ordered for reusable stream IDs.
+      trace?.mark('request-start');
       const result = range
         ? await startChannelPlayback(range)
         : await liveStart({ deviceId: props.deviceId, channelId: props.channelId, ...(recover && { recover: true }) }, 30_000, true);
@@ -117,6 +125,7 @@ async function connect(range?: DeviceRecordRange, recover = false) {
       return streamId;
     });
     if (!id || request.signal.aborted) return;
+    trace?.mark('session-ready');
     let leasePending = false;
     lease = setInterval(() => {
       if (leasePending) return;
@@ -143,8 +152,14 @@ async function connect(range?: DeviceRecordRange, recover = false) {
     rtc.ontrack = (event) => {
       if (video.value && event.track.kind === 'video' && !request.signal.aborted) {
         video.value.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+        trace?.watchFrame(video.value);
       }
     };
+    if (trace) {
+      rtc.oniceconnectionstatechange = () => {
+        if (['connected', 'completed'].includes(rtc.iceConnectionState)) trace.mark('ice-connected');
+      };
+    }
     rtc.onconnectionstatechange = () => {
       if (rtc.connectionState === 'failed' && !request.signal.aborted) {
         fail(diagnosePlayback('rtc'));
@@ -154,6 +169,7 @@ async function connect(range?: DeviceRecordRange, recover = false) {
     if (request.signal.aborted) return;
     const answer = await negotiateDeviceWebRtc(id, rtc.localDescription?.sdp ?? '', request.signal);
     if (request.signal.aborted) return;
+    trace?.mark('sdp-answer');
     await rtc.setRemoteDescription({ type: 'answer', sdp: answer });
     if (request.signal.aborted) return;
     if (!playing) {
@@ -269,11 +285,11 @@ void connect();
       <Button :type="tab === 'cloud' ? 'primary' : 'default'" @click="tab = 'cloud'">云端录像</Button>
     </div>
     <form v-if="tab === 'records'" class="stream-tools" @submit.prevent="findRecords">
-      <label>开始 <input v-model="start" required type="datetime-local" /></label>
-      <label>结束 <input v-model="end" required type="datetime-local" /></label>
+      <label>开始 <input v-model="start" required step="1" type="datetime-local" /></label>
+      <label>结束 <input v-model="end" required step="1" type="datetime-local" /></label>
       <Button :loading="searching" html-type="submit">查询录像</Button>
     </form>
-    <p v-if="tab === 'records'">按设备所在地时间查询，单次最多 24 小时。</p>
+    <p v-if="tab === 'records'">按设备所在地时间查询，精确到秒，单次最多 24 小时。</p>
     <Alert v-if="tab === 'records' && searchError" :message="searchError" type="error" show-icon />
     <template v-if="tab === 'records' && records">
       <ul v-if="records.length" class="record-list">

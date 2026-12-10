@@ -137,7 +137,7 @@ function onCreate() {
     message.error($t('device.msg.noPermission'));
     return;
   }
-  formDrawerApi.setData({ platformOptions: platformOptions.value }).open();
+  formDrawerApi.setData({}).open();
 }
 
 function onBatchBind() {
@@ -153,9 +153,7 @@ function onEdit(row: CascadeChannelApi.CascadeChannelVO) {
     message.error($t('device.msg.noPermission'));
     return;
   }
-  formDrawerApi
-    .setData({ ...row, platformOptions: platformOptions.value })
-    .open();
+  formDrawerApi.setData({ ...row }).open();
 }
 
 async function onDelete(row: CascadeChannelApi.CascadeChannelVO) {

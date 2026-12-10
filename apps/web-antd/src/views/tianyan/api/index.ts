@@ -1,3 +1,5 @@
+import type { RegionLookup } from '#/api/region-catalog';
+
 import type {
   Aggregates,
   Capabilities,
@@ -30,6 +32,9 @@ const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
 export const evidenceMediaUrl = (path?: null | string) =>
   projectMediaUrl(path, location.origin, apiURL);
+
+export const lookupTianyanRegions: RegionLookup = (params, signal) =>
+  requestClient.get(`${base}/regions/lookup`, { ...silent, params, signal });
 
 export const tianyan = {
   aggregates: (params: EventQuery, signal: AbortSignal) =>

@@ -3,31 +3,32 @@ import type { AMapSdk, MapLayer, Marker, Surface } from '#/views/device/map/amap
 import type { ScanRound, TaskObservation } from './task-timeline';
 import type { SegmentState } from './route-work';
 import type { WalkingSdk } from './event-walking-route';
+import type { VisionTaskCreatePayload, VisionTaskDetector, VisionTaskTemplate } from './vision-task-create';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
-import { Alert, Button, Input, InputNumber, Progress, Select, Tag } from 'ant-design-vue';
+import { Alert, Button, Progress, Select, Tag } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
+import { $t } from '#/locales';
 import { loadSdk } from '#/views/device/map/amap';
 
 import { createWalkingPlanner } from './event-walking-route';
 import FacePreview from './face-preview.vue';
-import { missionModes, missionSignal, progressPercent } from './mission-state';
+import VisionTaskCreateDrawer from './VisionTaskCreateDrawer.vue';
+import { missionSignal, progressPercent } from './mission-state';
 import { baseLayerCoverage, MIN_TILE_COVERAGE } from './map-coverage';
 import { eventSegments, focusEvents, mapPosition, trackingPhases } from './task-timeline';
 import { createRouteWork } from './route-work';
 import { evidence } from './workspace';
 
-type Mode = 'ARCHIVE' | 'CONTINUOUS_LIVE' | 'SINGLE_LIVE';
-type Detector = 'PERSON' | 'SYNTHETIC_FACE';
 interface Task {
   id:string; name:string; mode:string; state:string; plannedCount:number; successful:number;
   failed:number; missed:number; cancelled:number; progressCurrent:number; progressTotal:number;
   lastExecutionId?:string; lastFailure?:string;
-  result?: {hits:number; errors:number; outcome:string; detector?:Detector; template?:Mode};
+  result?: {hits:number; errors:number; outcome:string; detector?:VisionTaskDetector; template?:VisionTaskTemplate};
 }
 interface EventPage { items: TaskObservation[]; before: string | null }
 interface Batch {
@@ -38,19 +39,12 @@ type MapSdk = AMapSdk & WalkingSdk & { Polyline?: new (options: object) => Marke
 const api = '/api/v1/synthetic-vision/tasks';
 const route = useRoute();
 const terminal = new Set(['CANCELLED','COMPLETED','FAILED','PARTIAL_COMPLETED']);
-const detectors = [{ label:'合成角色匹配',value:'SYNTHETIC_FACE' },{ label:'YOLO 人形检测',value:'PERSON' }];
-const actors = [{ label:'橙衣角色 A',value:'amber' },{ label:'蓝衣角色 B',value:'navy' }];
 const statusText:Record<string,string>={
   CANCELLED:'已停止',CANCELLING:'正在停止',COMPLETED:'已完成',FAILED:'失败',PARTIAL_COMPLETED:'部分完成',
   PAUSED:'已暂停',RUNNING:'运行中',SCHEDULED:'已调度',
 };
 const verdictText:Record<string,string>={ HIT:'命中',MISS:'未命中',ERROR:'采集或检测失败',OFFLINE:'机位离线' };
 const tasks = ref<Task[]>([]);
-const template = ref<Mode>('SINGLE_LIVE');
-const detector = ref<Detector>('SYNTHETIC_FACE');
-const subject = ref('amber');
-const seconds = ref(5);
-const channelIds=ref<string[]>([]);
 const channelOptions=ref<{label:string;name?:string;value:string}[]>([]);
 async function refreshChannels() {
   try {
@@ -58,9 +52,6 @@ async function refreshChannels() {
     if(!disposed) channelOptions.value=rows.map(row=>({label:`${row.name??'合成机位'} · ${row.channelId.slice(-6)}`,name:row.name,value:row.channelId}));
   } catch { /* All registered fixture sources remain the default. */ }
 }
-const duration = ref(90);
-const begin = ref('');
-const end = ref('');
 const selected = ref('');
 const current = ref<Task>();
 const rows = ref<TaskObservation[]>([]);
@@ -97,12 +88,12 @@ const pendingPaths = ref(0);
 const drawnPaths = ref(0);
 const host = ref<HTMLElement>();
 const satellite = ref(true);
-const composer = ref(false);
+const createDrawer = ref<InstanceType<typeof VisionTaskCreateDrawer>>();
+const createTrigger = ref<InstanceType<typeof Button>>();
 const lastSynced = ref(0);
 const serviceIssue = ref(false);
 const mediaLoading = ref(false);
 const evidenceMode = ref<'event'|'live'>('event');
-const modeInfo = computed(() => missionModes.find(mode=>mode.value===template.value)!);
 const autoFollow = ref(true);
 const hasCoordinate = computed(() => !!focus.value && !!mapPosition(focus.value));
 const running = computed(() => !!current.value && ['RUNNING','SCHEDULED'].includes(current.value.state));
@@ -318,7 +309,6 @@ async function refresh() {
       const defaultTask=list.items[0];
       if(typeof requestedTask==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(requestedTask)) void selectTask(requestedTask);
       else if(defaultTask) void selectTask(defaultTask.id);
-      else composer.value=true;
       serviceIssue.value=false;
       return;
     }
@@ -361,35 +351,27 @@ async function refresh() {
     if (generation!==guarded && !disposed) void refresh();
   }
 }
-async function create() {
-  if (busy.value) return;
+function restoreCreateFocus() {
+  void nextTick(() => createTrigger.value?.$el?.focus());
+}
+async function create(data: VisionTaskCreatePayload) {
+  if (busy.value) return false;
   issue.value='';
   notice.value='';
-  const data: Record<string,unknown>={template:template.value,detector:detector.value};
-  if(detector.value==='SYNTHETIC_FACE') data.subject=subject.value;
-  if(channelIds.value.length) data.channelIds=[...channelIds.value].sort();
-  if(template.value==='ARCHIVE') {
-    if (!begin.value || !end.value || new Date(begin.value) >= new Date(end.value) || new Date(end.value).getTime() > Date.now()) {
-      issue.value='请选择有效的过去录像时段';return;
-    }
-    data.begin=new Date(begin.value).toISOString();
-    data.end=new Date(end.value).toISOString();
-  }
-  if(template.value==='CONTINUOUS_LIVE') Object.assign(data,{periodSeconds:seconds.value,durationSeconds:duration.value});
   const signature=JSON.stringify(data);
   if(signature!==lastRequestSignature || !requestKey) {
     requestKey=crypto.randomUUID();
     lastRequestSignature=signature;
     lastScheduledStart=new Date(Date.now()+1_000).toISOString();
   }
-  if(template.value==='CONTINUOUS_LIVE') data.scheduledStart=lastScheduledStart;
+  if(data.template==='CONTINUOUS_LIVE') data.scheduledStart=lastScheduledStart;
   busy.value=true;
   try {
     const accepted=await requestClient.post<{id:string}>(api,data,{headers:{'Idempotency-Key':requestKey},suppressGlobalError:true});
     requestKey='';
-    composer.value=false;
     await selectTask(accepted.id);
-  } catch { issue.value='未能创建任务，请检查模板参数或稍后重试'; }
+    return true;
+  } catch { return false; }
   finally { busy.value=false; }
 }
 async function action(kind:'fixture'|'stop') {
@@ -625,37 +607,19 @@ onBeforeUnmount(()=>{
         </div>
         <div class="mission-actions">
           <span class="mission-fixture">合成演练环境</span>
-          <Button type="primary" :aria-expanded="composer" @click="composer=!composer">{{composer?'收起配置':'+ 新建任务'}}</Button>
+          <Button ref="createTrigger" type="primary" aria-haspopup="dialog" @click="createDrawer?.open()">{{ $t('vision.create.trigger') }}</Button>
         </div>
       </header>
 
-      <section v-if="composer" class="mission-composer mission-panel" aria-label="新建视觉任务">
-        <div class="mission-section-title"><h2>选择任务模板</h2><Button size="small" :disabled="busy" @click="action('fixture')">启动合成机位</Button></div>
-        <div class="mission-modes" aria-label="任务模板">
-          <button v-for="mode in missionModes" :key="mode.value" type="button" :aria-pressed="template===mode.value"
-            :class="{chosen:template===mode.value}" @click="template=mode.value">
-            <span>模板 {{mode.code}}</span><strong>{{mode.label}}</strong><small>{{mode.note}}</small>
-          </button>
-        </div>
-        <div class="mission-fields">
-          <label>检测类型 <Select v-model:value="detector" :options="detectors" aria-label="检测类型" /></label>
-          <label v-if="detector==='SYNTHETIC_FACE'">合成角色 <Select v-model:value="subject" :options="actors" aria-label="合成角色" /></label>
-          <template v-if="template==='CONTINUOUS_LIVE'">
-            <label>间隔（秒） <InputNumber v-model:value="seconds" aria-label="扫描间隔（秒）" :min="5" :max="300" /></label>
-            <label>时长（秒） <InputNumber v-model:value="duration" aria-label="任务时长（秒）" :min="5" :max="28800" /></label>
-          </template>
-          <template v-if="template==='ARCHIVE'">
-            <label>开始 <Input v-model:value="begin" aria-label="开始时间" type="datetime-local" /></label>
-            <label>结束 <Input v-model:value="end" aria-label="结束时间" type="datetime-local" /></label>
-          </template>
-          <label class="mission-channel-field">扫描机位
-            <Select v-model:value="channelIds" mode="multiple" :options="channelOptions" :max-tag-count="2"
-              placeholder="全部授权合成机位" aria-label="扫描机位" @dropdown-visible-change="open=>{ if(open) void refreshChannels(); }" />
-          </label>
-          <Button type="primary" :loading="busy" @click="create">发起检测</Button>
-        </div>
-        <p class="mission-hint">{{modeInfo.note}} 人形检测不做跨机位身份关联。</p>
-      </section>
+      <VisionTaskCreateDrawer
+        ref="createDrawer"
+        :busy="busy"
+        :channels="channelOptions"
+        :create="create"
+        @closed="restoreCreateFocus"
+        @fixture="action('fixture')"
+        @refresh-channels="refreshChannels"
+      />
       <Alert v-if="notice" :message="notice" type="info" show-icon />
       <Alert v-if="issue" :message="issue" type="warning" show-icon />
       <Alert v-if="serviceIssue" message="任务同步中断，画面保留最后一次同步结果，不代表实时状态。" type="warning" show-icon>

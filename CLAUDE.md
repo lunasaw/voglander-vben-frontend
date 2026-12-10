@@ -154,6 +154,8 @@ apps/web-antd/src/
 - 布局结构
 - 交互行为
 
+**管理表单例外**：新建、编辑管理表单的交互以[项目管理表单 skill](docs/skills/voglander-management-forms/SKILL.md)为准；Vben 组件与全站主题不变。
+
 **API 集成**: API 层位于 `apps/web-antd/src/api/`，按领域分目录，每个文件用 TypeScript `namespace` 聚合类型 + 请求函数：
 
 - `core/` - 认证、菜单、用户（`auth.ts` / `menu.ts` / `user.ts`）

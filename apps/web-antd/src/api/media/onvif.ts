@@ -1,3 +1,5 @@
+import type { SampleHistoryEvent } from '#/components/sample-device-history';
+
 import { requestClient } from '#/api/request';
 
 const root = '/api/v1/onvif';
@@ -7,6 +9,9 @@ export interface OnvifCamera {
   id: string;
   name: string;
   node: string;
+  startupExample?: boolean;
+  startupHistory?: SampleHistoryEvent[];
+  status?: 'offline';
 }
 
 export interface OnvifDiscovery {

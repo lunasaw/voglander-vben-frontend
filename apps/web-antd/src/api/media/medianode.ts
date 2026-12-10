@@ -119,9 +119,10 @@ async function getMediaNodeList(params?: MediaNodeApi.MediaNodeQueryParams) {
 /**
  * 获取启用的节点列表
  */
-async function getEnabledMediaNodeList() {
+async function getEnabledMediaNodeList(signal?: AbortSignal) {
   return requestClient.get<MediaNodeApi.MediaNodeListResp>(
     '/api/v1/mediaNode/listEnabled',
+    signal ? { signal, suppressGlobalError: true } : undefined,
   );
 }
 

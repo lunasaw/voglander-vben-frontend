@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RegionCatalogEntry } from '#/api/region-catalog';
+
 import type { EventRow } from './api/types';
 import type { WorkbenchBasemap } from './map/base-layers';
 import type { MapPin } from './map/WorkbenchMap.vue';
@@ -6,9 +8,13 @@ import type { MapPin } from './map/WorkbenchMap.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useAccess } from '@vben/access';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
+import RegionCatalogPicker from '#/components/RegionCatalogPicker.vue';
+
+import { lookupTianyanRegions } from './api';
 import EvidencePane from './evidence/EvidencePane.vue';
 import EvidenceThumb from './evidence/EvidenceThumb.vue';
 import WorkbenchMap from './map/WorkbenchMap.vue';
@@ -83,6 +89,7 @@ const {
 const route = useRoute();
 const router = useRouter();
 const access = useAccessStore();
+const { hasAccessByCodes } = useAccess();
 const user = useUserStore();
 const mapFocus = computed(() => isTianyanMapFocus(route));
 const browserWebGL = supportsNormalWebGL();
@@ -189,6 +196,29 @@ function openBucket(code: string, label: string) {
     label,
     hasChildren: true,
     level: selectedRegion.value ? 'CITY' : 'PROVINCE',
+  });
+}
+function browseLookupRegion(entry: RegionCatalogEntry, version: string) {
+  if (version !== capabilities.value?.regionVersion) return;
+  browseRegion(entry, undefined, true);
+}
+
+const collectionRegion = computed(
+  () => regionPath.value.at(-1) ?? selectedRegion.value,
+);
+const canOpenRegionCollection = computed(
+  () =>
+    !!collectionRegion.value &&
+    !!capabilities.value?.regionVersion &&
+    hasAccessByCodes(['Image:Collection:Query']),
+);
+async function openRegionCollection() {
+  const regionCode = collectionRegion.value?.code;
+  const regionVersion = capabilities.value?.regionVersion;
+  if (!canOpenRegionCollection.value || !regionCode || !regionVersion) return;
+  await router.push({
+    path: '/image/collection',
+    query: { regionCode, regionVersion },
   });
 }
 function clickPin(id: string) {
@@ -358,41 +388,23 @@ onBeforeUnmount(() => {
           aria-label="行政区域筛选"
         >
           <strong>行政区域筛选</strong>
-          <div class="ty-path">
-            <button type="button" @click="browseRegion()">全部</button>
-            <button
-              v-for="(part, i) in regionPath"
-              :key="part.code"
-              type="button"
-              @click="browseRegion(undefined, i + 1)"
-            >
-              {{ part.label }}
-            </button>
-          </div>
-          <input
-            v-model="regionQ"
-            type="search"
-            placeholder="按名称或编码筛选"
-            aria-label="筛选本级行政区"
+          <RegionCatalogPicker
+            v-model:query="regionQ"
+            :busy="regionBusy"
+            :lookup="lookupTianyanRegions"
+            :next="!!regionNext"
+            :path="regionPath"
+            :region-version="capabilities?.regionVersion"
+            :rows="regions"
+            test-id-prefix="tianyan-region"
+            @back="
+              (depth) =>
+                depth === 0 ? browseRegion() : browseRegion(undefined, depth)
+            "
+            @browse="browseRegion"
+            @lookup-select="browseLookupRegion"
+            @more="loadRegions(true)"
           />
-          <div class="ty-rows">
-            <button
-              v-for="region in regions"
-              :key="region.code"
-              type="button"
-              :data-testid="`tianyan-region-${region.code}`"
-              @click="browseRegion(region)"
-            >
-              {{ region.label }}
-              <small
-                >{{ region.code }}{{ region.hasChildren ? ' ›' : '' }}</small
-              >
-            </button>
-            <span v-if="regionBusy">加载行政区域…</span>
-            <button v-if="regionNext" type="button" @click="loadRegions(true)">
-              更多
-            </button>
-          </div>
           <button
             type="button"
             class="ty-primary"
@@ -400,6 +412,14 @@ onBeforeUnmount(() => {
             @click="applyRegion"
           >
             应用范围
+          </button>
+          <button
+            v-if="canOpenRegionCollection"
+            type="button"
+            data-testid="tianyan-open-region-collection"
+            @click="openRegionCollection"
+          >
+            查看该区域的图像采集
           </button>
         </section>
         <section
@@ -789,11 +809,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 65px 1fr;
   align-items: center;
-}
-.ty-path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 .ty-rows {
   display: grid;

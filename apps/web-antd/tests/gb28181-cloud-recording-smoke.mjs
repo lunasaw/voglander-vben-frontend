@@ -14,14 +14,14 @@ const browser=await chromium.launch({
 });
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 try{
-  await page.goto(host);
+  await page.goto(host,{waitUntil:'domcontentloaded'});
   await page.getByRole('textbox',{name:'请输入用户名'}).fill('admin');
   await page.locator('input[type=password]').fill(password);
   const login=page.waitForResponse(r=>r.url().endsWith('/api/auth/login'));
   await page.getByRole('button',{name:'login',exact:true}).click();
   assert.equal((await (await login).json()).code,0);
   await page.waitForURL(url=>!url.hash.startsWith('#/auth/'));
-  await page.goto(host+'/#/device/channel/34020000001320000011');
+  await page.goto(host+'/#/device/channel/34020000001320000011',{waitUntil:'domcontentloaded'});
   await page.getByRole('row').filter({hasText:/FFmpeg-1/}).getByRole('button',{name:'实时点播'}).click();
   await page.waitForFunction(()=>{const v=document.querySelector('video[aria-label="通道视频"]');return v?.videoWidth===640&&v.currentTime>1.2;});
   const stopped=page.waitForResponse(r=>r.url().endsWith('/api/v1/live/stop')&&r.request().method()==='POST');
@@ -49,4 +49,12 @@ try{
   assert.equal((await page.request.get(wrong.href)).status(),404);
   await page.screenshot({path:join(out,'cloud-recording-ui.png')});
   console.log('PASS: real GB28181 live automatically recorded, listed, played and verified with a scoped HTTP 206 MP4 grant');
+}catch(error){
+  const state=await page.evaluate(()=>Array.from(document.querySelectorAll('video'),v=>({
+    kind:v.getAttribute('aria-label')==='云端录像视频'?'archive':'other',
+    errorCode:v.error?.code??null,networkState:v.networkState,readyState:v.readyState,
+    width:v.videoWidth,height:v.videoHeight,time:v.currentTime,duration:Number.isFinite(v.duration)?v.duration:null,paused:v.paused,
+  }))).catch(()=>[]);
+  console.error('Cloud recording browser video state',JSON.stringify(state));
+  throw error;
 }finally{await browser.close();}

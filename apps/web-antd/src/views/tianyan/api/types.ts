@@ -1,3 +1,5 @@
+import type { RegionCatalogEntry } from '#/api/region-catalog';
+
 export type TargetType = 'PERSON_DEMO' | 'VEHICLE_DEMO';
 export type RouteMode = 'DRIVING' | 'WALKING';
 export type ObservationKind =
@@ -24,13 +26,7 @@ export interface Position {
   latitude: number;
   longitude: number;
 }
-export interface Region {
-  code: string;
-  hasChildren: boolean;
-  label: string;
-  level: string;
-  parentCode?: null | string;
-}
+export type Region = RegionCatalogEntry;
 export interface Page<T> {
   items: T[];
   nextCursor?: null | string;

@@ -11,6 +11,16 @@
     "status": "启停平台",
     "detail": "平台详情",
     "refreshScheduler": "刷新调度",
+    "form": {
+      "connection": "连接信息",
+      "authentication": "身份验证（可选）",
+      "advanced": "SIP 高级设置",
+      "description": "填写上级平台地址和本端国标 ID；其他参数可按需展开。",
+      "create": "创建平台",
+      "save": "保存更改",
+      "createSuccess": "平台已创建",
+      "saveSuccess": "更改已保存"
+    },
     "field": {
       "id": "ID",
       "platformId": "平台ID",
@@ -65,7 +75,8 @@
       "platformIdFormat": "平台ID必须符合国标20位格式",
       "platformIpRequired": "平台IP为必填项",
       "platformPortRequired": "平台端口为必填项",
-      "localClientIdRequired": "本端客户端ID为必填项"
+      "localClientIdRequired": "本端客户端ID为必填项",
+      "localClientIdFormat": "本端客户端ID必须为20位国标数字"
     },
     "placeholder": {
       "platformId": "请输入20位国标平台ID",
@@ -117,6 +128,36 @@
     },
     "help": {
       "cascadeChannelId": "对上级平台暴露的通道编码，必须符合国标20位规则"
+    },
+    "form": {
+      "destination": "对外映射",
+      "source": "本地来源",
+      "mapping": "对外通道编码",
+      "createHelp": "选择本地设备和通道，再选择上级平台，保存即可。",
+      "editHelp": "本地来源、上级平台和对外编码保持不变，仅可调整显示名称。",
+      "device": "本地设备",
+      "channel": "本地通道",
+      "chooseDevice": "选择本地设备",
+      "chooseChannel": "选择该设备的通道",
+      "chooseDeviceFirst": "先选择本地设备",
+      "choosePlatform": "选择上级平台",
+      "deriveHelp": "保存时，对外通道编码沿用所选本地通道的国标编码。",
+      "platformDisabled": "未启用",
+      "loading": "正在加载…",
+      "noDevices": "没有匹配的国标设备",
+      "noChannels": "没有匹配的通道",
+      "noPlatforms": "没有匹配的上级平台",
+      "retryDevices": "设备加载失败，重试",
+      "retryChannels": "通道加载失败，重试",
+      "retryPlatforms": "平台加载失败，重试",
+      "moreDevices": "加载更多设备",
+      "moreChannels": "加载更多通道",
+      "morePlatforms": "加载更多平台",
+      "invalidChannel": "该通道不是 20 位国标编码，不能直接映射",
+      "duplicate": "该上级平台已有这条通道或相同对外编码，请换一个通道或平台。",
+      "saveFailed": "未保存映射，已保留你的选择，请重试。",
+      "save": "保存映射",
+      "saved": "映射已保存"
     },
     "batchBind": {
       "title": "批量绑定通道",

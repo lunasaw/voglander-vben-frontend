@@ -11,6 +11,16 @@
     "status": "Enable/Disable",
     "detail": "Platform Detail",
     "refreshScheduler": "Refresh Scheduler",
+    "form": {
+      "connection": "Connection",
+      "authentication": "Authentication (optional)",
+      "advanced": "Advanced SIP settings",
+      "description": "Enter the upstream address and the local GB28181 ID. Expand the other settings if needed.",
+      "create": "Create platform",
+      "save": "Save changes",
+      "createSuccess": "Platform created",
+      "saveSuccess": "Changes saved"
+    },
     "field": {
       "id": "ID",
       "platformId": "Platform ID",
@@ -65,7 +75,8 @@
       "platformIdFormat": "Platform ID must be 20-digit GB28181 format",
       "platformIpRequired": "Platform IP is required",
       "platformPortRequired": "Platform port is required",
-      "localClientIdRequired": "Local client ID is required"
+      "localClientIdRequired": "Local client ID is required",
+      "localClientIdFormat": "Local client ID must be a 20-digit GB28181 ID"
     },
     "placeholder": {
       "platformId": "Enter 20-digit GB28181 platform ID",
@@ -117,6 +128,36 @@
     },
     "help": {
       "cascadeChannelId": "Channel ID exposed to upstream platform, must follow GB28181 20-digit rule"
+    },
+    "form": {
+      "destination": "Published mapping",
+      "source": "Local source",
+      "mapping": "Published channel ID",
+      "createHelp": "Select a local device and channel, choose an upstream platform, then save.",
+      "editHelp": "The source, platform and published ID stay the same. Only the display name can change.",
+      "device": "Local device",
+      "channel": "Local channel",
+      "chooseDevice": "Choose a local device",
+      "chooseChannel": "Choose a channel for this device",
+      "chooseDeviceFirst": "Choose a local device first",
+      "choosePlatform": "Choose an upstream platform",
+      "deriveHelp": "The published ID uses the selected channel’s existing GB28181 code.",
+      "platformDisabled": "Disabled",
+      "loading": "Loading…",
+      "noDevices": "No matching GB28181 devices",
+      "noChannels": "No matching channels",
+      "noPlatforms": "No matching upstream platforms",
+      "retryDevices": "Could not load devices. Retry",
+      "retryChannels": "Could not load channels. Retry",
+      "retryPlatforms": "Could not load platforms. Retry",
+      "moreDevices": "Load more devices",
+      "moreChannels": "Load more channels",
+      "morePlatforms": "Load more platforms",
+      "invalidChannel": "This channel does not have a 20-digit GB28181 code",
+      "duplicate": "This platform already uses the channel or its published code. Choose another channel or platform.",
+      "saveFailed": "The mapping was not saved. Your selection is still here. Please try again.",
+      "save": "Save mapping",
+      "saved": "Mapping saved"
     },
     "batchBind": {
       "title": "Batch Bind Channels",

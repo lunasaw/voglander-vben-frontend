@@ -15,6 +15,9 @@ export interface NodeSelectorProps {
   loading?: boolean;
   disabled?: boolean;
   allowClear?: boolean;
+  /** A route-bound consumer owns loading and automatic refresh. */
+  manualRefresh?: boolean;
+  autoSelect?: boolean;
   showSearch?: boolean;
   size?: 'large' | 'middle' | 'small';
   style?: Record<string, any>;
@@ -44,6 +47,8 @@ const props = withDefaults(defineProps<NodeSelectorProps>(), {
   loading: false,
   disabled: false,
   allowClear: true,
+  manualRefresh: false,
+  autoSelect: true,
   showSearch: true,
   size: 'middle',
   style: () => ({ minWidth: '200px', width: '250px' }),
@@ -95,10 +100,12 @@ const sortedNodeList = computed(() => {
 });
 
 // 获取启用的节点列表
-async function fetchNodeList() {
+async function fetchNodeList(signal?: AbortSignal) {
+  if (signal?.aborted) return;
   nodeListLoading.value = true;
   try {
-    const response = await getEnabledMediaNodeList();
+    const response = await getEnabledMediaNodeList(signal);
+    if (signal?.aborted) return;
 
     let nodeList: MediaNodeApi.MediaNodeVO[] = [];
     if (Array.isArray(response)) {
@@ -114,7 +121,7 @@ async function fetchNodeList() {
     emit('nodeListLoaded', nodeList);
 
     // 如果没有选择节点，默认选择第一个在线节点
-    if (!props.modelValue && nodeList.length > 0) {
+    if (props.autoSelect && !props.modelValue && nodeList.length > 0) {
       const firstOnlineNode = nodeList.find((node) =>
         isNodeOnline(node.keepalive),
       );
@@ -131,10 +138,11 @@ async function fetchNodeList() {
       }
     }
   } catch (error) {
+    if (signal) return;
     console.error('获取节点列表失败:', error);
     message.error($t('media.node.query.loadNodeListFailed'));
   } finally {
-    nodeListLoading.value = false;
+    if (!signal?.aborted) nodeListLoading.value = false;
   }
 }
 
@@ -181,7 +189,11 @@ function filterOption(input: string, option: any) {
 
 // 选择默认节点（在线节点优先）
 function selectDefaultNode() {
-  if (props.modelValue || nodeListData.value.length === 0) {
+  if (
+    !props.autoSelect ||
+    props.modelValue ||
+    nodeListData.value.length === 0
+  ) {
     return; // 已经有选择的节点或没有可用节点
   }
 
@@ -201,8 +213,8 @@ function selectDefaultNode() {
 }
 
 // 刷新节点列表
-async function refresh() {
-  await fetchNodeList();
+async function refresh(signal?: AbortSignal) {
+  await fetchNodeList(signal);
 }
 
 // 启动定时刷新
@@ -243,6 +255,7 @@ const combinedLoading = computed(() => props.loading || nodeListLoading.value);
 
 // 组件挂载时获取节点列表并启动定时刷新
 onMounted(async () => {
+  if (props.manualRefresh) return;
   await fetchNodeList();
   startRefreshTimer();
 });

@@ -1,6 +1,6 @@
 {
   "menu": "设备管理",
-  "title": "设备列表",
+  "title": "GB28181设备列表",
   "channel": {
     "title": "通道列表",
     "subtitle": "GB28181 通道实时态势",
@@ -11,6 +11,15 @@
     "online": "在线",
     "offline": "离线",
     "select": "选择通道"
+  },
+  "editForm": {
+    "basics": "基本信息",
+    "identity": "设备标识",
+    "network": "连接设置",
+    "deviceTitle": "编辑 GB28181 设备",
+    "channelTitle": "编辑 GB28181 通道",
+    "save": "保存",
+    "description": "设备与通道编号不可更改，可选中复制。"
   },
   "field": {
     "deviceId": "设备编号",

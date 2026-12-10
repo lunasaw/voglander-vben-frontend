@@ -95,7 +95,7 @@ export namespace ZlmQueryApi {
  * 获取版本信息
  * @param nodeKey 节点Key，通过X-Node-Key header传递
  */
-export async function getZlmVersion(nodeKey?: string) {
+export async function getZlmVersion(nodeKey?: string, signal?: AbortSignal) {
   const headers: Record<string, string> = {};
   if (nodeKey) {
     headers['X-Node-Key'] = nodeKey;
@@ -103,6 +103,7 @@ export async function getZlmVersion(nodeKey?: string) {
 
   return requestClient.get<ZlmQueryApi.Version>('/zlm/api/version', {
     headers,
+    ...(signal ? { signal, suppressGlobalError: true } : {}),
   });
 }
 
@@ -110,9 +111,10 @@ export async function getZlmVersion(nodeKey?: string) {
  * 获取API列表
  * @param nodeKey 媒体节点标识
  */
-export async function getZlmApiList(nodeKey: string) {
+export async function getZlmApiList(nodeKey: string, signal?: AbortSignal) {
   return requestClient.get<string[]>(
     `/api/v1/media-node-capabilities/${encodeURIComponent(nodeKey)}`,
+    signal ? { signal, suppressGlobalError: true } : undefined,
   );
 }
 
@@ -130,9 +132,13 @@ export interface ZlmProtocolStatus {
   webrtcRooms: ZlmProtocolCount;
 }
 
-export async function getZlmProtocolStatus(nodeKey: string) {
+export async function getZlmProtocolStatus(
+  nodeKey: string,
+  signal?: AbortSignal,
+) {
   return requestClient.get<ZlmProtocolStatus>(
     `/api/v1/media-node-capabilities/${encodeURIComponent(nodeKey)}/protocols`,
+    signal ? { signal, suppressGlobalError: true } : undefined,
   );
 }
 
@@ -140,7 +146,10 @@ export async function getZlmProtocolStatus(nodeKey: string) {
  * 获取网络线程负载
  * @param nodeKey 节点Key，通过X-Node-Key header传递
  */
-export async function getZlmThreadsLoad(nodeKey?: string) {
+export async function getZlmThreadsLoad(
+  nodeKey?: string,
+  signal?: AbortSignal,
+) {
   const headers: Record<string, string> = {};
   if (nodeKey) {
     headers['X-Node-Key'] = nodeKey;
@@ -148,6 +157,7 @@ export async function getZlmThreadsLoad(nodeKey?: string) {
 
   return requestClient.get<ZlmQueryApi.ThreadLoad[]>('/zlm/api/threads/load', {
     headers,
+    ...(signal ? { signal, suppressGlobalError: true } : {}),
   });
 }
 
@@ -155,7 +165,7 @@ export async function getZlmThreadsLoad(nodeKey?: string) {
  * 获取主要对象个数统计
  * @param nodeKey 节点Key，通过X-Node-Key header传递
  */
-export async function getZlmStatistic(nodeKey?: string) {
+export async function getZlmStatistic(nodeKey?: string, signal?: AbortSignal) {
   const headers: Record<string, string> = {};
   if (nodeKey) {
     headers['X-Node-Key'] = nodeKey;
@@ -165,6 +175,7 @@ export async function getZlmStatistic(nodeKey?: string) {
     '/zlm/api/statistic',
     {
       headers,
+      ...(signal ? { signal, suppressGlobalError: true } : {}),
     },
   );
 }
@@ -173,7 +184,10 @@ export async function getZlmStatistic(nodeKey?: string) {
  * 获取后台线程负载
  * @param nodeKey 节点Key，通过X-Node-Key header传递
  */
-export async function getZlmWorkThreadsLoad(nodeKey?: string) {
+export async function getZlmWorkThreadsLoad(
+  nodeKey?: string,
+  signal?: AbortSignal,
+) {
   const headers: Record<string, string> = {};
   if (nodeKey) {
     headers['X-Node-Key'] = nodeKey;
@@ -183,6 +197,7 @@ export async function getZlmWorkThreadsLoad(nodeKey?: string) {
     '/zlm/api/work-threads/load',
     {
       headers,
+      ...(signal ? { signal, suppressGlobalError: true } : {}),
     },
   );
 }
@@ -191,7 +206,10 @@ export async function getZlmWorkThreadsLoad(nodeKey?: string) {
  * 获取服务器配置
  * @param nodeKey 节点Key，通过X-Node-Key header传递
  */
-export async function getZlmServerConfig(nodeKey?: string) {
+export async function getZlmServerConfig(
+  nodeKey?: string,
+  signal?: AbortSignal,
+) {
   const headers: Record<string, string> = {};
   if (nodeKey) {
     headers['X-Node-Key'] = nodeKey;
@@ -201,6 +219,7 @@ export async function getZlmServerConfig(nodeKey?: string) {
     '/zlm/api/server/config',
     {
       headers,
+      ...(signal ? { signal, suppressGlobalError: true } : {}),
     },
   );
 }

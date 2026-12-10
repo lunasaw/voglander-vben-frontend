@@ -16,8 +16,11 @@ import {
   collectionProgress,
   collectionQueryFromRoute,
   collectionQueryToRoute,
+  collectionRegionErrorStatus,
+  collectionRegionFromValues,
   collectionTaskIdFromRoute,
   inclusivePlanCount,
+  normalizedCollectionFingerprint,
 } from '../collection/data';
 
 describe('image view pure functions', () => {
@@ -158,5 +161,82 @@ describe('image view pure functions', () => {
       collectionMode: 'ONCE',
       state: 'RUNNING',
     });
+  });
+});
+
+describe('collection regional scope', () => {
+  it('handles transport and business permission or catalog-version failures distinctly', () => {
+    expect(collectionRegionErrorStatus({ response: { status: 403 } })).toBe(
+      403,
+    );
+    expect(
+      collectionRegionErrorStatus({
+        response: { status: 200, data: { code: 409 } },
+      }),
+    ).toBe(409);
+    expect(
+      collectionRegionErrorStatus({
+        response: { status: 200, data: { code: 710018 } },
+      }),
+    ).toBe(403);
+    expect(collectionRegionErrorStatus(new Error('fixture network'))).toBe(
+      'unknown',
+    );
+  });
+
+  it('round-trips the Tianyan link and keeps the area as a coupled filter', () => {
+    const route = { regionCode: '440100', regionVersion: 'fixture-v1' };
+    expect(collectionQueryToRoute(collectionQueryFromRoute(route))).toEqual(
+      route,
+    );
+  });
+
+  it('accepts a complete code/version pair and drops incomplete, malformed, or array-based route hints', () => {
+    expect(
+      collectionRegionFromValues({
+        regionCode: '440100',
+        regionVersion: 'fixture-v1',
+      }),
+    ).toEqual({ regionCode: '440100', regionVersion: 'fixture-v1' });
+    expect(
+      collectionRegionFromValues({ regionCode: '440100' }),
+    ).toBeUndefined();
+    expect(
+      collectionRegionFromValues({
+        regionCode: '44*100',
+        regionVersion: 'fixture-v1',
+      }),
+    ).toBeUndefined();
+    expect(
+      collectionRegionFromValues({
+        regionCode: ['440100'],
+        regionVersion: 'fixture-v1',
+      }),
+    ).toBeUndefined();
+  });
+
+  it('changing a region or its catalog version changes the captured create fingerprint', () => {
+    const request = {
+      channelId: 'fixture-channel',
+      collectionMode: 'ONCE' as const,
+      deviceId: 'fixture-device',
+      regionCode: '440100',
+      regionVersion: 'fixture-v1',
+      taskName: 'Synthetic sample',
+    };
+    const initial = normalizedCollectionFingerprint(request);
+    expect(initial).toMatchObject({
+      regionCode: '440100',
+      regionVersion: 'fixture-v1',
+    });
+    expect(initial).not.toEqual(
+      normalizedCollectionFingerprint({
+        ...request,
+        regionVersion: 'fixture-v2',
+      }),
+    );
+    expect(initial).not.toEqual(
+      normalizedCollectionFingerprint({ ...request, regionCode: '440300' }),
+    );
   });
 });

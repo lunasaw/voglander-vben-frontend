@@ -2,9 +2,14 @@
 import type { DeviceApi } from '#/api/device';
 
 import { computed, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
+import { Descriptions, Tag } from 'ant-design-vue';
+
+import SampleDeviceTimeline from '#/components/SampleDeviceTimeline.vue';
+import { readSampleHistory } from '#/components/sample-device-history';
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 import { DEVICE_DETAIL_TOPICS } from '#/views/protocol-lab/data';
@@ -25,6 +30,7 @@ interface DeviceDrawerData extends DeviceApi.DeviceVO {
 
 const current = ref<DeviceDrawerData | null>(null);
 const autoLive = ref(false);
+const startupHistory = computed(() => readSampleHistory(current.value?.startupHistory));
 
 // 订阅设备生命周期 + 应答事件，供详情时间线展示。
 const { events } = useSseEvents(() => DEVICE_DETAIL_TOPICS);
@@ -88,7 +94,29 @@ const drawerTitle = computed(() =>
 
 <template>
   <Drawer :title="drawerTitle" class="w-[920px]">
+    <div v-if="current?.startupExample === true" class="space-y-4">
+      <Descriptions size="small" :column="1" bordered>
+        <Descriptions.Item :label="$t('device.field.name')">{{ current.name || current.deviceId }}</Descriptions.Item>
+        <Descriptions.Item :label="$t('device.field.deviceId')">{{ current.deviceId }}</Descriptions.Item>
+        <Descriptions.Item :label="$t('device.field.status')">
+          <Tag>{{ $t(current.status === 1 ? 'device.status.online' : 'device.status.offline') }}</Tag>
+        </Descriptions.Item>
+        <Descriptions.Item :label="$t('device.field.channelCount')">
+          <RouterLink
+            v-if="(current.channelCount ?? 0) > 0"
+            class="text-primary"
+            :to="{ path: `/device/channel/${current.deviceId}`, query: { deviceName: current.name || current.deviceId } }"
+            @click="drawerApi.close()"
+          >
+            {{ current.channelCount }}
+          </RouterLink>
+          <span v-else>{{ current.channelCount ?? 0 }}</span>
+        </Descriptions.Item>
+      </Descriptions>
+      <SampleDeviceTimeline startup :history="startupHistory" />
+    </div>
     <DeviceOperations
+      v-else
       :device="current"
       :events="deviceEvents"
       :auto-live="autoLive"
