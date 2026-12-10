@@ -44,13 +44,18 @@ let firstFrame: ReturnType<typeof setTimeout> | undefined;
 let stall: ReturnType<typeof setInterval> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 let playing = false;
-let sessionWork = Promise.resolve();
+const sessionWork = { live: Promise.resolve(), recording: Promise.resolve() };
 const retrying = ref(false);
 const recovery = createLiveRecovery();
 
-function enqueue<T>(work: () => Promise<T>) {
-  const task = sessionWork.then(work);
-  sessionWork = task.then(() => {}, () => {});
+function enqueue<T>(kind: keyof typeof sessionWork, work: () => Promise<T>) {
+  // Live reuses channel-level IDs. A selected archive has its own ID and
+  // can start while obsolete live work drains. Serialize all archive work.
+  const previous = kind === 'recording'
+    ? sessionWork.recording
+    : Promise.all([sessionWork.live, sessionWork.recording]);
+  const task = previous.then(work);
+  sessionWork[kind] = task.then(() => {}, () => {});
   return task;
 }
 
@@ -66,7 +71,7 @@ function reset() {
   peer = undefined;
   const id = streamId;
   streamId = undefined;
-  if (id) void enqueue(() => liveStop(id)).catch(() => {});
+  if (id) void enqueue(playback ? 'recording' : 'live', () => liveStop(id)).catch(() => {});
   if (video.value) video.value.srcObject = null;
   playing = false;
 }
@@ -103,7 +108,7 @@ async function connect(range?: DeviceRecordRange, recover = false) {
   const trace = range ? createPlaybackTrace(request.signal) : undefined;
   let stage: PlaybackStage = 'session';
   try {
-    const id = await enqueue(async () => {
+    const id = await enqueue(range ? 'recording' : 'live', async () => {
       if (request.signal.aborted) return;
       // Don't abort session acquisition itself: if it completes after a close, we
       // must release its reference. Stop/acquire are ordered for reusable stream IDs.
