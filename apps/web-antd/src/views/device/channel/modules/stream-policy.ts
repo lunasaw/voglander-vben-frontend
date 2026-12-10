@@ -1,20 +1,19 @@
 const MINUTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
-function minutes(value: string) {
-  const timestamp = Date.parse(`${value}:00Z`);
-  if (!MINUTE.test(value) || !Number.isFinite(timestamp)
-    || new Date(timestamp).toISOString().slice(0, 16) !== value) {
+export function recordInterval(start: string, end: string) {
+  // A native datetime-local input may omit zero seconds even with step=1.
+  const startTime = MINUTE.test(start) ? `${start}:00` : start;
+  const endTime = MINUTE.test(end) ? `${end}:00` : end;
+  const startClock = archiveClock(startTime);
+  const endClock = archiveClock(endTime);
+  if (!Number.isFinite(startClock) || !Number.isFinite(endClock)) {
     throw new Error('请输入有效的开始和结束时间');
   }
-  return timestamp;
-}
-
-export function recordInterval(start: string, end: string) {
-  const duration = minutes(end) - minutes(start);
+  const duration = endClock - startClock;
   if (duration <= 0 || duration > 86_400_000) {
     throw new Error('结束时间须晚于开始时间，单次最长查询 24 小时');
   }
-  return { startTime: `${start}:00`, endTime: `${end}:00` };
+  return { startTime, endTime };
 }
 
 const SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;

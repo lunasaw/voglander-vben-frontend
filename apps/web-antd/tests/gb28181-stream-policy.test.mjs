@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import deviceReplaySource from '../src/views/device/channel/modules/channel-stream.vue?raw';
 import { test } from 'vitest';
 
 import { createLiveRecovery, createLiveStallMonitor, diagnosePlayback } from '../src/views/device/channel/modules/live-recovery.ts';
@@ -14,6 +15,30 @@ test('validates a bounded wall-clock recording interval', () => {
   assert.throws(() => recordInterval('2026-02-30T00:00', '2026-03-01T00:00'));
   assert.throws(() => recordInterval('2026-12-03T10:00', '2026-12-03T09:00'));
   assert.throws(() => recordInterval('2026-12-01T10:00', '2026-12-03T10:00'));
+});
+test('accepts exact second-level device archive query windows without browser timezone conversion', () => {
+  for (const [a, b, expectedStart, expectedEnd] of [
+    ['08:53', '08:54:00', '08:53:00', '08:54:00'],
+    ['08:53:24', '08:53:40', '08:53:24', '08:53:40'],
+    ['08:53:40', '08:53:44', '08:53:40', '08:53:44'],
+  ]) {
+    const wall = time => '2026-12-10T' + time;
+    assert.deepEqual(recordInterval(wall(a), wall(b)), {
+      startTime: wall(expectedStart), endTime: wall(expectedEnd),
+    });
+  }
+  const format = value => '2026-12-10T' + value;
+  assert.throws(() => recordInterval(format('08:53:60'), format('08:54:01')), /有效/);
+  assert.throws(() => recordInterval(format('08:53:24.001'), format('08:54:01')), /有效/);
+  assert.throws(() => recordInterval(format('08:53:24'), format('08:53:24')), /晚于/);
+});
+
+test('allows seconds on both native GB device archive query inputs', () => {
+  for (const field of ['start', 'end']) {
+    const input = deviceReplaySource.match(new RegExp('<input[^>]*v-model="' + field + '"[^>]*>'))?.[0];
+    assert.match(input ?? '', /type="datetime-local"/);
+    assert.match(input ?? '', /step="1"/);
+  }
 });
 test('keeps device offline, SIP success with no RTP, and browser frame/connection failures separate', () => {
   assert.match(diagnosePlayback('session', { code: 710015 }).text, /离线/);

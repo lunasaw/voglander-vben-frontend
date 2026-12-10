@@ -269,11 +269,11 @@ void connect();
       <Button :type="tab === 'cloud' ? 'primary' : 'default'" @click="tab = 'cloud'">云端录像</Button>
     </div>
     <form v-if="tab === 'records'" class="stream-tools" @submit.prevent="findRecords">
-      <label>开始 <input v-model="start" required type="datetime-local" /></label>
-      <label>结束 <input v-model="end" required type="datetime-local" /></label>
+      <label>开始 <input v-model="start" required step="1" type="datetime-local" /></label>
+      <label>结束 <input v-model="end" required step="1" type="datetime-local" /></label>
       <Button :loading="searching" html-type="submit">查询录像</Button>
     </form>
-    <p v-if="tab === 'records'">按设备所在地时间查询，单次最多 24 小时。</p>
+    <p v-if="tab === 'records'">按设备所在地时间查询，精确到秒，单次最多 24 小时。</p>
     <Alert v-if="tab === 'records' && searchError" :message="searchError" type="error" show-icon />
     <template v-if="tab === 'records' && records">
       <ul v-if="records.length" class="record-list">
