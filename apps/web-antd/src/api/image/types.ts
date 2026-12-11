@@ -92,6 +92,7 @@ export namespace ImageApi {
   }
 
   export interface CollectionRegionAssignments {
+    catalogIdentity?: string;
     bindings: CollectionRegionBinding[];
     regionVersion: string;
     revision: number;
@@ -100,7 +101,7 @@ export namespace ImageApi {
 
   export type CollectionRegionAssignmentUpdate = Pick<
     CollectionRegionAssignments,
-    'bindings' | 'regionVersion' | 'revision'
+    'bindings' | 'catalogIdentity' | 'regionVersion' | 'revision'
   >;
 
   export type CollectionRegionSelection = RegionCatalogSelection;
@@ -116,6 +117,7 @@ export namespace ImageApi {
   }
 
   export interface CollectionRegionPage<T> {
+    catalogIdentity?: string;
     items: T[];
     regionVersion: string;
   }

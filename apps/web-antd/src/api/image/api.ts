@@ -198,7 +198,7 @@ export function updateImageCollectionRegionAssignments(
   values: ImageApi.CollectionRegionAssignmentUpdate,
 ) {
   return requestClient.put<ImageApi.CollectionRegionAssignments>(
-    collectionRegionAssignmentsPath,
+    values.bindings.length ? collectionRegionAssignmentsPath + "/confirmed" : collectionRegionAssignmentsPath,
     values,
     { suppressGlobalError: true },
   );
