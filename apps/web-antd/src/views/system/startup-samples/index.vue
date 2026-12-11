@@ -10,10 +10,12 @@ import { requestClient } from '#/api/request';
 
 import { diagnosticsView } from './diagnostics';
 import { serviceQueue, serviceStatusLabel } from './service-queue';
+import { readVisionHistory, visionHistoryNote } from './vision-history';
 
 defineOptions({ name: 'StartupSamples' });
 const router = useRouter();
 const report = ref<ReturnType<typeof diagnosticsView>>();
+const visionHistory = ref<ReturnType<typeof readVisionHistory>>([]);
 const pending = ref(false);
 const failure = ref(false);
 const ctl = new AbortController();
@@ -115,9 +117,24 @@ async function refineLab(snapshot: StartupAnalysis, generation: number) {
   }
 }
 
+async function refreshVisionHistory(generation: number) {
+  try {
+    const result = await requestClient.get<unknown>(
+      '/business-settings/startup-samples',
+      { signal: ctl.signal, suppressGlobalError: true, timeout: 4000 },
+    );
+    if (!ctl.signal.aborted && generation === refreshGeneration) {
+      visionHistory.value = readVisionHistory(result);
+    }
+  } catch {
+    // Missing catalog or authorization must not affect runtime diagnostics.
+  }
+}
+
 async function refresh() {
   if (pending.value) return;
   const generation = ++refreshGeneration;
+  visionHistory.value = [];
   pending.value = true;
   failure.value = false;
   try {
@@ -128,6 +145,7 @@ async function refresh() {
     if (!ctl.signal.aborted) {
       report.value = diagnosticsView(result);
       void refineLab(result, generation);
+      void refreshVisionHistory(generation);
     }
   } catch {
     if (!ctl.signal.aborted) failure.value = true;
@@ -268,6 +286,29 @@ onBeforeUnmount(() => ctl.abort());
           </ul>
         </section>
       </div>
+      <section
+        v-if="visionHistory.length"
+        class="startup-section"
+        aria-labelledby="startup-vision-history-heading"
+        data-testid="startup-vision-history"
+      >
+        <header>
+          <h2 id="startup-vision-history-heading">视觉历史样例</h2>
+          <p>{{ visionHistoryNote }}</p>
+        </header>
+        <ul>
+          <li v-for="sample in visionHistory" :key="sample.id">
+            <div class="startup-service">
+              <h3>{{ sample.title }}</h3>
+              <p>{{ sample.type }}</p>
+            </div>
+            <div class="startup-reading">
+              <span>{{ sample.exampleValue }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <p class="startup-help">
         配置就绪不等于外部平台接口或现场设备已通过验收。
       </p>

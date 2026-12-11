@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import drawer from './VisionTaskCreateDrawer.vue?raw';
-import workbench from './tasks.vue?raw';
+import workbench from './LegacyVisionTasks.vue?raw';
 import {
   createDefaultVisionTaskDraft,
   createVisionTaskRequest,

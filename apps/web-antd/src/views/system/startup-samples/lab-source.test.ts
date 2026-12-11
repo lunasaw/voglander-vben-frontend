@@ -68,6 +68,7 @@ describe('startup protocol lab deployment source', () => {
     let oldLab!: (value: unknown) => void;
     get.mockResolvedValueOnce(original)
       .mockImplementationOnce(() => new Promise(resolve => { oldLab = resolve; }))
+      .mockResolvedValueOnce(undefined) // Optional startup-samples request.
       .mockResolvedValueOnce(original)
       .mockResolvedValueOnce({ available: true, enabled: false });
     const page = mount(Startup);
