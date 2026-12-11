@@ -7,6 +7,7 @@ export interface RegionCatalogEntry {
 }
 
 export interface RegionCatalogSelection {
+  catalogIdentity?: string;
   regionCode: string;
   regionVersion: string;
 }
@@ -20,6 +21,7 @@ export interface RegionLookupParams {
 }
 
 export interface RegionLookupResult {
+  catalogIdentity?: string;
   items: RegionCatalogEntry[];
   providerStatus:
     | 'DISABLED'

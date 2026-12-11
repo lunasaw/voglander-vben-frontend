@@ -29,6 +29,7 @@ function errorNotice(error: unknown, operation: string) {
   const status = collectionRegionErrorStatus(error);
   if (status === 403) return '只有站点管理员可以管理采集行政区划绑定。';
   if (status === 409) return '区划或绑定版本已变化。当前修改保留在页面中；请先核对最新配置，再重新编辑。';
+  if (operation === '保存绑定') return '无法确认保存结果。请重新读取绑定，核对服务版本、设备和通道后再确认。';
   return operation + '失败，请检查连接或设备与通道编号是否正确。';
 }
 
@@ -65,7 +66,7 @@ function reload() {
 function edit(index?: number) {
   editing.value = index;
   const row = index === undefined ? undefined : rows.value[index];
-  current.value = row ? { ...row } : { channelId: '', deviceId: '', regionCode: '' };
+  current.value = row ? { ...row, regionCode: '' } : { channelId: '', deviceId: '', regionCode: '' };
   problem.value = '';
   success.value = '';
 }
@@ -73,7 +74,8 @@ function edit(index?: number) {
 function choose(region?: ImageApi.CollectionRegionSelection) {
   const row = current.value;
   if (!row) return;
-  if (region && region.regionVersion !== saved.value?.regionVersion) {
+  if (region && (!region.catalogIdentity || region.catalogIdentity !== saved.value?.catalogIdentity || region.regionVersion !== saved.value?.regionVersion)) {
+    current.value = { ...row, regionCode: '' };
     problem.value = '区划目录版本已更新，请重新读取绑定后再选区。';
     return;
   }
@@ -108,12 +110,18 @@ function discard(index: number) {
 
 async function save() {
   if (saving.value || loading.value || !saved.value || !dirty.value || current.value) return;
+  const catalogIdentity = saved.value.catalogIdentity;
+  if (rows.value.length && !catalogIdentity?.trim()) {
+    problem.value = '当前服务未提供目录身份，请在服务升级后重新读取并确认绑定。';
+    return;
+  }
   saving.value = true;
   problem.value = '';
   success.value = '';
   try {
     const config = await updateImageCollectionRegionAssignments({
       bindings: rows.value,
+      catalogIdentity,
       regionVersion: saved.value.regionVersion,
       revision: saved.value.revision,
     });
@@ -129,7 +137,11 @@ async function save() {
 }
 
 function confirmSave() {
-  if (rows.value.length) void save();
+  if (rows.value.length) Modal.confirm({
+    title: '确认将所列设备通道绑定到当前目录？',
+    content: saved.value?.catalogIdentity ?? '请先刷新并核对目录身份。',
+    onOk: save,
+  });
   else Modal.confirm({
     title: '清除所有当前采集区划绑定？',
     content: '现有采集任务和历史区划快照不会被删除。未绑定通道将不再出现在按区域创建任务的候选里。',
@@ -178,6 +190,7 @@ onBeforeUnmount(() => {
         <label for="collection-binding-channel">已有通道编号</label>
         <Input id="collection-binding-channel" v-model:value="current.channelId" :maxlength="160" />
         <CollectionRegionPicker
+          :binding-catalog="{ identity: saved?.catalogIdentity }"
           :model-value="current.regionCode && saved ? { regionCode: current.regionCode, regionVersion: saved.regionVersion } : undefined"
           @update:model-value="choose"
         />

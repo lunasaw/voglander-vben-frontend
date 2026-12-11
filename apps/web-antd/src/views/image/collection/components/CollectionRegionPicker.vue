@@ -13,6 +13,24 @@ import RegionCatalogPicker from '#/components/RegionCatalogPicker.vue';
 
 import { collectionRegionErrorStatus } from '../data';
 
+const props = defineProps<{ bindingCatalog?: { identity?: string } }>();
+const verifiedIdentity = ref<string>();
+function matches(identity?: string) {
+  return !props.bindingCatalog || (!!identity && identity === props.bindingCatalog.identity);
+}
+const lookup: typeof lookupImageCollectionRegions = async (params, signal) => {
+  const result = await lookupImageCollectionRegions(params, signal);
+  if (!matches(result.catalogIdentity)) {
+    if (!signal.aborted) {
+      rows.value = [];
+      path.value = [];
+      error.value = 409;
+    }
+    throw new Error('目录身份不一致，请刷新后重新确认');
+  }
+  return result;
+};
+
 const selection = defineModel<ImageApi.CollectionRegionSelection>();
 const path = ref<ImageApi.CollectionRegion[]>([]);
 const rows = ref<ImageApi.CollectionRegion[]>([]);
@@ -55,12 +73,17 @@ async function load(parentCode?: string) {
     );
     if (active !== request) return;
     if (
+      !matches(page.catalogIdentity) ||
       !page.regionVersion ||
       (version.value && page.regionVersion !== version.value)
     ) {
+      rows.value = [];
+      path.value = [];
+      verifiedIdentity.value = undefined;
       error.value = 409;
       return;
     }
+    verifiedIdentity.value = page.catalogIdentity;
     version.value = page.regionVersion;
     rows.value = page.items;
   } catch (failure) {
@@ -82,6 +105,7 @@ function browse(nextPath: ImageApi.CollectionRegion[]) {
 }
 
 function start() {
+  verifiedIdentity.value = undefined;
   opened.value = true;
   version.value = undefined;
   browse([]);
@@ -103,9 +127,10 @@ function chooseLookup(entry: ImageApi.CollectionRegion, regionVersion: string) {
 }
 
 function apply() {
-  if (!scope.value || !version.value || error.value === 409) return;
+  if (!matches(verifiedIdentity.value) || !scope.value || !version.value || error.value === 409) return;
   label.value = scope.value.label;
   labelSelection = {
+    ...(props.bindingCatalog ? { catalogIdentity: verifiedIdentity.value } : {}),
     regionCode: scope.value.code,
     regionVersion: version.value,
   };
@@ -157,7 +182,7 @@ onBeforeUnmount(resetRequest);
       <RegionCatalogPicker
         v-model:query="query"
         :busy="loading"
-        :lookup="lookupImageCollectionRegions"
+        :lookup="lookup"
         :path="path"
         :region-version="version"
         :rows="visibleRows"
@@ -179,7 +204,7 @@ onBeforeUnmount(resetRequest);
           error === 403
             ? '无权查看采集区划'
             : error === 409
-              ? '行政区划版本已更新，请重新选择区域。'
+              ? '行政区划版本已更新或目录身份不一致，请重新读取并确认区域。'
               : '无法读取行政区划，请重试。'
         "
       />
