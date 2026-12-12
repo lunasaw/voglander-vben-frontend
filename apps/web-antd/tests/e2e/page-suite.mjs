@@ -369,6 +369,12 @@ function checkCases(route, suite, contract, access, registry) {
       item.webrtc === undefined || item.webrtc === 'offer-only',
       `${key} unsupported offline peer mode`,
     );
+    assert.ok(
+      item.timers === undefined ||
+        (item.timers === 'native' &&
+          (item.kind === 'defect' || item.resolvedDefect)),
+      `${key} unsupported timer mode`,
+    );
     if (item.rejection !== undefined)
       assert.ok(
         item.kind === 'defect' &&
@@ -667,6 +673,7 @@ export function describePage({
         issue,
         checkpoint,
         webrtc,
+        timers,
         resetTo,
         requirePoll,
         inputReviews,
@@ -687,6 +694,7 @@ export function describePage({
         issue,
         checkpoint,
         webrtc,
+        timers,
         resetTo,
         requirePoll,
         inputReviews,

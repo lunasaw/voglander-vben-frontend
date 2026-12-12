@@ -33,37 +33,82 @@ export async function run(ctx) {
     }
   };
 
-  // Capture a real, visible Ant Spin frame. A screenshot normally cancels
-  // infinite animations and restarts them, which can split the dots across
-  // different opacity frames between the dialog and full-viewport evidence.
-  const captureLoading = async (name) => {
+  // When Ant Spin starts, allow a paint inside the entering modal.
+  // Freeze the five animations together before the delayed dots start.
+  // The status and video can finish mounting while the modal settles.
+  const watchSpin = () =>
+    page.evaluateHandle(() => {
+      const frames = new Map();
+      function freeze(event) {
+        const spin = event.target.closest(
+          '.ant-modal [role="status"] .ant-spin',
+        );
+        if (
+          !spin ||
+          !event.target.matches('.ant-spin-dot-spin') ||
+          frames.has(spin)
+        )
+          return;
+        const animations = spin
+          .getAnimations({ subtree: true })
+          .filter((a) => a.effect?.getComputedTiming().iterations === Infinity);
+        const frozen = animations.map((a) => ({ a, rate: a.playbackRate }));
+        frames.set(
+          spin,
+          (async () => {
+            await new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            );
+            for (const a of animations) a.pause();
+            await Promise.all(animations.map((a) => a.ready));
+            for (const a of animations) {
+              a.playbackRate = 0;
+              a.currentTime = 0;
+            }
+            return frozen;
+          })(),
+        );
+      }
+      document.addEventListener('animationstart', freeze, true);
+      return { frames, freeze };
+    });
+  const captureLoading = async (name, watch) => {
+    const content = dialog.locator('.ant-modal-content');
     const spinner = dialog.locator('[role="status"] .ant-spin');
     await expect(spinner).toBeVisible();
-    const handle = await spinner.evaluateHandle(async (root) => {
-      const animations = root
-        .getAnimations({ subtree: true })
-        .filter((a) => a.effect?.getComputedTiming().iterations === Infinity);
-      for (const a of animations) a.pause();
-      await Promise.all(animations.map((a) => a.ready));
-      return animations.map((a) => {
-        const rate = a.playbackRate;
-        a.playbackRate = 0;
-        a.currentTime = 0;
-        return { a, rate };
-      });
-    });
-    try {
-      expect(await handle.evaluate((frozen) => frozen.length)).toBeGreaterThan(
-        0,
-      );
+    await expect(spinner.locator('.ant-spin-dot-spin')).toHaveCount(1);
+    await expect(spinner.locator('.ant-spin-dot-item')).toHaveCount(4);
+    await expect
+      .poll(() =>
+        spinner.evaluate((root, state) => state.frames.has(root), watch),
+      )
+      .toBe(true);
+    const handle = await spinner.evaluateHandle((root, state) => {
+      document.removeEventListener('animationstart', state.freeze, true);
+      return state.frames.get(root);
+    }, watch);
+    await watch.dispose();
+    const verifyFrame = async () => {
       expect(
-        await handle.evaluate((frozen) =>
-          frozen.every(
-            ({ a }) => a.playState === 'paused' && a.currentTime === 0,
-          ),
+        await handle.evaluate(
+          (frozen) =>
+            frozen.length === 5 &&
+            new Set(frozen.map(({ a }) => a.effect.target)).size === 5 &&
+            frozen.every(
+              ({ a }) =>
+                a.effect.target.isConnected &&
+                !a.pending &&
+                a.playState === 'paused' &&
+                a.playbackRate === 0 &&
+                a.currentTime === 0,
+            ),
         ),
       ).toBe(true);
-      await capture(name, dialog.locator('.ant-modal-content'));
+    };
+    try {
+      await verifyFrame();
+      await capture(name, content);
+      await verifyFrame();
     } finally {
       await handle.evaluate((frozen) => {
         for (const { a, rate } of frozen) {
@@ -222,10 +267,11 @@ export async function run(ctx) {
     await step('关闭等待中的点播，迟到成功回执仍释放一次', async () => {
       await checkFilters();
       if (ctx.width === 390) await revealCell(page, expect, grid, live.first());
+      const watch = await watchSpin();
       await live.first().click();
       await expect.poll(mediaCalls).toEqual(['lateOne']);
       await expect(dialog).toContainText('正在等待设备和媒体服务');
-      await captureLoading('waiting');
+      await captureLoading('waiting', watch);
       await dialog.locator('.ant-modal-close').click();
       await expect(dialog).toBeHidden();
       await ctx.release('lateOne');
@@ -240,12 +286,13 @@ export async function run(ctx) {
     await step('获取东门会话，关闭预览后只释放原会话一次', async () => {
       await checkFilters();
       if (ctx.width === 390) await revealCell(page, expect, grid, live.first());
+      const watch = await watchSpin();
       await live.first().click();
       await expect(dialog.locator('.ant-modal-title')).toHaveText('东门');
       await expect.poll(mediaCalls).toEqual(['startOne', 'offerOne']);
       await expect(dialog).toContainText('正在建立 WebRTC 连接');
       await expect(dialog.locator('video')).toBeVisible();
-      await captureLoading('connecting');
+      await captureLoading('connecting', watch);
       await dialog.locator('.ant-modal-close').click();
       await expect(dialog).toBeHidden();
       await expect

@@ -911,6 +911,75 @@ test('changed shared views select both registered owners and transitive Vue/Type
   assert.deepEqual(select('other.vue'), ['Other', 'Dynamic']);
 });
 
+test('native timers are explicit, reported, and limited to defect replay', (t) => {
+  const { inspect, input } = synthetic(t);
+  const set = (regular, known) =>
+    input('books/Books/scenarios.json', {
+      id: 'Books',
+      cases: [
+        { ...main, timers: regular },
+        { ...defect, timers: known },
+      ],
+    });
+  set(undefined, 'native');
+  const page = describePage(inspect().pages[0]);
+  assert.equal(
+    page.cases.find((item) => item.id === defect.id).timers,
+    'native',
+  );
+  assert.equal(page.cases[0].timers, undefined);
+  for (const option of [true, null, '', 'system', 'mock']) {
+    set(undefined, option);
+    assert.throws(() => inspect(), /unsupported timer mode/);
+  }
+  set('native', undefined);
+  assert.throws(() => inspect(), /unsupported timer mode/);
+});
+
+test('a fixed race retains its native clock and its original input evidence', (t) => {
+  const { inspect, input } = synthetic(t);
+  const file = 'books/Books/scenarios.json';
+  const { issue, subject, checkpoint, expected } = defect;
+  const resolvedDefect = {
+    issue,
+    subject,
+    checkpoint,
+    expected,
+    evidence: '两种视口在原生计时器下复验通过',
+  };
+  const set = (timers, proof) =>
+    input(file, {
+      id: 'Books',
+      cases: [
+        main,
+        {
+          ...main,
+          kind: 'interaction',
+          id: defect.id,
+          timers,
+          resolvedDefect: proof,
+        },
+      ],
+    });
+  const audit = () =>
+    auditDelta(
+      inspect({ readImages: false }),
+      [fixtures + file],
+      () =>
+        JSON.stringify({
+          id: 'Books',
+          cases: [main, { ...defect, timers: 'native' }],
+        }),
+      () => undefined,
+    );
+  set('native', resolvedDefect);
+  audit();
+  set('native', { ...resolvedDefect, evidence: '' });
+  assert.throws(audit, /invalid resolvedDefect/);
+  set(undefined, resolvedDefect);
+  assert.throws(audit, /Review changed defect inputs/);
+});
+
 test('offline peers require an explicit offer-only mode and accept no other setting', (t) => {
   const { inspect, input } = synthetic(t);
   const set = (value) =>

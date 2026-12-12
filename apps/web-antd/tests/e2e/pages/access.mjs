@@ -59,13 +59,15 @@ export async function run({
 }) {
   const { target, title, landing, marker } = scenario.params;
   const content = page.locator('main').first();
-  const sidebar = page.locator('aside');
+  const sidebar = page.locator('aside[data-layout-region="sidebar"]');
+  const mask = page.locator('[data-layout-region="sidebar-mask"]');
   const link = sidebar.getByRole('menuitem', { name: title, exact: true });
   await step(scenario.steps[0], async () => {
     await expect(content).toContainText(landing);
     if (width === 390)
       await page.locator('[data-layout-action="toggle-sidebar"]').click();
     await expect(sidebar).toBeInViewport();
+    if (width === 390) await expect(mask).toBeVisible();
     if (scenario.denied) {
       await expect(sidebar.getByText('概览', { exact: true })).toBeVisible();
       await expect(
@@ -101,10 +103,17 @@ export async function run({
     await link.click();
     await expect(page).toHaveURL(`${origin}/#${target}`);
     await expect(content).toContainText(marker);
-    if (width === 390) {
-      const mask = page.locator('[data-layout-region="sidebar-mask"]');
-      if (await mask.isVisible())
-        await mask.click({ position: { x: width - 16, y: 140 } });
+    if (target === '/tianyan') {
+      // Map focus switches Vben to content-only mode. Tianyan has its own
+      // aside, so only check for leftovers from the platform navigation.
+      await expect(
+        page.locator('.ty-map-focus').getByTestId('tianyan-map'),
+      ).toBeVisible();
+      await expect(sidebar).toHaveCount(0);
+      await expect(mask).toHaveCount(0);
+    } else if (width === 390) {
+      await expect(mask).toBeVisible();
+      await mask.click({ position: { x: width - 16, y: 140 } });
       await expect(mask).toHaveCount(0);
     }
     await expect(

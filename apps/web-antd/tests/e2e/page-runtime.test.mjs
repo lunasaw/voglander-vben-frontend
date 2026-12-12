@@ -15,9 +15,43 @@ import {
   classify,
   createAssertions,
   createBroker,
+  setDateOrigin,
   verifyCaptureBounds,
   verifySteps,
 } from './pages/runtime.mjs';
+
+test('date origin advances without installing timer or animation shims', () => {
+  let elapsed = 0;
+  const originals = {
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    performance: { now: () => elapsed },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  };
+  const scope = { Date, ...originals };
+  const epoch = Date.UTC(2026, 0, 15, 4);
+  setDateOrigin(epoch, scope);
+  const Clock = scope.Date;
+  assert.equal(Clock.now(), epoch);
+  elapsed = 41.75;
+  assert.equal(Clock.now(), epoch + 41);
+  assert.equal(new Clock().getTime(), epoch + 41);
+  assert.equal(Clock(), new Date(epoch + 41).toString());
+  assert.ok(new Clock(0) instanceof Date);
+  assert.ok(new Clock() instanceof Clock);
+  assert.equal(new Clock(0).getTime(), 0);
+  assert.equal(
+    new Clock('2020-03-04T00:00:00Z').getTime(),
+    Date.UTC(2020, 2, 4),
+  );
+  assert.equal(Clock.parse, Date.parse);
+  assert.equal(Clock.UTC, Date.UTC);
+  for (const [key, method] of Object.entries(originals))
+    assert.equal(scope[key], method);
+});
 
 const scenario = {
   kind: 'defect',

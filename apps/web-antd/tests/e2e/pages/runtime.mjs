@@ -584,6 +584,21 @@ export async function verifyCaptureBounds(locator, kind, width, height) {
   );
 }
 
+// Playwright's Clock also replaces timers, performance and animation frames.
+// For input races only, advance Date from the fixture on Chrome's real timeline.
+export function setDateOrigin(epoch, scope = globalThis) {
+  const start = scope.performance.now();
+  const now = () => epoch + Math.floor(scope.performance.now() - start);
+  const Original = scope.Date;
+  scope.Date = new Proxy(Original, {
+    apply: () => new Original(now()).toString(),
+    construct: (target, args, ctor) =>
+      Reflect.construct(target, args.length > 0 ? args : [now()], ctor),
+    get: (target, key, receiver) =>
+      key === 'now' ? now : Reflect.get(target, key, receiver),
+  });
+}
+
 async function paint(page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -884,7 +899,12 @@ async function execute({
     // Reproducible wall-clock origin, but allow time to advance. Vue compares
     // bubbled key timestamps to listener attachment times. Freezing Date.now()
     // can discard real Enter and Escape events in nested controls.
-    await page.clock.install({ time: new Date(shared.now) });
+    if (scenario.timers === 'native') {
+      assert.ok(scenario.kind === 'defect' || scenario.resolvedDefect);
+      await page.addInitScript(setDateOrigin, Date.parse(shared.now));
+    } else {
+      await page.clock.install({ time: new Date(shared.now) });
+    }
     await page.goto(`${origin}/#${entry}`, { waitUntil: 'domcontentloaded' });
     const anonymous = scenario.anonymous ?? route.kind === 'auth';
     if (!anonymous) {

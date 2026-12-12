@@ -22,6 +22,33 @@ export async function run(ctx) {
     await expect(identifier).toHaveValue('');
     await expect(dialog.getByPlaceholder(/默认5060/)).toHaveValue('5060');
   };
+  // Vben dismisses only the current drawer's own overlay. An editable
+  // input may already be mounted while the drawer is still sliding in.
+  const clickOverlay = async () => {
+    const overlay = page.locator('[data-dismissable-drawer]:visible');
+    await expect(dialog).toHaveAttribute('data-state', 'open');
+    await expect(overlay).toHaveCount(1);
+    await expect
+      .poll(() =>
+        overlay.evaluate((mask) => {
+          const panel = mask.nextElementSibling;
+          if (!panel?.matches('[role="dialog"]')) return false;
+          const moving = [mask, panel].some((el) =>
+            el
+              .getAnimations()
+              .some((a) => a.pending || a.playState === 'running'),
+          );
+          const rect = mask.getBoundingClientRect();
+          return (
+            !moving &&
+            Boolean(mask.dataset.dismissableDrawer) &&
+            document.elementFromPoint(rect.x + 80, rect.y + 400) === mask
+          );
+        }),
+      )
+      .toBe(true);
+    await overlay.click({ position: { x: 80, y: 400 } });
+  };
   if (scenario.id === 'search')
     return search(ctx, id, other, '192.0.2.99', true, 1);
   if (scenario.id === 'read-only') {
@@ -68,7 +95,7 @@ export async function run(ctx) {
       await expect(dialog).toBeHidden();
       if (width > 640) {
         await open();
-        await page.mouse.click(80, 400);
+        await clickOverlay();
         await expect(dialog).toBeHidden();
       }
       await open();
@@ -100,7 +127,7 @@ export async function run(ctx) {
     await expect(button(/取\s*消/, dialog)).toBeDisabled();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
-    if (width > 640) await page.mouse.click(80, 400);
+    if (width > 640) await clickOverlay();
     await expect(dialog).toBeVisible();
     await received('initial', 'create');
     await release('create');

@@ -102,6 +102,17 @@ export async function proxy(ctx, push) {
         .filter({ hasText: 'RTMP' })
         .click();
       await address.clear();
+      await expect(address).toHaveValue('');
+      if (scenario.id === 'quick-correct') {
+        await expect(address).toHaveAttribute('aria-invalid', 'true');
+        await expect(
+          drawer.getByText('请输入拉流地址', { exact: true }),
+        ).toBeVisible();
+        await expect(drawer).toContainText('RTMP');
+        await capture('invalid', drawer);
+        expect(calls.some((c) => c.id === 'write')).toBe(false);
+        return;
+      }
       await confirm.click();
       await expect(
         drawer.getByText('请输入拉流地址', { exact: true }),
@@ -110,6 +121,20 @@ export async function proxy(ctx, push) {
       expect(calls.some((c) => c.id === 'reject')).toBe(false);
       if (scenario.id !== 'save') await capture('draft', drawer);
       if (scenario.id === 'save') {
+        // Clearing the field can show feedback before submit validation
+        // finishes. Wait for the visible message and its transition to settle.
+        const feedback = drawer.getByText('请输入拉流地址', { exact: true });
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            ),
+        );
+        await expect(feedback).toHaveCSS('opacity', '1');
+        await expect(feedback).toHaveCSS('transform', 'none');
+        await expect(feedback).not.toHaveClass(/slide-up-(enter|leave)-/);
+        await expect(address).toHaveValue('');
+        expect(calls.some((c) => c.id === 'write')).toBe(false);
         // Focus the invalid input before correcting it, as a keyboard user would.
         await address.click();
         await expect(address).toBeFocused();
@@ -130,6 +155,44 @@ export async function proxy(ctx, push) {
       }
     }
   });
+  if (scenario.id === 'quick-correct') {
+    return next(2, async () => {
+      const url = 'rtmp://media.example.invalid/live/A-cam-5';
+      const native = await page.evaluate(() =>
+        [
+          window.setTimeout,
+          window.setInterval,
+          window.requestAnimationFrame,
+          Reflect.get(performance, 'now'),
+        ].every((method) =>
+          Function.prototype.toString.call(method).includes('[native code]'),
+        ),
+      );
+      expect(native).toBe(true);
+      ctx.measure('native-timers', native);
+      await correctOnValidation(ctx, address, confirm, url);
+      const early = calls.filter((c) => c.id === 'write').length;
+      ctx.measure('writes-before-confirmation', early);
+      if (!early) {
+        await expect(drawer).toBeVisible();
+        await expect(address).toHaveValue(url);
+        await expect(address).toHaveAttribute('aria-invalid', 'false');
+        await expect(confirm).toBeEnabled();
+        expect(calls.some((c) => c.id === 'write')).toBe(false);
+        await confirm.click();
+      }
+      await expect(drawer).toBeHidden();
+      await seen('A-cam-5', url);
+      expect(
+        calls.filter((c) => c.pollElapsedMs === undefined).map((c) => c.id),
+      ).toEqual(scenario.responses);
+      const writes = calls.filter((c) => c.id === 'write');
+      expect(writes).toHaveLength(1);
+      expect(writes[0].body.url).toBe(url);
+      await capture('saved', grid);
+      await ctx.defect(scenario.checkpoint, early, 0);
+    });
+  }
   if (scenario.id === 'focus') {
     return next(2, async () => {
       expect(
@@ -161,6 +224,7 @@ export async function proxy(ctx, push) {
       await capture('rejected', drawer);
     });
   await next(retry ? 3 : 2, async () => {
+    expect(calls.some((c) => c.id === 'write')).toBe(false);
     await confirm.click();
     await expect(drawer).toBeHidden();
     await seen(push ? '西区更新' : 'A-cam-5');
@@ -221,4 +285,83 @@ async function openDrawer({ page, expect, calls }, trigger, drawer) {
       .locator('.ant-select')
       .filter({ hasText: /请选择在线节点|东区节点|西区节点/ }),
   ).toBeVisible();
+}
+
+// The first required message is from clearing the input. Observe a new
+// validation cycle after the click. Focus the actual field at the first
+// invalid signal and paste through Chrome, without assigning a DOM value.
+async function correctOnValidation(
+  { page, expect, measure },
+  address,
+  confirm,
+  url,
+) {
+  const field = await address.elementHandle();
+  const handle = await confirm.evaluateHandle((button, input) => {
+    let clicks = 0;
+    let cleared = false;
+    const ready = new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!clicks) return;
+        const invalid = input.getAttribute('aria-invalid');
+        if (invalid === 'false') cleared = true;
+        if (!cleared || invalid !== 'true') return;
+        observer.disconnect();
+        clearTimeout(limit);
+        input.focus();
+        resolve(document.activeElement === input && input.value === '');
+      });
+      const limit = setTimeout(() => {
+        observer.disconnect();
+        resolve(false);
+      }, 5000);
+      observer.observe(input, {
+        attributes: true,
+        attributeFilter: ['aria-invalid'],
+      });
+      button.addEventListener(
+        'click',
+        () => {
+          clicks += 1;
+        },
+        true,
+      );
+    });
+    return { ready, clicks: () => clicks };
+  }, field);
+  try {
+    await Promise.all([
+      handle
+        .evaluate((s) => s.ready)
+        .then(async (focused) => {
+          expect(focused).toBe(true);
+          await page.keyboard.insertText(url);
+        }),
+      confirm.click(),
+    ]);
+    const clicks = await handle.evaluate((s) => s.clicks());
+    expect(clicks).toBe(1);
+    measure('confirm-clicks', clicks);
+    // Let Chrome drain the validation tasks already queued at the edit.
+    // Wait for the error or drawer to finish leaving before reading calls.
+    await page.evaluate(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      await Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              a.effect?.getComputedTiming().endTime < 1800,
+          )
+          .map((a) => a.finished.catch(() => null)),
+      );
+    });
+  } finally {
+    await handle.dispose();
+    await field.dispose();
+  }
 }
