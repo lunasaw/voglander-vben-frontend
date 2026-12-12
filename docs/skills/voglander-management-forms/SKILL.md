@@ -1,6 +1,6 @@
 ---
 name: voglander-management-forms
-description: 用于设计、实现、评审或验收 Voglander web-antd 管理表单、编辑抽屉、设置面板和只读概览。结合 apple-design 视觉与交互原则、同页参照和双视口回归，判断组件与整页的验收范围。
+description: 'Voglander web-antd 管理表单、设置面板、只读概览与编辑抽屉的 apple-design 视觉与交互设计、实现、评审和验收。'
 ---
 
 # Voglander 管理表单的视觉与交互
