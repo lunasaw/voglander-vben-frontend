@@ -61,6 +61,7 @@
     "reinstall": "pnpm run clean -- --del-lock && pnpm install",
     "test:benchmark": "vitest bench --run",
     "test:components": "node apps/web-antd/tests/e2e/components.mjs components",
+    "test:components:bugs": "node apps/web-antd/tests/e2e/components.mjs bugs",
     "test:components:list": "node apps/web-antd/tests/e2e/components.mjs list",
     "test:components:changed": "node apps/web-antd/tests/e2e/components.mjs changed",
     "test:components:all": "node apps/web-antd/tests/e2e/components.mjs all",

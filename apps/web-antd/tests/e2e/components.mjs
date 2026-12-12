@@ -19,6 +19,7 @@ import {
   git,
   inspect,
   inventory,
+  knownDefects,
   select,
 } from './component-suite.mjs';
 
@@ -79,7 +80,19 @@ function show(args) {
 }
 
 function run(mode, selected, context) {
-  const inputs = inspect(root, selected, false);
+  const defects = knownDefects(root, selected);
+  const reproduce = mode === 'bugs';
+  if (reproduce)
+    assert.equal(
+      defects.length,
+      selected.length,
+      'No known defects for selection',
+    );
+  const inputs = reproduce ? defects : inspect(root, selected, false);
+  for (const { id, cases, issue } of defects)
+    write(
+      `${reproduce ? 'Reproducing' : 'Not run (known defects)'}: ${id} ${cases.join(', ')} ${issue}`,
+    );
   const expected = inputs.flatMap(({ id, cases, viewports }) =>
     cases.flatMap((name) =>
       viewports.map(({ width, height }) => `${id} ${name} ${width}x${height}`),
@@ -99,13 +112,14 @@ function run(mode, selected, context) {
   const save = (status) =>
     writeFileSync(
       join(dir, 'run.json'),
-      `${JSON.stringify({ ...run, status }, null, 2)}\n`,
+      `${JSON.stringify({ ...run, status, knownDefects: defects.map((entry) => ({ ...entry, status: reproduce ? status : 'not-run' })) }, null, 2)}\n`,
     );
   write(`Report: ${dir}`);
   save('running');
   try {
     process.env.COMPONENT_IDS = selected.map((entry) => entry.id).join(',');
     process.env.COMPONENT_REPORT_DIR = dir;
+    process.env.COMPONENT_REPRODUCE_DEFECTS = reproduce ? '1' : '0';
     playwright('test', '--config', config);
     checkResults(read(join(dir, 'results.json')), expected);
     if (context.uncoveredVue.length > 0) {
@@ -129,6 +143,7 @@ function main([mode, ...args]) {
   if (mode === 'list') return list(registry, args);
   if (mode === 'check') {
     inspect(root, registry, true);
+    knownDefects(root, registry);
     if (args.length > 0) {
       assert.ok(
         args.length === 2 && args[0] === '--base',
@@ -163,13 +178,21 @@ function main([mode, ...args]) {
     return;
   }
   assert.ok(
-    ['all', 'changed', 'components', 'frontend-ui', 'unit', 'visual'].includes(
-      mode,
-    ),
+    [
+      'all',
+      'bugs',
+      'changed',
+      'components',
+      'frontend-ui',
+      'unit',
+      'visual',
+    ].includes(mode),
     'Unknown mode',
   );
   const dry = args.includes('--dry-run');
   if (dry) args.splice(args.indexOf('--dry-run'), 1);
+  if (mode === 'bugs')
+    assert.equal(args.length, 1, 'Usage: test:components:bugs <component>');
   if (mode === 'all')
     assert.ok(args.length === 0, 'Use test:components to filter');
   let delta = { base: null, changed: [] };
@@ -185,6 +208,7 @@ function main([mode, ...args]) {
     registry,
     args,
     mode === 'changed' ? delta.changed : undefined,
+    (path) => existsSync(join(root, path)),
   );
   if (unmapped.length > 0)
     console.warn(

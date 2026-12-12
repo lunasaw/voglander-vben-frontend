@@ -12,7 +12,13 @@ import { join } from 'node:path';
 // oxlint-disable-next-line vitest/no-import-node-test -- Vitest excludes e2e; this suite runs with node --test.
 import test from 'node:test';
 
-import { changes, checkResults, inspect, select } from './component-suite.mjs';
+import {
+  changes,
+  checkResults,
+  inspect,
+  knownDefects,
+  select,
+} from './component-suite.mjs';
 
 const panel = {
   id: 'Panel',
@@ -82,6 +88,23 @@ test('changes include the unit test, component scenario, view, shared and unknow
   assert.deepEqual(gap.selected, registry);
   assert.deepEqual(gap.uncoveredVue, [file('src/NotCovered.vue')]);
   assert.deepEqual(byChange().selected, []);
+});
+
+test('deleted and renamed source paths trigger tests without false coverage gaps', () => {
+  const old = file('src/WasPanel.vue');
+  const added = file('src/New.vue');
+  const present = (path) => path !== old;
+  const removed = select(registry, [], [old], present);
+  assert.deepEqual(removed.unmapped, [old]);
+  assert.deepEqual(removed.selected, registry);
+  assert.deepEqual(removed.uncoveredVue, []);
+  assert.deepEqual(
+    select(registry, [], [old, file(panel.source)], present).uncoveredVue,
+    [],
+  );
+  assert.deepEqual(select(registry, [], [old, added], present).uncoveredVue, [
+    added,
+  ]);
 });
 
 test('merge base includes branch commits, staged and unstaged edits, both rename paths, deletes and untracked files', (t) => {
@@ -185,6 +208,20 @@ test('registry requires mapped responses, assertions and safe case and screensho
     return inspect(cwd, [{ ...panel, contract: true }], images);
   };
   assert.match(check()[0].contractSha256, /^[a-f0-9]{64}$/);
+  const entries = [{ ...panel, contract: true }];
+  assert.deepEqual(knownDefects(cwd, entries), []);
+  const defect = {
+    issue: 'https://github.com/lunasaw/voglander/issues/1',
+    contract: 'contract.json',
+    cases: [{ ...example, id: 'failure' }],
+    viewports: check()[0].viewports,
+  };
+  writeFileSync(join(folder, 'known-defects.json'), JSON.stringify(defect));
+  assert.deepEqual(knownDefects(cwd, entries)[0].cases, ['failure']);
+  assert.deepEqual(check()[0].cases, ['load']);
+  delete defect.issue;
+  writeFileSync(join(folder, 'known-defects.json'), JSON.stringify(defect));
+  assert.throws(() => knownDefects(cwd, entries));
   assert.throws(() => check({}, '../contract.json'));
   assert.throws(() => check({}, 'contract.json', true));
   for (const override of [

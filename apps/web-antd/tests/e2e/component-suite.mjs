@@ -26,7 +26,7 @@ export function changes(cwd, reference) {
   };
 }
 
-export function select(registry, filters, changed) {
+export function select(registry, filters, changed, present = () => true) {
   let selected = registry;
   const unmapped = [];
   if (changed) {
@@ -64,6 +64,7 @@ export function select(registry, filters, changed) {
     (path) =>
       path.startsWith(`${app}src/`) &&
       path.endsWith('.vue') &&
+      present(path) &&
       !registry.some((entry) => app + entry.source === path),
   );
   return { selected, unmapped, uncoveredVue };
@@ -217,7 +218,7 @@ function validateCases(suite, bytes, id) {
   return snapshots;
 }
 
-export function inspect(cwd, registry, requireImages) {
+export function inspect(cwd, registry, requireImages, defects = false) {
   assert.ok(
     unique(registry.map((entry) => entry.id)),
     'Duplicate or missing component ID',
@@ -247,9 +248,16 @@ export function inspect(cwd, registry, requireImages) {
         );
       }
       const folder = `${fixtures + id}/`;
-      const ui = read(`${folder}scenarios.json`);
+      const ui = read(
+        `${folder}${defects ? 'known-defects' : 'scenarios'}.json`,
+      );
       const suite = JSON.parse(ui);
       const { cases, viewports } = suite;
+      if (defects)
+        assert.match(
+          suite.issue,
+          /^https:\/\/github\.com\/lunasaw\/voglander\/issues\/[1-9]\d*$/,
+        );
       for (const { width, height } of viewports)
         assert.ok(
           [width, height].every((n) => Number.isInteger(n) && n > 0),
@@ -289,6 +297,7 @@ export function inspect(cwd, registry, requireImages) {
         id,
         module,
         source: app + source,
+        ...(defects && { issue: suite.issue }),
         cases: ids,
         viewports,
         scenarioSha256: digest(ui),
@@ -296,4 +305,13 @@ export function inspect(cwd, registry, requireImages) {
       };
     },
   );
+}
+
+// Known defects are never counted as regular passes. The reproduction command
+// reads their original expectations and intentionally has no visual baseline.
+export function knownDefects(cwd, registry) {
+  const affected = registry.filter(({ id }) =>
+    existsSync(join(cwd, app, fixtures, id, 'known-defects.json')),
+  );
+  return affected.length > 0 ? inspect(cwd, affected, false, true) : [];
 }
