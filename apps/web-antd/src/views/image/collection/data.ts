@@ -29,13 +29,15 @@ function routeText(value: unknown, maxLength = 160) {
 /** Accept both transport status and the API's numeric business status. */
 export function collectionRegionErrorStatus(failure: unknown) {
   const error = failure as {
+    code?: number | string;
     response?: { data?: { code?: number | string }; status?: number };
     status?: number;
   };
   const http = error?.response?.status ?? error?.status;
-  const code = Number(error?.response?.data?.code);
   if (http === 403 || http === 409) return http;
-  if (code === 710018 || code === 403) return 403;
+  // The request client may reject with the response body directly.
+  const code = Number(error?.response?.data?.code ?? error?.code);
+  if (code === 710_018 || code === 403) return 403;
   return code === 409 ? 409 : 'unknown';
 }
 

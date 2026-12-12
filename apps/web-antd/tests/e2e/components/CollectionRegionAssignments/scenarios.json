@@ -1,0 +1,777 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "permission",
+      "responses": ["R403", "Rload", "Rbound", "R403"],
+      "hold": ["R403"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-skeleton"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "release",
+          "id": "R403"
+        },
+        {
+          "action": "visible",
+          "text": "只有站点管理员可以管理采集行政区划绑定。"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "snapshot",
+          "name": "denied"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "visible",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "只有站点管理员可以管理采集行政区划绑定。"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "hidden",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "hidden",
+          "selector": "tbody tr"
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "responses": ["Rload"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "focused",
+          "selector": "#collection-binding-device"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-device",
+          "value": "  "
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-channel",
+          "value": " "
+        },
+        {
+          "action": "press",
+          "key": "Tab"
+        },
+        {
+          "action": "focused",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "press",
+          "key": "Tab"
+        },
+        {
+          "action": "focused",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "press",
+          "key": "Enter"
+        },
+        {
+          "action": "visible",
+          "text": "请填写已有设备和通道编号，再选择行政区域。"
+        },
+        {
+          "action": "focused",
+          "selector": "#collection-binding-device"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-device[aria-invalid=\"true\"][aria-describedby=\"collection-binding-device-error\"]"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-device-error:text-is(\"请填写已有设备编号。\")"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-channel[aria-invalid=\"true\"][aria-describedby=\"collection-binding-channel-error\"]"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-channel-error:text-is(\"请填写已有通道编号。\")"
+        },
+        {
+          "action": "visible",
+          "selector": "[data-testid=\"image-region-open\"][aria-invalid=\"true\"][aria-describedby=\"collection-binding-region-error\"]"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-region-error:text-is(\"请选择行政区域。\")"
+        },
+        {
+          "action": "snapshot",
+          "name": "invalid"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-device",
+          "value": "34020000001320007351"
+        },
+        {
+          "action": "hidden",
+          "selector": "#collection-binding-device-error"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "focused",
+          "selector": "#collection-binding-channel"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-channel",
+          "value": "34020000001320007352"
+        },
+        {
+          "action": "hidden",
+          "selector": "#collection-binding-channel-error"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "focused",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取消编辑"
+        },
+        {
+          "action": "hidden",
+          "selector": "#collection-binding-device"
+        },
+        {
+          "action": "focused",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "press",
+          "key": "Enter"
+        },
+        {
+          "action": "focused",
+          "selector": "#collection-binding-device"
+        },
+        {
+          "action": "hidden",
+          "selector": "[aria-invalid=\"true\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-alert"
+        },
+        {
+          "action": "value",
+          "selector": "#collection-binding-device",
+          "value": ""
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取消编辑"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "responses": ["Rload", "Rdirectory", "R409", "Rrefresh"],
+      "hold": ["R409"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-device",
+          "value": " 34020000001320007351 "
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-channel",
+          "value": "34020000001320007352"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-500000\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-apply\"]"
+        },
+        {
+          "action": "focused",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "visible",
+          "text": "重庆市 · 500000 · bs3-local-1"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "focused",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "snapshot",
+          "name": "staged"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "确认将所列设备通道绑定到当前目录？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:last-child"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-card-body .ant-btn-loading"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-modal-confirm-btns .ant-btn-loading"
+        },
+        {
+          "action": "release",
+          "id": "R409"
+        },
+        {
+          "action": "visible",
+          "text": "区划或绑定版本已变化。当前修改保留在页面中。请先核对草稿，再重新读取绑定并编辑。"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-modal-confirm"
+        },
+        {
+          "action": "snapshot",
+          "name": "conflict"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "放弃尚未保存的绑定修改？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:first-child"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-modal-confirm"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "放弃尚未保存的绑定修改？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:last-child"
+        },
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        }
+      ]
+    },
+    {
+      "id": "round-trip",
+      "responses": [
+        "Rrefresh",
+        "Rdirectory2",
+        "Rsave",
+        "Rbound",
+        "Rclear",
+        "Rcleared"
+      ],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-device",
+          "value": " 34020000001320007351 "
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-channel",
+          "value": "34020000001320007352"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-500000\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-apply\"]"
+        },
+        {
+          "action": "focused",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "visible",
+          "text": "重庆市 · 500000 · bs3-local-1"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "确认将所列设备通道绑定到当前目录？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:last-child"
+        },
+        {
+          "action": "visible",
+          "text": "行政区划绑定已保存"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-modal-confirm"
+        },
+        {
+          "action": "snapshot",
+          "name": "bound"
+        },
+        {
+          "action": "click",
+          "selector": "td .ant-btn-dangerous"
+        },
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "清除所有当前采集区划绑定？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:first-child"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-modal-confirm"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "visible",
+          "text": "清除所有当前采集区划绑定？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-modal-confirm-btns button:last-child"
+        },
+        {
+          "action": "visible",
+          "text": "行政区划绑定已保存"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "还没有绑定。绑定后，在线通道才会出现在对应区域的采集候选中。"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-modal-confirm"
+        },
+        {
+          "action": "snapshot",
+          "name": "cleared"
+        }
+      ]
+    },
+    {
+      "id": "duplicate",
+      "responses": ["Rbound", "Rdirectory"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-device",
+          "value": " 34020000001320007351 "
+        },
+        {
+          "action": "fill",
+          "selector": "#collection-binding-channel",
+          "value": "34020000001320007352"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-500000\"]"
+        },
+        {
+          "action": "click",
+          "selector": "[data-testid=\"image-region-apply\"]"
+        },
+        {
+          "action": "focused",
+          "selector": "[data-testid=\"image-region-open\"]"
+        },
+        {
+          "action": "visible",
+          "text": "重庆市 · 500000 · bs3-local-1"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "暂存绑定"
+        },
+        {
+          "action": "focused",
+          "selector": "#collection-binding-channel"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-channel[aria-invalid=\"true\"][aria-describedby=\"collection-binding-channel-error\"]"
+        },
+        {
+          "action": "visible",
+          "selector": "#collection-binding-channel-error:text-is(\"同一设备和通道只能绑定一个行政区域。\")"
+        },
+        {
+          "action": "count",
+          "selector": "tbody tr",
+          "count": 1
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        },
+        {
+          "action": "snapshot",
+          "name": "duplicate"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取消编辑"
+        },
+        {
+          "action": "focused",
+          "role": "button",
+          "name": "添加绑定"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007351"
+        },
+        {
+          "action": "visible",
+          "text": "34020000001320007352"
+        },
+        {
+          "action": "visible",
+          "text": "500000"
+        },
+        {
+          "action": "click",
+          "selector": "td button:first-child"
+        },
+        {
+          "action": "value",
+          "selector": "#collection-binding-device",
+          "value": "34020000001320007351"
+        },
+        {
+          "action": "value",
+          "selector": "#collection-binding-channel",
+          "value": "34020000001320007352"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取消编辑"
+        },
+        {
+          "action": "focused",
+          "selector": "td button:first-child"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "保存绑定"
+        }
+      ]
+    }
+  ]
+}
