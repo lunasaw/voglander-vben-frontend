@@ -26,7 +26,7 @@ export const fileName = (item, name, width, height) =>
   `${item.id}-${name}-${width}x${height}.png`;
 const nonempty = (value) =>
   typeof value === 'string' && value.trim().length > 0;
-const identifier = (value) =>
+export const identifier = (value) =>
   nonempty(value) && /^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(value);
 const list = (values, valid = nonempty) =>
   Array.isArray(values) && values.every((v) => valid(v));

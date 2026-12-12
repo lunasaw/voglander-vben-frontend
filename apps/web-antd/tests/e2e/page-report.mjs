@@ -3,7 +3,7 @@ import { renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { jobDescription } from './page-evidence.mjs';
-import { describePage } from './page-suite.mjs';
+import { describePage, identifier } from './page-suite.mjs';
 
 const escape = (value) =>
   String(value ?? '')
@@ -204,6 +204,12 @@ function overview(report, rows, groups) {
       <p>未选页面 · ${escape(report.notSelected.join('、') || '无')}</p><p>所选页面未安排场景 · ${escape(report.notRunCases.join('、') || '无')}</p></details>`;
 }
 
+function rerun({ page, caseId, kind }) {
+  if (!identifier(page) || !identifier(caseId)) return '';
+  const command = kind === 'defect' ? 'test:pages:bugs' : 'test:pages';
+  return `<p>双视口复跑 <code>pnpm ${command} ${escape(page)} --case ${escape(caseId)}</code></p>`;
+}
+
 function renderRow({ row, n }) {
   const details = [...(row.steps ?? [])];
   for (const a of row.assertions ?? [])
@@ -232,7 +238,7 @@ function renderRow({ row, n }) {
     row.height,
   )}</td><td>${escape(
     row.interaction,
-  )}<details${attention.includes(row.status) ? ' open' : ''}><summary>步骤与断言</summary>${details
+  )}<details${attention.includes(row.status) ? ' open' : ''}><summary>步骤与断言</summary>${rerun(row)}${details
     .map((d) => `<p>${escape(d)}</p>`)
     .join('')}</details></td><td>${escape(row.visual)}${row.images
     .map((image) => evidenceLinks(image))

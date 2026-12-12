@@ -1611,3 +1611,44 @@ test('script-free report prioritizes anomalous rows and preserves numeric, escap
   assert.match(html, /tr:target/);
   assert.match(html, /@media\(max-width:42rem\)/);
 });
+
+test('copyable reruns use only validated identifiers and the correct regular or defect runner', (t) => {
+  const suite = synthetic(t).inspect();
+  const pages = suite.pages.slice(0, 1);
+  for (const bugs of [false, true]) {
+    const mode = bugs ? 'bugs' : 'all';
+    const report = createReport(suite, { mode }, pages, planJobs(pages, bugs));
+    const job = report.results[0];
+    job.title = 'Bad title && do-not-run';
+    job.path = '/fake?value=*';
+    const cmd = bugs
+      ? 'pnpm test:pages:bugs Books --case toolbar'
+      : 'pnpm test:pages Books --case main';
+    const commands = () =>
+      [...render(report).matchAll(/<code>([^<]+)<\/code>/g)].map(
+        (match) => match[1],
+      );
+    assert.equal(commands().length, report.results.length);
+    assert.equal(commands()[0], cmd);
+    assert.ok(
+      render(report).includes('步骤与断言</summary><p>双视口复跑 <code>'),
+    );
+    const original = { ...job };
+    for (const field of ['page', 'caseId']) {
+      for (const value of [
+        '--help',
+        'item;echo',
+        'Case Name',
+        'Case\n',
+        'a/&b',
+        'x<script>',
+        null,
+        ['Books'],
+      ]) {
+        job[field] = value;
+        assert.equal(commands().length, report.results.length - 1);
+        job[field] = original[field];
+      }
+    }
+  }
+});

@@ -39,18 +39,24 @@ export async function run({
       `.asset-gallery__preview[aria-label="${name}"]`,
     );
     await expect(preview).toBeVisible();
-    // Let the route transition finish before moving the lazy image into view.
+    // Vue replaces the route after a filter change. Let its previous view
+    // leave and scroll the new lazy thumbnail once, after the card settles.
     await expect(page.getByText('加载菜单中...', { exact: true })).toBeHidden();
-    await expect
-      .poll(async () => {
-        await preview.evaluate((node) =>
-          node.scrollIntoView({ block: 'center' }),
-        );
-        return preview.getByAltText(name).isVisible();
-      })
-      .toBe(true);
-    await expect(preview).toBeInViewport();
+    await expect(page.locator('.asset-page')).toHaveCount(1);
+    await preview.scrollIntoViewIfNeeded();
+    await preview.evaluate((node) =>
+      node.scrollIntoView({
+        block: 'center',
+        inline: 'nearest',
+        behavior: 'instant',
+      }),
+    );
+    await expect(preview).toBeInViewport({ ratio: 1 });
     await loaded(preview.getByAltText(name));
+    await expect(preview.locator('.asset-thumbnail')).toHaveAttribute(
+      'aria-busy',
+      'false',
+    );
   }
   async function filter(text) {
     await field.fill(text);
@@ -91,6 +97,12 @@ export async function run({
         await capture(key, card);
       }
       await filter('南门');
+      await expect(field).toHaveValue('南门');
+      await expect(page).toHaveURL(
+        (url) =>
+          new URLSearchParams(url.hash.split('?')[1]).get('assetName') ===
+          '南门',
+      );
       await expect(gallery.locator('.asset-gallery__card')).toHaveCount(1);
       await expect(south).toBeVisible();
       await thumbnail('南门晨景');
@@ -162,6 +174,9 @@ export async function run({
         .toBe(3);
       await expect(page.locator('.asset-page')).toHaveCount(1);
       await expect(field).toHaveValue('');
+      await expect(page).toHaveURL(
+        (url) => !new URLSearchParams(url.hash.split('?')[1]).has('assetName'),
+      );
       await thumbnail('南门晨景');
       await thumbnail('北门晨景');
     });

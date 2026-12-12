@@ -1,4 +1,48 @@
-import { controls, revealCell, search } from '../helper.mjs';
+import { controls, search } from '../helper.mjs';
+
+// VXE settles its fixed operation column after the route transition.
+// On phones, use the exposed strip between both fixed columns and wait
+// until the actual channel link is hit at the same position twice.
+async function revealChannelLink({ page, expect }, grid, link) {
+  await page
+    .getByText('加载菜单中...', { exact: true })
+    .waitFor({ state: 'hidden' });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await expect(grid.locator('.vxe-loading.is--visible')).toHaveCount(0);
+  await link.scrollIntoViewIfNeeded();
+  let previous;
+  await expect
+    .poll(async () => {
+      const { x, y, delta, hit } = await link.evaluate((el) => {
+        const table = el.closest('.vxe-grid');
+        const edge = (side) =>
+          table
+            .querySelector(`.vxe-table--fixed-${side}-wrapper`)
+            .getBoundingClientRect();
+        const x = (edge('left').right + edge('right').left) / 2;
+        const rect = el.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        const center = rect.left + rect.width / 2;
+        return {
+          x,
+          y,
+          delta: Math.round(center - x),
+          hit:
+            el.contains(document.elementFromPoint(x, y)) &&
+            el.contains(document.elementFromPoint(center, y)),
+        };
+      });
+      if (delta) {
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(delta, 0);
+      }
+      const settled = hit && !delta;
+      const ready = settled && previous?.x === x && previous.y === y;
+      previous = settled ? { x, y } : undefined;
+      return ready;
+    })
+    .toBe(true);
+}
 
 export async function run(ctx) {
   const { page, expect, scenario, capture, step } = ctx;
@@ -13,7 +57,7 @@ export async function run(ctx) {
     await expect(link).toHaveText('2');
     await expect(rows.last().locator('.channel-link')).toHaveText('1');
     if (ctx.width === 390 && ['drill', 'read-only'].includes(scenario.id)) {
-      await revealCell(page, expect, grid, link);
+      await revealChannelLink(ctx, grid, link);
     }
   });
   if (scenario.id === 'read-only') {

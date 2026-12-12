@@ -61,6 +61,29 @@ export async function run(ctx) {
     });
   if (id === 'no-edit') {
     await step('撤销编辑权限，不提供编辑入口', async () => {
+      // VXE can render both rows before applying the filter panel's final
+      // height. Wait for the pager to fit the card, including its last row.
+      const pager = page.locator('.vxe-grid--pager-wrapper');
+      const active = pager.locator('.vxe-pager--num-btn.is--active');
+      await expect(active).toHaveText('1');
+      await expect(page.locator('.vxe-loading.is--visible')).toHaveCount(0);
+      await expect
+        .poll(() =>
+          pager.evaluate((el) => {
+            const card = el.closest('.vxe-grid');
+            const table = card?.querySelector('.vxe-table');
+            if (!table) return false;
+            const bounds = el.getBoundingClientRect();
+            return (
+              bounds.height > 0 &&
+              table.getBoundingClientRect().bottom <= bounds.top &&
+              bounds.bottom <= card.getBoundingClientRect().bottom
+            );
+          }),
+        )
+        .toBe(true);
+      await expect(active).toBeInViewport({ ratio: 1 });
+      await expect(rows).toHaveCount(2);
       await expect(action(/删\s*除/)).toBeVisible();
       await expect(edit).toHaveCount(0);
       await capture('actions', grid);
