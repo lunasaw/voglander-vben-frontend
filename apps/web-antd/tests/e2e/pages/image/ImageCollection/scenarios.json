@@ -137,7 +137,16 @@
       "observed": false,
       "expected": true,
       "subject": "翻页后分页容器宽度不超过视口",
-      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚"
+      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚",
+      "timers": "native",
+      "inputReviews": [
+        {
+          "before": "792341b6eb159cf2c1376514df64624e2ac46a827666c34dfc22ae1b8b4eb24e",
+          "after": "0c2f47ad1e7042d758c401e5a45a147fefa00094a40cc22d33d2fcedb6c1045a",
+          "review": "https://github.com/lunasaw/voglander/issues/244#issuecomment-7662326847",
+          "reason": "采用浏览器原生计时，让入场动画与自动横滚共用同一时间轴。布局稳定后点击下一页，原在屏断言通过，两个视口仍按原宽度判据复现分页超宽。"
+        }
+      ]
     },
     {
       "id": "row-clip",

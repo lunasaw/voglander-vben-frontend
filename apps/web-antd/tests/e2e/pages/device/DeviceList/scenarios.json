@@ -39,6 +39,28 @@
       "codes": []
     },
     {
+      "id": "pager-edge",
+      "title": "设备列表首屏页码下沿",
+      "kind": "defect",
+      "responses": ["list"],
+      "snapshots": ["pager"],
+      "steps": [
+        "设备身份和通道数量",
+        "只读首屏筛选已展开且当前页码完整可见",
+        "当前页码蓝底下沿位于白色卡片内"
+      ],
+      "roles": ["viewer"],
+      "codes": [],
+      "issue": "https://github.com/lunasaw/voglander/issues/271",
+      "widths": [1440, 390],
+      "step": "当前页码蓝底下沿位于白色卡片内",
+      "checkpoint": "pager-inside-card",
+      "subject": "首屏筛选展开时，当前页码下沿不应超出表格父容器白卡下沿",
+      "recheck": "双屏核对只读权限和完整页码，确认蓝底下沿位于白卡内且保留内边距",
+      "observed": false,
+      "expected": true
+    },
+    {
       "id": "search",
       "title": "翻页筛选和重置",
       "kind": "empty",

@@ -1,3 +1,4 @@
+import { checkCascadePager } from '../../../page-grid.mjs';
 import { controls, search } from '../helper.mjs';
 
 export async function run(ctx) {
@@ -55,9 +56,11 @@ export async function run(ctx) {
     return step('撤销创建编辑权限，列表仍可读', async () => {
       await pair(id, other);
       await expect(edit).toHaveCount(0);
-      const toast = await denied(add);
-      await received('list');
-      await capture('denied', toast.locator('..'));
+      await checkCascadePager(ctx, 2, 2, async () => {
+        const toast = await denied(add);
+        await received('list');
+        await capture('denied', toast.locator('..'));
+      });
     });
   }
   if (['focus', 'validate'].includes(scenario.id)) {

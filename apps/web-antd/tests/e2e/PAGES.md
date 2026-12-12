@@ -55,8 +55,11 @@ pnpm test:pages:report
 - 验证筛选重置时，在场景中写 `"responses": ["list", "filtered", "list"]` 和 `"resetTo": "list"`。指定 ID 必须出现两次。重置后的查询、请求体和节点标识都需恢复到首个请求的值。
 - 事件流使用 `shared.json` 的 `events` 路径和 `eventTopics` 页面白名单，如 `"DeviceList": ["device", "device,session,alarm"]`。组合按完整字符串匹配。请求只允许主题和合成令牌，令牌用 `fixture.` 或 `synthetic.` 前缀。撤权场景禁用订阅。显式响应结束后的重连必须沿用原主题与令牌。报告的 `subscriptions` 仅存获准的路径、主题、重连标识。
 - 默认禁用原生 WebRTC。仅需暂存接收端提议时声明 `"webrtc": "offer-only"`，配合挂起的合成响应。此模式不协商对端连接，不验证真实媒体传输。
-- 默认以共享 JSON 的 `now` 为起点推进浏览器时钟。复验异步校验竞态时，已登记的缺陷和带 `resolvedDefect` 的复验场景可声明 `"timers": "native"`。此时只让 `Date` 从合成时间起点随浏览器实际经过的时间递增。保留 Chrome 的原生定时器、动画帧和高精度时钟。
+- 默认以共享 JSON 的 `now` 为起点推进浏览器时钟。复验异步校验或布局时序时，已登记的缺陷和带 `resolvedDefect` 的复验场景可声明 `"timers": "native"`。此时只让 `Date` 从合成时间起点随浏览器实际经过的时间递增。保留 Chrome 的原生定时器、动画帧和高精度时钟。
 - 跟踪权限页面的布局时序时，`kind: permission` 常规场景可同时登记 `"timers": "native"` 和 `timingIssue`。后者必须是完整的 Voglander Issue 链接，不能与已知缺陷或 `resolvedDefect` 同用。`pnpm test:pages SystemUser --case no-edit` 和 `pnpm test:pages MediaNode --case no-edit` 通过[公共表格检查](page-grid.mjs)核对首屏未滚动时的表格、分页及撤权状态，收起并重新展开筛选后再次核对。两项通过后仍需独立跟踪 [#268](https://github.com/lunasaw/voglander/issues/268) 和 [#269](https://github.com/lunasaw/voglander/issues/269)。
+- 两个级联页的 `read-only` 场景在拒绝操作前核对首屏未滚动，页码完整可见。权限提示截图后立即复查分页位置。外框以浏览器像素高度和底界核对，分页控件按原始矩形判断，任何整像素滚动都报错。继续跟踪级联通道 [#270](https://github.com/lunasaw/voglander/issues/270) 和上级平台 [#272](https://github.com/lunasaw/voglander/issues/272)。
+- `ImageCollection/paging` 在筛选字段、字体和页面入场动画就绪后点击下一页，保留浏览器自动横滚、页码在屏及宽度断言，追踪 [#244](https://github.com/lunasaw/voglander/issues/244)。
+- `DeviceList` 与 `DeviceChannelList` 的 `pager-edge` 复验 [#271](https://github.com/lunasaw/voglander/issues/271)。沿用只读账户与初始请求，在滚动前保存完整首屏，以初始页码下沿是否超出白卡父容器作为缺陷判断。截图后收起和恢复筛选，分别记录位置并核对只读权限及请求次数。
 - 用 `pnpm test:pages MediaStreamProxy --case save` 复验常规纠错，等待必填提示完成入场，再次确认前保持零写入。用 `pnpm test:pages:bugs MediaStreamProxy --case quick-correct` 在提交校验重新报错时立即粘贴。核对首次确认次数、再次确认前的写入次数、实际地址及列表读回。两者共用合成数据，分别报告。
 
 ## 视觉与缺陷

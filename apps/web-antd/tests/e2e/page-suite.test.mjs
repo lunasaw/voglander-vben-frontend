@@ -27,6 +27,7 @@ import {
 import { prepareBuild } from './page-build.mjs';
 import { auditDelta } from './page-delta.mjs';
 import { checkOutcome, executeJob } from './page-evidence.mjs';
+import { fitsCascadeCard } from './page-grid.mjs';
 import { trackImports } from './page-imports.mjs';
 import { conclude, createReport, render } from './page-report.mjs';
 import {
@@ -1778,4 +1779,35 @@ test('copyable reruns use only validated identifiers and the correct regular or 
       }
     }
   }
+});
+
+test('cascade permits fractional toolbar layout but rejects actual scrolling and clipped controls', () => {
+  const state = {
+    scrollTop: 0,
+    scrollOverflow: 0,
+    parentOverflow: 0,
+    cardHeight: 724.140625,
+    parentHeight: 724,
+    cardPixels: 724,
+    parentPixels: 724,
+    cardBottom: 828.140625,
+    parentBottom: 828,
+    pagerTop: 784.140625,
+    pagerBottom: 820.140625,
+    activeTop: 793.234375,
+    activeBottom: 819.03125,
+  };
+  assert.equal(fitsCascadeCard(state), true);
+  for (const patch of [
+    { scrollTop: 1 },
+    { scrollOverflow: 1 },
+    { parentOverflow: 1 },
+    { cardPixels: 725 },
+    { cardHeight: 725 },
+    { cardBottom: 829 },
+    { pagerBottom: 828.01 },
+    { activeTop: 784 },
+    { activeBottom: 820.15 },
+  ])
+    assert.equal(fitsCascadeCard({ ...state, ...patch }), false);
 });

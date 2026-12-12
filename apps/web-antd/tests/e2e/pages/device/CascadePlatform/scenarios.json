@@ -61,7 +61,9 @@
       "snapshots": ["denied"],
       "steps": ["撤销创建编辑权限，列表仍可读"],
       "roles": ["viewer"],
-      "codes": []
+      "codes": [],
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/272"
     },
     {
       "id": "search",

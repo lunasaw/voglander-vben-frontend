@@ -1,3 +1,4 @@
+import { checkPagerEdge } from '../../../page-grid.mjs';
 import { controls, search } from '../helper.mjs';
 
 // VXE settles its fixed operation column after the route transition.
@@ -60,6 +61,14 @@ export async function run(ctx) {
       await revealChannelLink(ctx, grid, link);
     }
   });
+  if (scenario.id === 'pager-edge') {
+    return checkPagerEdge(ctx, 3, async (stage) => {
+      await expect(detail).toHaveCount(0);
+      if (stage !== 'collapsed')
+        await expect(grid.locator('form .ant-picker-range')).toBeVisible();
+      await expect(page).toHaveURL(/\/device\/list$/);
+    });
+  }
   if (scenario.id === 'read-only') {
     return step('无查询权限时不可打开详情或钻取', async () => {
       await expect(detail).toHaveCount(0);

@@ -49,7 +49,9 @@
       "snapshots": ["denied"],
       "steps": ["撤码不可批量绑定或编辑"],
       "roles": ["viewer"],
-      "codes": []
+      "codes": [],
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/270"
     },
     {
       "id": "search",

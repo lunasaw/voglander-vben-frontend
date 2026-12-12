@@ -1,3 +1,4 @@
+import { checkCascadePager } from '../../../page-grid.mjs';
 import { controls, revealCell, search } from '../helper.mjs';
 
 export async function run(ctx) {
@@ -30,9 +31,11 @@ export async function run(ctx) {
     return step('撤码不可批量绑定或编辑', async () => {
       await pair('东门', '西门');
       await expect(button(/修\s*改/, grid)).toHaveCount(0);
-      const toast = await denied(open);
-      expect(writes()).toEqual([]);
-      await capture('denied', toast.locator('..'));
+      await checkCascadePager(ctx, 3, 1, async () => {
+        const toast = await denied(open);
+        expect(writes()).toEqual([]);
+        await capture('denied', toast.locator('..'));
+      });
     });
   }
   await step('平台及通道必填，填两条后取消无写入', async () => {

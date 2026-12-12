@@ -1,3 +1,4 @@
+import { checkPagerEdge } from '../../../page-grid.mjs';
 import { controls, revealCell, search } from '../helper.mjs';
 
 export async function run(ctx) {
@@ -247,6 +248,13 @@ export async function run(ctx) {
     });
   }
   await pair('东门', '西门');
+  if (scenario.id === 'pager-edge') {
+    return checkPagerEdge(ctx, 2, async () => {
+      await expect(live).toHaveCount(0);
+      await expect(button(/删\s*除/, grid)).toHaveCount(0);
+      await expect(rows.first()).toContainText('34020000001320000001');
+    });
+  }
   if (scenario.id === 'read-only') {
     return step('只读用户无播放或删除按钮', async () => {
       await expect(live).toHaveCount(0);
