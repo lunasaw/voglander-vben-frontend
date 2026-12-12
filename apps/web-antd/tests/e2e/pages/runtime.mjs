@@ -584,8 +584,28 @@ export async function verifyCaptureBounds(locator, kind, width, height) {
   );
 }
 
+// Tracked permission cases depend on the ordering of Chrome's layout,
+// ResizeObserver and timers. Never silently change an ordinary case's clock.
+export function validTimerMode({ timers, timingIssue, kind, resolvedDefect }) {
+  if (timingIssue !== undefined) {
+    return (
+      timers === 'native' &&
+      kind === 'permission' &&
+      resolvedDefect === undefined &&
+      typeof timingIssue === 'string' &&
+      /^https:\/\/github\.com\/lunasaw\/voglander\/issues\/[1-9]\d*$/.test(
+        timingIssue,
+      )
+    );
+  }
+  return (
+    timers === undefined ||
+    (timers === 'native' && (kind === 'defect' || Boolean(resolvedDefect)))
+  );
+}
+
 // Playwright's Clock also replaces timers, performance and animation frames.
-// For input races only, advance Date from the fixture on Chrome's real timeline.
+// For input and layout races, advance Date on Chrome's real timeline.
 export function setDateOrigin(epoch, scope = globalThis) {
   const start = scope.performance.now();
   const now = () => epoch + Math.floor(scope.performance.now() - start);
@@ -899,12 +919,10 @@ async function execute({
     // Reproducible wall-clock origin, but allow time to advance. Vue compares
     // bubbled key timestamps to listener attachment times. Freezing Date.now()
     // can discard real Enter and Escape events in nested controls.
-    if (scenario.timers === 'native') {
-      assert.ok(scenario.kind === 'defect' || scenario.resolvedDefect);
-      await page.addInitScript(setDateOrigin, Date.parse(shared.now));
-    } else {
-      await page.clock.install({ time: new Date(shared.now) });
-    }
+    assert.ok(validTimerMode(scenario), 'unsupported timer mode');
+    await (scenario.timers === 'native'
+      ? page.addInitScript(setDateOrigin, Date.parse(shared.now))
+      : page.clock.install({ time: new Date(shared.now) }));
     await page.goto(`${origin}/#${entry}`, { waitUntil: 'domcontentloaded' });
     const anonymous = scenario.anonymous ?? route.kind === 'auth';
     if (!anonymous) {

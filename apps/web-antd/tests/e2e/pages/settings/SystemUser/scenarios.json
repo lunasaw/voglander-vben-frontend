@@ -46,6 +46,8 @@
       "id": "no-edit",
       "title": "撤编辑码",
       "kind": "permission",
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/268",
       "responses": ["list"],
       "snapshots": ["actions"],
       "steps": ["核对两条不同记录", "撤销编辑权限，不提供编辑入口"],

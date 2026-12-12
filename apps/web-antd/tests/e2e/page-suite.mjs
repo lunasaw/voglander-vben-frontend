@@ -6,6 +6,7 @@ import { crc32 } from 'node:zlib';
 
 import { app } from './component-suite.mjs';
 import { trackImports } from './page-imports.mjs';
+import { validTimerMode } from './pages/runtime.mjs';
 
 export const fixtures = 'tests/e2e/pages/';
 export const viewports = [
@@ -369,12 +370,7 @@ function checkCases(route, suite, contract, access, registry) {
       item.webrtc === undefined || item.webrtc === 'offer-only',
       `${key} unsupported offline peer mode`,
     );
-    assert.ok(
-      item.timers === undefined ||
-        (item.timers === 'native' &&
-          (item.kind === 'defect' || item.resolvedDefect)),
-      `${key} unsupported timer mode`,
-    );
+    assert.ok(validTimerMode(item), `${key} unsupported timer mode`);
     if (item.rejection !== undefined)
       assert.ok(
         item.kind === 'defect' &&
@@ -674,6 +670,7 @@ export function describePage({
         checkpoint,
         webrtc,
         timers,
+        timingIssue,
         resetTo,
         requirePoll,
         inputReviews,
@@ -695,6 +692,7 @@ export function describePage({
         checkpoint,
         webrtc,
         timers,
+        timingIssue,
         resetTo,
         requirePoll,
         inputReviews,

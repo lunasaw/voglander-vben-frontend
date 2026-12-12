@@ -911,7 +911,7 @@ test('changed shared views select both registered owners and transitive Vue/Type
   assert.deepEqual(select('other.vue'), ['Other', 'Dynamic']);
 });
 
-test('native timers are explicit, reported, and limited to defect replay', (t) => {
+test('native timers require a registered reason and are reported on defects', (t) => {
   const { inspect, input } = synthetic(t);
   const set = (regular, known) =>
     input('books/Books/scenarios.json', {
@@ -934,6 +934,61 @@ test('native timers are explicit, reported, and limited to defect replay', (t) =
   }
   set('native', undefined);
   assert.throws(() => inspect(), /unsupported timer mode/);
+});
+
+test('native timing on a permission case requires a dedicated issue and stays regular', (t) => {
+  const { inspect, input } = synthetic(t);
+  const timingIssue = 'https://github.com/lunasaw/voglander/issues/268';
+  const permission = {
+    ...main,
+    id: 'no-edit',
+    kind: 'permission',
+    timers: 'native',
+    timingIssue,
+  };
+  const set = (item) => {
+    input('books/Books/scenarios.json', { id: 'Books', cases: [main, item] });
+    return inspect({ readImages: false });
+  };
+  const suite = set(permission);
+  const page = describePage(suite.pages[0]);
+  const tracked = page.cases.find((item) => item.id === permission.id);
+  assert.equal(tracked.timingIssue, timingIssue);
+  assert.equal(tracked.timers, 'native');
+  assert.equal(tracked.kind, 'permission');
+  assert.equal(planJobs(suite.pages, true).length, 0);
+  assert.equal(planJobs(suite.pages, false).length, 12);
+  for (const wrong of [
+    { timers: undefined },
+    { timers: 'system' },
+    { kind: 'interaction' },
+    { ...defect },
+    {
+      resolvedDefect: {
+        issue: defect.issue,
+        subject: defect.subject,
+        checkpoint: defect.checkpoint,
+        expected: true,
+        evidence: '已复验',
+      },
+    },
+    ...[
+      undefined,
+      null,
+      '',
+      268,
+      [timingIssue],
+      `${timingIssue}#other`,
+      'https://github.com/lunasaw/voglander/issues/0',
+      'https://github.com/lunasaw/voglander/pull/268',
+      'https://github.com/other/voglander/issues/268',
+    ].map((timingIssue) => ({ timingIssue })),
+  ]) {
+    assert.throws(
+      () => set({ ...permission, ...wrong }),
+      /unsupported timer mode/,
+    );
+  }
 });
 
 test('a fixed race retains its native clock and its original input evidence', (t) => {
