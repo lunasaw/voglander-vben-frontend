@@ -53,11 +53,12 @@ node apps/web-antd/tests/e2e/components.mjs check --base origin/dev
 ## 已知缺陷复验
 
 ```sh
+pnpm test:components:bugs AmapPanel
 pnpm test:components:bugs PythonPluginManagementSwitch
 ```
 
 [插件管理权限与冲突提示](https://github.com/lunasaw/voglander/issues/217)的期望保存在 [known-defects.json](components/PythonPluginManagementSwitch/known-defects.json)。常规命令在控制台和 `run.json` 的 `knownDefects` 列出未执行项，标记为 `not-run`。若某项属于本轮必验范围，必须单独复验，仍失败时不能签收。复验命令只读取该组件的缺陷用例，保留截图与失败 Trace，不将异常画面写入基线。缺陷修复后按原期望复验，复核截图后把用例移入常规场景并移除对应缺陷记录。
 
-[路线配置抽屉标题排版](https://github.com/lunasaw/voglander/issues/216)是当前页面已有的视觉问题。`AmapPanel` 的 `validation` 和 `save` 截图记录原有行为，不能作为该排版符合设计规范或缺陷已修复的证明。可用 `pnpm test:components AmapPanel` 复查窄屏标题和说明是否分行。修复时需审阅差异并确认新基线。
+[路线配置抽屉标题排版](https://github.com/lunasaw/voglander/issues/216)是当前页面已有的视觉问题。`AmapPanel` 的 `validation` 和 `save` 截图记录原有行为，不能作为该排版符合设计规范或缺陷已修复的证明。复验命令通过 `below` 断言说明的顶部至少位于标题底边，分别验证桌面和窄屏。修复时需审阅差异并确认新基线。
 
 测试使用一份 Vite 构建、逐用例隔离的浏览器上下文与合成域名。真实 Vue 组件、Ant 控件、Vben 抽屉及请求拦截器在浏览器内执行，登录状态与远端服务被隔离。每项结果的 `rendering` 注释记录浏览器与系统信息。用 `hold` 指定暂不返回的响应 ID，待加载态或保存锁定断言完成后用 `release` 显式释放。初次缺失基线时，从该次 `artifacts` 中逐一复核同名 PNG，禁止批量接受未核实的差异。

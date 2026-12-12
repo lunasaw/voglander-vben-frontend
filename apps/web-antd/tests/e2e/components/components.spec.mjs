@@ -104,6 +104,15 @@ async function perform({ page, step, info, component, size, holds }) {
     case 'fill': {
       return locator().fill(step.value);
     }
+    case 'below': {
+      const reference = page.locator(step.reference);
+      await expect(reference).toBeVisible();
+      await expect(locator()).toBeVisible();
+      const top = await locator().boundingBox();
+      const above = await reference.boundingBox();
+      expect(top.y).toBeGreaterThanOrEqual(above.y + above.height);
+      return top.y;
+    }
     case 'visible': {
       return expect(locator()).toBeVisible();
     }

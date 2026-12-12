@@ -1,0 +1,25 @@
+{
+  "issue": "https://github.com/lunasaw/voglander/issues/216",
+  "contract": "contract.json",
+  "viewports": [
+    { "width": 1440, "height": 900 },
+    { "width": 390, "height": 844 }
+  ],
+  "cases": [
+    {
+      "id": "drawer-description",
+      "props": { "route": true },
+      "responses": ["empty"],
+      "steps": [
+        { "action": "click", "selector": "#amap-route-edit" },
+        { "action": "visible", "selector": "#amap-route-key" },
+        { "action": "snapshot", "name": "drawer-description" },
+        {
+          "action": "below",
+          "selector": "[data-slot='sheet-description']",
+          "reference": "[data-slot='sheet-title']"
+        }
+      ]
+    }
+  ]
+}

@@ -159,6 +159,7 @@ function unique(strings) {
 }
 
 const assertions = new Set([
+  'below',
   'commands',
   'count',
   'disabled',
