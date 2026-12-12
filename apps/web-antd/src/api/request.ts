@@ -170,6 +170,7 @@ export function toApiRequestErrorMeta(error: unknown): ApiRequestErrorMeta {
   const messageText =
     stringValue(data.error) ??
     stringValue(data.message) ??
+    stringValue(data.msg) ??
     stringValue(candidate?.message) ??
     'Request failed';
 
