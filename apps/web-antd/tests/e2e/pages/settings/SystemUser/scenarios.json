@@ -1,0 +1,133 @@
+{
+  "id": "SystemUser",
+  "cases": [
+    {
+      "id": "filter",
+      "title": "筛选空态与重置",
+      "kind": "empty",
+      "responses": ["list", "empty", "list"],
+      "snapshots": ["empty", "restored"],
+      "steps": ["核对两条不同记录", "输入无匹配条件并重置"],
+      "codes": ["System:User:Edit"],
+      "resetTo": "list"
+    },
+    {
+      "id": "paging",
+      "title": "第二页记录",
+      "kind": "interaction",
+      "responses": ["many", "second"],
+      "snapshots": ["second"],
+      "steps": ["核对两条不同记录", "翻到第二页，原记录消失"],
+      "codes": ["System:User:Edit"]
+    },
+    {
+      "id": "update",
+      "title": "编辑用户失败后重试",
+      "kind": "main",
+      "responses": ["list", "roles", "reject", "save", "updated", "roles"],
+      "snapshots": ["invalid", "rejected", "readback"],
+      "steps": [
+        "核对两条不同记录",
+        "编辑只读用户名，空密码，拦截非法邮箱",
+        "修改昵称，失败保稿，原用户重试且密码字段不提交"
+      ],
+      "codes": ["System:User:Edit"]
+    },
+    {
+      "id": "cancel-status",
+      "title": "取消禁用用户",
+      "kind": "interaction",
+      "responses": ["list"],
+      "snapshots": ["confirm"],
+      "steps": ["核对两条不同记录", "取消禁用，状态与请求保持不变"],
+      "codes": ["System:User:Edit"]
+    },
+    {
+      "id": "no-edit",
+      "title": "撤编辑码",
+      "kind": "permission",
+      "responses": ["list"],
+      "snapshots": ["actions"],
+      "steps": ["核对两条不同记录", "撤销编辑权限，不提供编辑入口"],
+      "codes": []
+    },
+    {
+      "id": "required",
+      "title": "新增用户清空必填项",
+      "kind": "validation",
+      "responses": ["list", "roles"],
+      "snapshots": ["required", "corrected"],
+      "steps": ["核对两条不同记录", "新增时清空必填用户名，取消不提交"],
+      "codes": ["System:User:Edit"]
+    },
+    {
+      "id": "switch-aria",
+      "title": "用户启用开关应向辅助技术报告已选中",
+      "step": "用户启用开关应向辅助技术报告已选中",
+      "kind": "defect",
+      "checkpoint": "switch-aria",
+      "observed": "1",
+      "expected": "true",
+      "subject": "用户启用开关应向辅助技术报告已选中",
+      "widths": [1440, 390],
+      "issue": "https://github.com/lunasaw/voglander/issues/242",
+      "recheck": "启用用户状态开关 aria-checked 为 true，角色选择器可识别为开启",
+      "responses": ["list"],
+      "snapshots": ["switch"],
+      "steps": ["核对两条不同记录", "用户启用开关应向辅助技术报告已选中"]
+    },
+    {
+      "id": "first-focus",
+      "title": "清空必填项后聚焦第一个错误字段",
+      "step": "清空必填项后聚焦第一个错误字段",
+      "kind": "defect",
+      "issue": "https://github.com/lunasaw/voglander/issues/255",
+      "subject": "清空必填项后聚焦第一个错误字段",
+      "checkpoint": "first-focus",
+      "widths": [1440, 390],
+      "observed": "confirm",
+      "expected": "username",
+      "recheck": "清空用户名后提交应自动聚焦用户名",
+      "steps": ["核对两条不同记录", "清空必填项后聚焦第一个错误字段"],
+      "responses": ["list", "roles"],
+      "snapshots": ["focus"]
+    },
+    {
+      "id": "dismiss",
+      "kind": "defect",
+      "title": "放弃草稿后恢复焦点，重开无残留",
+      "steps": ["核对两条不同记录", "放弃草稿后恢复焦点，重开无残留"],
+      "responses": ["list", "roles", "roles"],
+      "snapshots": ["reopened", "closed"],
+      "subject": "放弃草稿后恢复焦点，重开无残留",
+      "step": "放弃草稿后恢复焦点，重开无残留",
+      "issue": "https://github.com/lunasaw/voglander/issues/248",
+      "checkpoint": "focus-return",
+      "observed": "body",
+      "expected": "trigger",
+      "widths": [1440, 390],
+      "recheck": "重新打开新增无旧稿，取消后应聚焦新增按钮"
+    },
+    {
+      "id": "escape",
+      "title": "输入草稿后 Escape 关闭空闲表单",
+      "kind": "defect",
+      "issue": "https://github.com/lunasaw/voglander/issues/256",
+      "step": "输入草稿后 Escape 关闭空闲表单",
+      "checkpoint": "escape-close",
+      "observed": "open",
+      "expected": "closed",
+      "subject": "输入草稿后 Escape 关闭空闲表单",
+      "widths": [1440, 390],
+      "recheck": "焦点位于新增表单文本框，按 Escape 应关闭且无写入",
+      "responses": ["list", "roles"],
+      "snapshots": ["before", "after"],
+      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"]
+    }
+  ],
+  "dependencies": [
+    "src/views/system/user/data.ts",
+    "src/views/system/user/modules/form.vue",
+    "src/api/system/user.ts"
+  ]
+}

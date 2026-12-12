@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "responses": {
+    "menu": {
+      "method": "GET",
+      "path": "/api/system/menu/permissions",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "name": "Dashboard",
+            "path": "/dashboard",
+            "component": "",
+            "meta": {
+              "title": "工作台"
+            },
+            "children": [
+              {
+                "name": "Analytics",
+                "path": "/analytics",
+                "component": "/dashboard/analytics/index",
+                "meta": {
+                  "title": "分析页"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "aboutMenu": {
+      "method": "GET",
+      "path": "/api/system/menu/permissions",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "name": "Workspace",
+            "component": "/dashboard/workspace/index",
+            "path": "/workspace",
+            "meta": {
+              "title": "工作台"
+            }
+          },
+          {
+            "name": "About",
+            "path": "/about",
+            "component": "/about/index",
+            "meta": {
+              "title": "关于项目",
+              "hideInMenu": false
+            }
+          }
+        ]
+      }
+    },
+    "forbiddenMenu": {
+      "method": "GET",
+      "path": "/api/system/menu/permissions",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "name": "Workspace",
+            "component": "/dashboard/workspace/index",
+            "path": "/workspace",
+            "meta": {
+              "title": "工作台"
+            }
+          },
+          {
+            "name": "BusinessSettings",
+            "path": "/business-settings",
+            "component": "/system/business-settings/index",
+            "meta": {
+              "title": "业务设置",
+              "menuVisibleWithForbidden": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -64,3 +64,4 @@ datalog
 
 # Private local component evidence
 /.component-reports/
+/.page-reports/

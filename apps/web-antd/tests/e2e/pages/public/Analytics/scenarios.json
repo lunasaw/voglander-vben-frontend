@@ -1,0 +1,38 @@
+{
+  "id": "Analytics",
+  "cases": [
+    {
+      "id": "refresh",
+      "title": "刷新更新记录与媒体指标",
+      "kind": "main",
+      "responses": ["before", "lab", "history", "after", "lab", "history"],
+      "snapshots": ["before", "after"],
+      "steps": ["核对异常和心跳", "刷新核对时间、就绪与异常计数"],
+      "extraPages": ["StartupSamples"]
+    },
+    {
+      "id": "recover",
+      "title": "首次读取失败重试",
+      "kind": "recovery",
+      "responses": ["failed", "after", "lab", "history"],
+      "snapshots": ["failed", "recovered"],
+      "steps": ["核对失败状态及可用数据", "重试并核对恢复"],
+      "extraPages": ["StartupSamples"]
+    },
+    {
+      "id": "overview",
+      "title": "撤去启动分析仅看站点概览",
+      "kind": "permission",
+      "responses": [],
+      "snapshots": ["overview"],
+      "steps": ["无启动分析入口及请求"]
+    }
+  ],
+  "notes": "只读诊断，无编辑。",
+  "dependencies": [
+    "src/views/system/startup-samples/index.vue",
+    "src/views/system/startup-samples/diagnostics.ts",
+    "src/views/system/startup-samples/service-queue.ts",
+    "src/views/system/startup-samples/vision-history.ts"
+  ]
+}

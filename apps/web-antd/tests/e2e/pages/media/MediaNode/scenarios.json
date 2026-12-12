@@ -1,0 +1,87 @@
+{
+  "id": "MediaNode",
+  "cases": [
+    {
+      "id": "edit",
+      "title": "编辑节点并核对读回",
+      "kind": "main",
+      "responses": ["list", "reject", "write", "edited"],
+      "snapshots": ["edit", "saved"],
+      "steps": ["核对双节点及只读编号", "拒绝写入保留草稿", "重试后核对新名称"],
+      "codes": ["Media:Node:Edit"]
+    },
+    {
+      "id": "filter",
+      "title": "筛选空态后重置",
+      "kind": "empty",
+      "responses": ["list", "empty", "list"],
+      "snapshots": ["empty"],
+      "steps": ["筛选不存在编号", "重置恢复两行"],
+      "resetTo": "list"
+    },
+    {
+      "id": "page",
+      "title": "翻页核对节点",
+      "kind": "interaction",
+      "responses": ["first", "second"],
+      "snapshots": ["second"],
+      "steps": ["首屏东区", "翻到西区"]
+    },
+    {
+      "id": "recover",
+      "title": "列表失败后手动刷新",
+      "kind": "recovery",
+      "responses": ["error", "list"],
+      "snapshots": ["failure", "restored"],
+      "steps": ["核对失败提示", "刷新恢复两行"]
+    },
+    {
+      "id": "denied",
+      "title": "拒绝未授权操作",
+      "kind": "permission",
+      "responses": ["list"],
+      "snapshots": ["denied"],
+      "steps": ["点击节点拒绝进入", "尝试新建不打开抽屉"]
+    },
+    {
+      "id": "cancel",
+      "title": "新增默认值与空闲关闭",
+      "kind": "interaction",
+      "responses": ["list"],
+      "snapshots": ["create"],
+      "steps": ["核对默认状态", "取消关闭无提交"],
+      "codes": ["Media:Node:Create"]
+    },
+    {
+      "id": "no-edit",
+      "title": "有查看权无修改权",
+      "kind": "permission",
+      "codes": ["Media:Node:List"],
+      "responses": ["list"],
+      "snapshots": ["locked"],
+      "steps": ["撤编辑码后修改入口隐藏且无写入"]
+    },
+    {
+      "id": "escape",
+      "title": "空闲新增抽屉支持 Escape",
+      "kind": "defect",
+      "responses": ["list"],
+      "snapshots": ["escape"],
+      "steps": ["打开节点新增确认焦点", "核对 Escape 关闭"],
+      "codes": ["Media:Node:Create"],
+      "issue": "https://github.com/lunasaw/voglander/issues/256",
+      "step": "核对 Escape 关闭",
+      "checkpoint": "escape-effective",
+      "subject": "节点名称框聚焦时 Escape 关闭空闲抽屉",
+      "observed": false,
+      "expected": true,
+      "widths": [1440, 390],
+      "recheck": "双屏检查节点名称框聚焦时 Escape 关闭空闲抽屉"
+    }
+  ],
+  "dependencies": [
+    "src/api/media/medianode.ts",
+    "src/views/media/node/data.ts",
+    "src/views/media/node/modules/form.vue"
+  ]
+}

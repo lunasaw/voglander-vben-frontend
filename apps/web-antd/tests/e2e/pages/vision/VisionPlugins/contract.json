@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "responses": {
+    "cap": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-management/capabilities",
+      "body": {
+        "enabled": true,
+        "runtimeAvailable": false,
+        "syntheticVisionEnabled": false
+      }
+    },
+    "off": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-management/capabilities",
+      "body": {
+        "enabled": false,
+        "runtimeAvailable": false,
+        "syntheticVisionEnabled": true
+      }
+    },
+    "ws": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": true,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true
+    },
+    "toggle": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/setting",
+      "body": {
+        "code": 0,
+        "data": null
+      },
+      "exactRequest": {
+        "enabled": false
+      }
+    },
+    "disabled": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": false,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true,
+      "after": "toggle"
+    },
+    "list": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-versions",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "pluginId": "demo-zone",
+            "version": "1.0",
+            "revision": 3,
+            "state": "PUBLISHED",
+            "profiles": ["区域检测"],
+            "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "updatedAt": "2026-01-15T03:30:00Z"
+          },
+          {
+            "pluginId": "demo-line",
+            "version": "1.0",
+            "revision": 3,
+            "state": "UPLOADED",
+            "profiles": ["区域检测"],
+            "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "updatedAt": "2026-01-15T03:30:00Z"
+          }
+        ]
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-versions",
+      "body": {
+        "code": 0,
+        "data": []
+      }
+    },
+    "detail": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-versions/demo-zone/1.0",
+      "body": {
+        "code": 0,
+        "data": {
+          "pluginId": "demo-zone",
+          "version": "1.0",
+          "revision": 3,
+          "state": "PUBLISHED",
+          "profiles": ["区域检测"],
+          "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "updatedAt": "2026-01-15T03:30:00Z"
+        }
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/plugin-versions/demo-zone/1.0/revoke",
+      "body": {
+        "code": 403,
+        "message": "演练服务拒绝操作"
+      },
+      "exactRequest": {
+        "expectedRevision": 3
+      },
+      "status": 403
+    },
+    "revoke": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/plugin-versions/demo-zone/1.0/revoke",
+      "body": {
+        "code": 0,
+        "data": {
+          "pluginId": "demo-zone",
+          "version": "1.0",
+          "revision": 4,
+          "state": "REVOKED",
+          "profiles": ["区域检测"],
+          "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "updatedAt": "2026-01-15T03:30:00Z"
+        }
+      },
+      "exactRequest": {
+        "expectedRevision": 3
+      }
+    },
+    "after": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-versions",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "pluginId": "demo-zone",
+            "version": "1.0",
+            "revision": 4,
+            "state": "REVOKED",
+            "profiles": ["区域检测"],
+            "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "updatedAt": "2026-01-15T03:30:00Z"
+          },
+          {
+            "pluginId": "demo-line",
+            "version": "1.0",
+            "revision": 3,
+            "state": "UPLOADED",
+            "profiles": ["区域检测"],
+            "zipSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "updatedAt": "2026-01-15T03:30:00Z"
+          }
+        ]
+      }
+    },
+    "deny": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugin-management/capabilities",
+      "body": {
+        "code": 403,
+        "message": "演练服务拒绝操作"
+      },
+      "status": 403
+    }
+  }
+}

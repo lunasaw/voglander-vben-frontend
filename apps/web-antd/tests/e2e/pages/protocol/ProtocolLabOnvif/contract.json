@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "responses": {
+    "idle": {
+      "path": "/api/api/v1/onvif/lab/server",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": true,
+          "owned": false,
+          "running": false
+        }
+      }
+    },
+    "off": {
+      "path": "/api/api/v1/onvif/lab/server",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": false,
+          "owned": false,
+          "running": false
+        }
+      }
+    },
+    "active": {
+      "path": "/api/api/v1/onvif/lab/server",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": true,
+          "owned": true,
+          "running": true,
+          "endpoint": "http://192.0.2.80/onvif/device_service"
+        }
+      }
+    },
+    "start": {
+      "path": "/api/api/v1/onvif/lab/server",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": true,
+          "owned": true,
+          "running": true,
+          "endpoint": "http://192.0.2.80/onvif/device_service"
+        }
+      }
+    },
+    "stop": {
+      "path": "/api/api/v1/onvif/lab/server",
+      "method": "DELETE",
+      "body": {
+        "code": 0,
+        "data": null
+      }
+    },
+    "person": {
+      "path": "/api/api/v1/onvif/lab/person",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": false,
+          "owned": false
+        }
+      }
+    },
+    "client": {
+      "path": "/api/api/v1/onvif/lab/client",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "model": "Atlas-7",
+          "profiles": 2,
+          "selected": "main",
+          "streamResolved": true
+        }
+      },
+      "exactRequest": {
+        "address": "http://192.0.2.80/onvif/device_service",
+        "credentials": {
+          "username": "",
+          "password": ""
+        }
+      }
+    },
+    "cloud": {
+      "path": "/api/api/v1/onvif/lab/cloud-recording",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "recording": false,
+          "available": true,
+          "reason": ""
+        }
+      },
+      "query": {
+        "profile": "main"
+      }
+    },
+    "fail": {
+      "path": "/api/api/v1/onvif/lab/server/preview/main",
+      "method": "POST",
+      "body": {
+        "code": 503,
+        "message": "模拟服务拒绝",
+        "data": null
+      },
+      "status": 503
+    },
+    "preview": {
+      "path": "/api/api/v1/onvif/lab/server/preview/main",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "node": "lab",
+          "vhost": "demo.invalid",
+          "app": "lab",
+          "stream": "north",
+          "expiresAt": 1768453200000
+        }
+      }
+    },
+    "flv": {
+      "path": "/api/api/v1/media-preview/flv",
+      "method": "GET",
+      "query": {
+        "node": "lab",
+        "vhost": "demo.invalid",
+        "app": "lab",
+        "stream": "north"
+      },
+      "hold": "stream",
+      "text": "",
+      "contentType": "video/x-flv"
+    },
+    "release": {
+      "path": "/api/api/v1/onvif/lab/server/preview/north",
+      "method": "DELETE",
+      "body": {
+        "code": 0,
+        "data": null
+      }
+    }
+  }
+}

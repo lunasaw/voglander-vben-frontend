@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "responses": {
+    "cap": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugins/tasks/capabilities",
+      "body": {
+        "createAvailable": false,
+        "runtimeAvailable": false,
+        "regionSubscriptionAvailable": false,
+        "reason": "disabled"
+      }
+    },
+    "map": {
+      "method": "GET",
+      "path": "/api/api/v1/device-map",
+      "body": {
+        "code": 0,
+        "data": {
+          "webKey": "",
+          "bindings": {},
+          "devices": []
+        }
+      }
+    },
+    "channels": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks/channels",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "channelId": "camera-000001",
+            "name": "北门"
+          },
+          {
+            "channelId": "camera-000002",
+            "name": "南厅"
+          }
+        ]
+      }
+    },
+    "list": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "repeat": true
+    },
+    "create": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "run-01"
+        }
+      },
+      "hold": true,
+      "exactRequest": {
+        "detector": "SYNTHETIC_FACE",
+        "template": "SINGLE_LIVE",
+        "subject": "navy",
+        "channelIds": ["camera-000002"]
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/tasks",
+      "body": {
+        "code": 503,
+        "message": "演练服务拒绝操作"
+      },
+      "hold": true,
+      "exactRequest": {
+        "detector": "SYNTHETIC_FACE",
+        "template": "SINGLE_LIVE",
+        "subject": "navy",
+        "channelIds": ["camera-000002"]
+      },
+      "status": 503
+    },
+    "rows": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": "run-01",
+              "name": "南厅巡查",
+              "mode": "SINGLE_LIVE",
+              "state": "COMPLETED",
+              "plannedCount": 1,
+              "successful": 1,
+              "failed": 0,
+              "missed": 0,
+              "cancelled": 0,
+              "progressCurrent": 1,
+              "progressTotal": 1
+            },
+            {
+              "id": "run-00",
+              "name": "北门巡查",
+              "mode": "SINGLE_LIVE",
+              "state": "COMPLETED",
+              "plannedCount": 1,
+              "successful": 1,
+              "failed": 0,
+              "missed": 0,
+              "cancelled": 0,
+              "progressCurrent": 1,
+              "progressTotal": 1
+            }
+          ]
+        }
+      },
+      "repeat": true,
+      "after": "create"
+    },
+    "detail": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks/run-01",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "run-01",
+          "name": "南厅巡查",
+          "mode": "SINGLE_LIVE",
+          "state": "COMPLETED",
+          "plannedCount": 1,
+          "successful": 1,
+          "failed": 0,
+          "missed": 0,
+          "cancelled": 0,
+          "progressCurrent": 1,
+          "progressTotal": 1
+        }
+      },
+      "repeat": true
+    },
+    "recent": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks/run-01/event-page",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "run-01",
+              "eventId": "hit-2",
+              "executionId": "scan",
+              "deviceId": "gate",
+              "channelId": "camera-000002",
+              "occurredAt": "2026-01-15T03:58:02Z",
+              "box": {
+                "x": 120,
+                "y": 40,
+                "width": 80,
+                "height": 100
+              },
+              "score": 0.95,
+              "clipOffsetMs": 0,
+              "still": "shot.jpg"
+            }
+          ],
+          "before": "prev"
+        }
+      },
+      "query": {
+        "size": "200"
+      },
+      "repeat": true
+    },
+    "older": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks/run-01/event-page",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "run-01",
+              "eventId": "hit-1",
+              "executionId": "scan",
+              "deviceId": "gate",
+              "channelId": "camera-000002",
+              "occurredAt": "2026-01-15T03:58:01Z",
+              "box": {
+                "x": 150,
+                "y": 50,
+                "width": 100,
+                "height": 125
+              },
+              "score": 0.87,
+              "clipOffsetMs": 0,
+              "still": "prior.jpg"
+            }
+          ],
+          "before": null
+        }
+      },
+      "query": {
+        "size": "200",
+        "before": "prev"
+      }
+    },
+    "shot": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/shot.jpg",
+      "base64": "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",
+      "contentType": "image/jpeg"
+    },
+    "readonly": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugins/tasks/capabilities",
+      "body": {
+        "createAvailable": false,
+        "runtimeAvailable": false,
+        "regionSubscriptionAvailable": false,
+        "reason": "TASK_CONTROL_REQUIRED"
+      }
+    },
+    "plans": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugins/tasks",
+      "query": {
+        "limit": "50"
+      },
+      "body": []
+    },
+    "denied": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugins/tasks",
+      "query": {
+        "limit": "50"
+      },
+      "body": {
+        "code": 403,
+        "message": "演练服务拒绝操作"
+      },
+      "status": 403
+    },
+    "prior": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/prior.jpg",
+      "base64": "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",
+      "contentType": "image/jpeg"
+    }
+  }
+}

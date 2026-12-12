@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "responses": {
+    "online": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "status": 1
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "offline": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "status": 0
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            },
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "preview": {
+      "method": "POST",
+      "path": "/api/api/v1/live/start",
+      "body": {
+        "code": 403,
+        "msg": "播放权限不足",
+        "data": null
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      },
+      "status": 403
+    },
+    "bOnline": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 3,
+              "channelId": "34020000001320000003",
+              "deviceId": "device-B",
+              "name": "南门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-B",
+        "status": 1
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "bOffline": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-B",
+        "status": 0
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "b": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 3,
+              "channelId": "34020000001320000003",
+              "deviceId": "device-B",
+              "name": "南门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-B"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "failure": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 500,
+        "msg": "查询失败",
+        "data": null
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "hold": true
+    },
+    "paged": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            },
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "next": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "2",
+        "size": "20"
+      }
+    },
+    "empty": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "name": "空门"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "startOne": {
+      "method": "POST",
+      "path": "/api/api/v1/live/start",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "streamId": "synthetic-One",
+          "refCount": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      }
+    },
+    "offerOne": {
+      "method": "POST",
+      "path": "/api/api/v1/live/synthetic-One/webrtc",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": ""
+      },
+      "hold": true
+    },
+    "stopOne": {
+      "method": "POST",
+      "path": "/api/api/v1/live/stop",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "exactRequest": {
+        "streamId": "synthetic-One"
+      }
+    },
+    "startTwo": {
+      "method": "POST",
+      "path": "/api/api/v1/live/start",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "streamId": "synthetic-Two",
+          "refCount": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      }
+    },
+    "offerTwo": {
+      "method": "POST",
+      "path": "/api/api/v1/live/synthetic-Two/webrtc",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": ""
+      },
+      "hold": true
+    },
+    "stopTwo": {
+      "method": "POST",
+      "path": "/api/api/v1/live/stop",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "exactRequest": {
+        "streamId": "synthetic-Two"
+      }
+    },
+    "lateOne": {
+      "method": "POST",
+      "path": "/api/api/v1/live/start",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "streamId": "synthetic-One",
+          "refCount": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      },
+      "hold": true
+    },
+    "lateTwo": {
+      "method": "POST",
+      "path": "/api/api/v1/live/start",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "streamId": "synthetic-Two",
+          "refCount": 1
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      },
+      "hold": true
+    }
+  }
+}

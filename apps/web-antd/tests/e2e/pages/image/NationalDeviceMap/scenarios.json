@@ -1,0 +1,25 @@
+{
+  "id": "NationalDeviceMap",
+  "cases": [
+    {
+      "id": "pins",
+      "title": "双点切换详情",
+      "kind": "main",
+      "responses": ["loaded", "sdk"],
+      "snapshots": ["points", "north"],
+      "steps": ["核对地图点位数量和状态", "选中设备 D0", "选中设备 D1"]
+    },
+    {
+      "id": "reload",
+      "title": "无底图检索与配置恢复",
+      "kind": "recovery",
+      "responses": ["missing", "loaded", "sdk"],
+      "snapshots": ["missing", "filtered", "restored"],
+      "steps": [
+        "无底图可搜索，重新加载配置",
+        "核对地图点位数量和状态",
+        "选中设备 D0"
+      ]
+    }
+  ]
+}

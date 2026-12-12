@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "responses": {
+    "cap": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/plugins/tasks/capabilities",
+      "body": {
+        "createAvailable": false,
+        "runtimeAvailable": false,
+        "regionSubscriptionAvailable": false,
+        "reason": "disabled"
+      }
+    },
+    "map": {
+      "method": "GET",
+      "path": "/api/api/v1/device-map",
+      "body": {
+        "code": 0,
+        "data": {
+          "webKey": "",
+          "bindings": {},
+          "devices": []
+        }
+      }
+    },
+    "channels": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks/channels",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "channelId": "camera-000001",
+            "name": "北门"
+          },
+          {
+            "channelId": "camera-000002",
+            "name": "南厅"
+          }
+        ]
+      }
+    },
+    "list": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "repeat": true
+    },
+    "actors": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/face",
+      "body": {
+        "code": 0,
+        "data": {
+          "actors": [
+            {
+              "id": "atlas",
+              "label": "青衣样本",
+              "reference": "a.jpg"
+            },
+            {
+              "id": "amber",
+              "label": "橙衣样本",
+              "reference": "b.jpg"
+            }
+          ],
+          "runs": [],
+          "ready": true,
+          "model": "fixtures",
+          "period": 5
+        }
+      }
+    },
+    "none": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/face",
+      "body": {
+        "code": 0,
+        "data": {
+          "actors": [],
+          "runs": [],
+          "ready": true,
+          "model": "fixtures",
+          "period": 5
+        }
+      }
+    },
+    "prepare": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/face/prepare",
+      "body": {
+        "code": 0,
+        "data": {
+          "actors": [
+            {
+              "id": "atlas",
+              "label": "青衣样本",
+              "reference": "a.jpg"
+            },
+            {
+              "id": "amber",
+              "label": "橙衣样本",
+              "reference": "b.jpg"
+            }
+          ],
+          "runs": [],
+          "ready": true,
+          "model": "fixtures",
+          "period": 5
+        }
+      },
+      "exactRequest": {}
+    },
+    "blue": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/a.jpg",
+      "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYyLjI4LjEwMAD/2wBDAAgICAkICQsLCwsLCw0MDQ0NDQ0NDQ0NDQ0ODg4REREODg4NDQ4OEBARERITEhERERETExQUFBgYFxccHB0iIin/xACRAAEBAQEBAQAAAAAAAAAAAAAACAcEBgUBAQEBAQEBAAAAAAAAAAAAAAAEBgUDBxABAAAEAgcECwEAAAAAAAAAAAEDAgQFEhEXBmWk5BMHIdQWMhU2lNO0pZNUhFZVEQEAAAEGCQ0BAQEAAAAAAAAAEQQSAwETBcFCAkOBg8KhFWIU4aLSo9FjIVFTUuIjQTL/wAARCAC0AUADASIAAhEAAxEA/9oADAMBAAIRAxEAPwDzIDqvn4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACpXlS0tnD0jGP+uhIZDz20/pMmTcWdGdHlVeyWhUo8uc8nf0OhwLz+7/aWhUoc55O/oOBef3f7S0KlDnPJ39BwLz+7/aWhUoc55O/oOBef3f7S0KlS09aKltI+kIQ/1z5dIeZWf9J8+dizYTYcqv3AHq54AAAAAAAAAAAAAAAAAAAAAAAAAAqVLSpUspxdOBoLiz+r2wc91d21jJqn3U+TbSaNGebOmUSpdOaqFMM1dcYUw01RhCGmPfGMIPj+bNmv9vCPf7X4qRoHoAAAc91d21jJqn3U+TbSaNGebOmUSpdOaqFMM1dcYUw01RhCGmPfGMIA6B5/zZs1/t4R7/a/FegAS0qVLSuTY2jCz9+5jWbAAqZ8AAAAAAAAAAAAAAAAAAAAAAAAAAVKlpUqWU4unA0FxZ/V7bP+1L2LxX9P563SAufH8EttosMuMNuq51Em46eeqTGimZDpzaJsMsa6JlPpUQhHTTHu0s31KbNfl4v9618EkaBsAADP+1L2LxX9P563aA+Pj+CW20WGXGG3Vc6iTcdPPVJjRTMh05tE2GWNdEyn0qIQjppj3aQQwv8AY/qU2a/Lxf71r4JsACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAAAAAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAw/FtiO0G7xK+n2u0XQt511cTZEr1niUvpSa5tVUuXklyI0U5aIwhlpjGmGjRDucHkHtK/pvq2K+HBv4wDyD2lf031bFfDu/CdiO0G0xKxn3W0XXt5N1bzZ8r1niUzqyaJtNUyXkmSIUVZqIRhlqjCmOnRHuBuAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAAAAAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtNT1l7s4vlk9PkZWXNhVGEcDsXTKqGTWtrlTZ0yHplVxhOj/AM1V+7UhlusvdnF8say92cXyyewpPrvq8XY4pIvl6lJ2WpDLdZe7OL5Y1l7s4vliwpPrvq8Tiki+XqUnZakMt1l7s4vljWXuzi+WLCk+u+rxOKSL5epSdlqQy3WXuzi+WNZe7OL5YsKT676vE4pIvl6lJ2WpJaanrL3ZxfLMsUUGRlZE6NUIwwuPe0qoZTZWWVOmz4+mVVCM2H/VVXsAKHHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/9k=",
+      "contentType": "image/jpeg"
+    },
+    "orange": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/b.jpg",
+      "base64": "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",
+      "contentType": "image/jpeg"
+    },
+    "search": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/face/search",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "route"
+        }
+      },
+      "exactRequest": {
+        "subject": "amber"
+      }
+    },
+    "fail": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/face/search",
+      "body": {
+        "code": 503,
+        "message": "演练服务拒绝操作"
+      },
+      "exactRequest": {
+        "subject": "amber"
+      },
+      "status": 503
+    },
+    "route": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/face/route",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "route",
+          "subject": "amber",
+          "status": "complete",
+          "events": [
+            {
+              "id": 1,
+              "at": 1768447800,
+              "elapsed": 1,
+              "camera": "north",
+              "kind": "locked",
+              "score": 0.901,
+              "evidence": "north.jpg"
+            },
+            {
+              "id": 2,
+              "at": 1768447804,
+              "elapsed": 5,
+              "kind": "lost"
+            },
+            {
+              "id": 3,
+              "at": 1768447808,
+              "elapsed": 9,
+              "camera": "east",
+              "kind": "reacquired",
+              "score": 0.978,
+              "evidence": "east.jpg"
+            }
+          ]
+        }
+      },
+      "repeat": true
+    },
+    "east": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/east.jpg",
+      "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYyLjI4LjEwMAD/2wBDAAgGBgcGBwgICAgICAkJCQoKCgkJCQkKCgoKCgoMDAwKCgoKCgoKDAwMDA0ODQ0NDA0ODg8PDxISEREVFRUZGR//xACWAAEBAQEBAQAAAAAAAAAAAAAABwYECAUBAQEBAQEAAAAAAAAAAAAAAAAFBgQHEAEAAAQCCAIIBwEAAAAAAAAABAIDAQUGERITFmTjpAchVpW1pdOU1dQxhDcXGEFUFRQRAQAAAAcMCgIDAQAAAAAAAAATEhEGRAUEAhajwsODAYQVA+NkFDLT0qRiMVMiVEIjYVEkQ//AABEIALQBQAMBIgACEQADEQD/2gAMAwEAAhEDEQA/ANaA8dboAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUlmoqi230j/AEQEDB/84SNCR/PcSSRf59XDWNY7Pgv1wkJG/OLJFi+W6lllS0VIWLxOf8Nx3BfHy2F4aWipBeJz/huOXx8theGloqQXic/4bjl8fLYXhpaKkF4nP+G45fHy2F4aWipJaj17UWxOj/6IeGhP+cHFg4nnu5ZY38ejvq6sdoQv64ODi/nGljRvLcySSACM7gAAAAAAAAAAAAAAAAAAAAAAAAABUktVJsZiU/V8shTjo2dxAc8bHweGQ88VGxMPBw9PV2kRE1adGjJrzWkl16lSaWSXWnmtLbTfxve1vu+Pv3lDzLl/0tAe/bFCaAAAHPGx8HhkPPFRsTDwcPT1dpERNWnRoya81pJdepUmlkl1p5rS2038b3tb7g6Bn9+8oeZcv+loD37QAJaqSWsdPugaxkV2blJzWOAMcugAAAAAAAAAAAAAAAAAAAAAAAAACpJaqTYzEp+r5ZCnHRs7iJ/3t/LzHfwHrOEeQHufNOXIPNuDReDRtSIpQ8XsdpPDTU5K1tjXp15dSapTqyW0z07Wvpkv4af58U3/AG45Q/v5g+JgPlzYoSwAAJ/3t/LzHfwHrOEUB8fNOXIPNuDReDRtSIpQ8XsdpPDTU5K1tjXp15dSapTqyW0z07Wvpkv4af58QeGHv9H/ANuOUP7+YPiYD5csACWqklrHT7oGsZFdm5Sc1jgDHLoAAAAAAAAAAAAAAAAAAAAAAAAAAqSWqk2MxKfq+WQpx0bO4gA2KEAAAAAAJaqSWsdPugaxkV2blJzWOAMcugAAAAAAAAAAAAAAAAAAAAAAAAACpJaqTYzEp+r5ZCnHRs7iADYoQIfjvbbunHYxicVA5u/5oOIjoqtCw/8At43S2MPVrzz0qWzpQ01OTUp3ll1JL3ll0aLX0OD9LO7/AJ19v4/9KC/iAfpZ3f8AOvt/H/pXfgXbbunA4xhkVHZu/wCmDh46FrRUP/t43V20PSryT1aWzqw0tOfXp2ml1J72lm06L30AuAACWqklrHT7oGsZFdm5Sc1jgDHLoAAAAAAAAAAAAAAAAAAAAAAAAAAqSWqk2MxKfq+WQpx0bO4gA2KEAAAAAAJaqSWsdPugaxkV2blJzWOAMcugAAAAAAAAAAAAAAAAAAAAAAAAACpJa1O+PBdRyWlmnWtiqzpnSt7BQkDE+G8u5YkJL1Lm6kkjaPVJrqx2i1wEDcR4kJG+VzokliydbTo/rS1Iy2+PBdRyTfHguo5LS31VL9vA2jskrY1v9nCbrvtSMtvjwXUck3x4LqOSX1VL9vA2jsjY1v8AZwm677UjLb48F1HJN8eC6jkl9VS/bwNo7I2Nb/Zwm677UjLb48F1HJN8eC6jkl9VS/bwNo7I2Nb/AGcJuu+1KWtTvjwXUcllmanZWtirPofRd7CwcNH+G8uJI8HJ17m5lli6fRVqWx2iyQ8NcRI8HF+VzplkjS9XTp/vQAM0rAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/Z",
+      "contentType": "image/jpeg"
+    },
+    "north": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/north.jpg",
+      "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYyLjI4LjEwMAD/2wBDAAgICAkICQsLCwsLCw0MDQ0NDQ0NDQ0NDQ0ODg4REREODg4NDQ4OEBARERITEhERERETExQUFBgYFxccHB0iIin/xACRAAEBAQEBAQAAAAAAAAAAAAAACAcEBgUBAQEBAQEBAAAAAAAAAAAAAAAEBgUDBxABAAAEAgcECwEAAAAAAAAAAAEDAgQFEhEXBmWk5BMHIdQWMhU2lNO0pZNUhFZVEQEAAAEGCQ0BAQEAAAAAAAAAEQQSAwETBcFCAkOBg8KhFWIU4aLSo9FjIVFTUuIjQTL/wAARCAC0AUADASIAAhEAAxEA/9oADAMBAAIRAxEAPwDzIDqvn4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACpXlS0tnD0jGP+uhIZDz20/pMmTcWdGdHlVeyWhUo8uc8nf0OhwLz+7/aWhUoc55O/oOBef3f7S0KlDnPJ39BwLz+7/aWhUoc55O/oOBef3f7S0KlS09aKltI+kIQ/1z5dIeZWf9J8+dizYTYcqv3AHq54AAAAAAAAAAAAAAAAAAAAAAAAAAqVLSpUspxdOBoLiz+r2wc91d21jJqn3U+TbSaNGebOmUSpdOaqFMM1dcYUw01RhCGmPfGMIPj+bNmv9vCPf7X4qRoHoAAAc91d21jJqn3U+TbSaNGebOmUSpdOaqFMM1dcYUw01RhCGmPfGMIA6B5/zZs1/t4R7/a/FegAS0qVLSuTY2jCz9+5jWbAAqZ8AAAAAAAAAAAAAAAAAAAAAAAAAAVKlpUqWU4unA0FxZ/V7bP+1L2LxX9P563SAufH8EttosMuMNuq51Em46eeqTGimZDpzaJsMsa6JlPpUQhHTTHu0s31KbNfl4v9618EkaBsAADP+1L2LxX9P563aA+Pj+CW20WGXGG3Vc6iTcdPPVJjRTMh05tE2GWNdEyn0qIQjppj3aQQwv8AY/qU2a/Lxf71r4JsACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAAAAAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAw/FtiO0G7xK+n2u0XQt511cTZEr1niUvpSa5tVUuXklyI0U5aIwhlpjGmGjRDucHkHtK/pvq2K+HBv4wDyD2lf031bFfDu/CdiO0G0xKxn3W0XXt5N1bzZ8r1niUzqyaJtNUyXkmSIUVZqIRhlqjCmOnRHuBuAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtKlSynF04GguLP6vbAEjQAAAAAACWlSpaVybG0YWfv3MazYAFTPgAAAAAAAAAAAAAAAAAAAAAAAAACpUtNT1l7s4vlk9PkZWXNhVGEcDsXTKqGTWtrlTZ0yHplVxhOj/AM1V+7UhlusvdnF8say92cXyyewpPrvq8XY4pIvl6lJ2WpDLdZe7OL5Y1l7s4vliwpPrvq8Tiki+XqUnZakMt1l7s4vljWXuzi+WLCk+u+rxOKSL5epSdlqQy3WXuzi+WNZe7OL5YsKT676vE4pIvl6lJ2WpJaanrL3ZxfLMsUUGRlZE6NUIwwuPe0qoZTZWWVOmz4+mVVCM2H/VVXsAKHHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/9k=",
+      "contentType": "image/jpeg"
+    },
+    "interrupted": {
+      "path": "/api/api/v1/synthetic-vision/face/route",
+      "method": "GET",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "message": "合成演练路线暂不可用"
+      },
+      "after": "search"
+    },
+    "resume": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/face/route",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "route",
+          "subject": "amber",
+          "status": "complete",
+          "events": [
+            {
+              "id": 1,
+              "at": 1768447800,
+              "elapsed": 1,
+              "camera": "north",
+              "kind": "locked",
+              "score": 0.901,
+              "evidence": "north.jpg"
+            },
+            {
+              "id": 2,
+              "at": 1768447804,
+              "elapsed": 5,
+              "kind": "lost"
+            },
+            {
+              "id": 3,
+              "at": 1768447808,
+              "elapsed": 9,
+              "camera": "east",
+              "kind": "reacquired",
+              "score": 0.978,
+              "evidence": "east.jpg"
+            }
+          ]
+        }
+      },
+      "repeat": false,
+      "hold": true,
+      "after": "interrupted"
+    }
+  }
+}

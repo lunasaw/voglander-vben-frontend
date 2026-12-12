@@ -1,0 +1,138 @@
+{
+  "id": "SystemMenu",
+  "cases": [
+    {
+      "id": "empty",
+      "title": "空树与创建入口",
+      "kind": "empty",
+      "responses": ["empty"],
+      "snapshots": ["empty"],
+      "steps": ["空树仍可新增菜单"]
+    },
+    {
+      "id": "create",
+      "title": "创建目录并读回徽章",
+      "kind": "main",
+      "responses": [
+        "list",
+        "list",
+        "name",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "save",
+        "updated"
+      ],
+      "snapshots": ["tree", "badge", "updated"],
+      "steps": [
+        "展开菜单，验证按钮和目录类型条件字段",
+        "切换为文字徽章，输入目录和路由",
+        "保存后刷新并核对新增项"
+      ]
+    },
+    {
+      "id": "catalog",
+      "title": "目录类型与文字徽章",
+      "kind": "defect",
+      "responses": [
+        "list",
+        "list",
+        "name",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "reject",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "save",
+        "updated"
+      ],
+      "snapshots": ["tree", "badge", "rejected", "updated"],
+      "steps": [
+        "展开菜单，验证按钮和目录类型条件字段",
+        "切换为文字徽章，输入目录和路由",
+        "失败保稿，修正标题后刷新树",
+        "保存失败不应产生未处理拒绝"
+      ],
+      "issue": "https://github.com/lunasaw/voglander/issues/241",
+      "step": "保存失败不应产生未处理拒绝",
+      "subject": "保存失败不应产生未处理拒绝",
+      "checkpoint": "unhandled-save",
+      "widths": [1440, 390],
+      "expected": 0,
+      "observed": 1,
+      "rejection": {
+        "id": "reject",
+        "step": "失败保稿，修正标题后刷新树"
+      },
+      "recheck": "提交被拒一次，错误处理保稿并重试成功，无未处理拒绝"
+    },
+    {
+      "id": "dismiss",
+      "kind": "defect",
+      "title": "放弃草稿后恢复焦点，重开无残留",
+      "steps": ["放弃草稿后恢复焦点，重开无残留"],
+      "responses": ["list", "list", "list"],
+      "snapshots": ["reopened", "closed"],
+      "subject": "放弃草稿后恢复焦点，重开无残留",
+      "step": "放弃草稿后恢复焦点，重开无残留",
+      "issue": "https://github.com/lunasaw/voglander/issues/248",
+      "checkpoint": "focus-return",
+      "observed": "body",
+      "expected": "trigger",
+      "widths": [1440, 390],
+      "recheck": "重新打开新增无旧稿，取消后应聚焦新增按钮"
+    },
+    {
+      "id": "escape",
+      "title": "输入草稿后 Escape 关闭空闲表单",
+      "kind": "defect",
+      "issue": "https://github.com/lunasaw/voglander/issues/256",
+      "step": "输入草稿后 Escape 关闭空闲表单",
+      "checkpoint": "escape-close",
+      "observed": "open",
+      "expected": "closed",
+      "subject": "输入草稿后 Escape 关闭空闲表单",
+      "widths": [1440, 390],
+      "recheck": "焦点位于新增表单文本框，按 Escape 应关闭且无写入",
+      "responses": ["list", "list"],
+      "snapshots": ["before", "after"],
+      "steps": ["输入草稿后 Escape 关闭空闲表单"]
+    },
+    {
+      "id": "action-overlay",
+      "title": "展开树后第六行演示目录的删除按钮不被偏好设置遮挡",
+      "kind": "defect",
+      "issue": "https://github.com/lunasaw/voglander/issues/225",
+      "step": "展开树后第六行演示目录的删除按钮不被偏好设置遮挡",
+      "subject": "展开树后第六行演示目录的删除按钮不被偏好设置遮挡",
+      "checkpoint": "action-overlay",
+      "observed": false,
+      "expected": true,
+      "widths": [390],
+      "recheck": "双屏展开六行菜单，删除按钮交集内不能命中偏好设置",
+      "responses": ["updated"],
+      "snapshots": ["expanded"],
+      "steps": ["展开树后第六行演示目录的删除按钮不被偏好设置遮挡"]
+    }
+  ],
+  "dependencies": [
+    "src/views/system/menu/data.ts",
+    "src/views/system/menu/modules/form.vue",
+    "src/api/system/menu.ts"
+  ]
+}

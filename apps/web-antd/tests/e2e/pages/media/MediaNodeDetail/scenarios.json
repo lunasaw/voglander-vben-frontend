@@ -1,0 +1,157 @@
+{
+  "id": "MediaNodeDetail",
+  "cases": [
+    {
+      "id": "parent",
+      "title": "从父列表进入东区详情",
+      "kind": "main",
+      "responses": [
+        "list",
+        "nodes",
+        "versionA",
+        "apiA",
+        "threadsA",
+        "workA",
+        "statsA",
+        "configA"
+      ],
+      "snapshots": ["overview"],
+      "steps": ["点击在线节点", "核对路由与概览"],
+      "entry": "/media/node",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List", "Media:Node:Edit"]
+    },
+    {
+      "id": "switch",
+      "title": "直达后切换并隔离迟到配置",
+      "kind": "detail",
+      "responses": [
+        "nodes",
+        "versionA",
+        "apiA",
+        "threadsA",
+        "workA",
+        "statsA",
+        "late",
+        "nodes",
+        "versionB",
+        "apiB",
+        "threadsB",
+        "workB",
+        "statsB",
+        "configB"
+      ],
+      "snapshots": ["config"],
+      "steps": ["挂起东区配置", "切换西区后释放", "快速分组筛选并取消编辑"],
+      "entry": "/media/node/detail/node-A",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List", "Media:Node:Edit"]
+    },
+    {
+      "id": "recover",
+      "title": "能力读取失败后刷新",
+      "kind": "recovery",
+      "responses": [
+        "nodes",
+        "versionB",
+        "failed",
+        "threadsB",
+        "workB",
+        "statsB",
+        "configB",
+        "versionB",
+        "apiB",
+        "threadsB",
+        "workB",
+        "statsB",
+        "configB",
+        "nodes"
+      ],
+      "snapshots": ["error", "recovered"],
+      "steps": ["直达西区核对错误", "刷新恢复能力"],
+      "entry": "/media/node/detail/node-B",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List", "Media:Node:Edit"]
+    },
+    {
+      "id": "readonly",
+      "title": "只读节点禁止配置写入",
+      "kind": "permission",
+      "responses": [
+        "nodes",
+        "versionA",
+        "apiA",
+        "threadsA",
+        "workA",
+        "statsA",
+        "configA"
+      ],
+      "snapshots": ["readonly"],
+      "steps": ["双击配置拒绝编辑"],
+      "entry": "/media/node/detail/node-A",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List"]
+    },
+    {
+      "id": "toolbar",
+      "title": "节点刷新按钮不越出视口",
+      "kind": "defect",
+      "responses": [
+        "nodes",
+        "versionA",
+        "apiA",
+        "threadsA",
+        "workA",
+        "statsA",
+        "configA"
+      ],
+      "snapshots": ["toolbar"],
+      "steps": ["核对东区节点", "测量刷新按钮右界"],
+      "entry": "/media/node/detail/node-A",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List"],
+      "issue": "https://github.com/lunasaw/voglander/issues/247",
+      "step": "测量刷新按钮右界",
+      "checkpoint": "refresh-visible",
+      "subject": "节点选择卡中刷新数据按钮右界不超过视口宽度",
+      "observed": false,
+      "expected": true,
+      "widths": [390],
+      "recheck": "双屏重新直达节点，检查按钮右界与可见性"
+    },
+    {
+      "id": "search",
+      "title": "按配置键搜索",
+      "kind": "defect",
+      "responses": [
+        "nodes",
+        "versionA",
+        "apiA",
+        "threadsA",
+        "workA",
+        "statsA",
+        "configA"
+      ],
+      "snapshots": ["search"],
+      "steps": ["核对原始两条配置", "核对关键字过滤结果"],
+      "entry": "/media/node/detail/node-A",
+      "extraPages": ["MediaNode"],
+      "codes": ["Media:Node:List"],
+      "issue": "https://github.com/lunasaw/voglander/issues/257",
+      "step": "核对关键字过滤结果",
+      "checkpoint": "search-effective",
+      "subject": "搜索 mediaServerId 后 http.port 被过滤",
+      "observed": false,
+      "expected": true,
+      "widths": [1440, 390],
+      "recheck": "双屏检查搜索 mediaServerId 后 http.port 被过滤"
+    }
+  ],
+  "dependencies": [
+    "src/components/NodeSelector.vue",
+    "src/api/media/medianode.ts",
+    "src/api/media/zlm-query.ts",
+    "src/views/media/node/list.vue",
+    "src/views/media/node/protocol-diagnostics.vue"
+  ]
+}

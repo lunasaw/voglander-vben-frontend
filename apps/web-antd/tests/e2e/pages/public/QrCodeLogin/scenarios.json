@@ -1,0 +1,15 @@
+{
+  "id": "QrCodeLogin",
+  "cases": [
+    {
+      "id": "return",
+      "title": "扫码页返回后再次直达",
+      "kind": "main",
+      "responses": [],
+      "snapshots": ["qr", "login"],
+      "steps": ["二维码完成解码", "返回密码登录", "再次直达核对二维码"]
+    }
+  ],
+  "notes": "静态展示，不扫码。",
+  "dependencies": []
+}

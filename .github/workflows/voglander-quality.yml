@@ -37,6 +37,18 @@ jobs:
           else
             node components.mjs check
           fi
+      - name: Page coverage, rendering settings, visual baselines and isolated runtime tests
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          pnpm test:pages:unit
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BASE_SHA" =~ ^0{40}$ ]]; then
+            echo 'First push to a new branch. Checking the current snapshot only.'
+            pnpm test:pages:check
+          else
+            test -n "$BASE_SHA"
+            pnpm test:pages:check --base "$BASE_SHA"
+          fi
       - name: Registered component unit tests
         run: pnpm test:components:unit
       - name: Backend mock type check and offline JWT regression tests

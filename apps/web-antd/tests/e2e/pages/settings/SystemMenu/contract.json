@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "method": "GET",
+      "path": "/api/system/menu/list",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 10,
+            "pid": 0,
+            "type": "catalog",
+            "name": "Fixture10",
+            "path": "/fixture10",
+            "meta": {
+              "title": "设备中心"
+            },
+            "children": [
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 11,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture11",
+                "path": "/fixture11",
+                "meta": {
+                  "title": "设备查询"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 12,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture12",
+                "path": "/fixture12",
+                "meta": {
+                  "title": "设备导出"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 13,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture13",
+                "path": "/fixture13",
+                "meta": {
+                  "title": "设备审核"
+                }
+              }
+            ]
+          },
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 20,
+            "pid": 0,
+            "type": "catalog",
+            "name": "Fixture20",
+            "path": "/fixture20",
+            "meta": {
+              "title": "系统工具"
+            }
+          }
+        ]
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/system/menu/list",
+      "body": {
+        "code": 0,
+        "data": []
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/system/menu",
+      "request": {
+        "name": "DemoZone",
+        "type": "catalog",
+        "path": "/demo-zone",
+        "status": 1,
+        "meta": {
+          "title": "演示分组",
+          "badgeType": "normal",
+          "badge": "试用"
+        }
+      },
+      "body": {
+        "code": 500,
+        "msg": "合成保存失败"
+      },
+      "hold": true
+    },
+    "save": {
+      "method": "POST",
+      "path": "/api/system/menu",
+      "request": {
+        "name": "DemoZone",
+        "type": "catalog",
+        "path": "/demo-zone",
+        "status": 1,
+        "meta": {
+          "title": "演示目录",
+          "badgeType": "normal",
+          "badge": "试用"
+        }
+      },
+      "body": {
+        "code": 0,
+        "data": true
+      }
+    },
+    "updated": {
+      "method": "GET",
+      "path": "/api/system/menu/list",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 10,
+            "pid": 0,
+            "type": "catalog",
+            "name": "Fixture10",
+            "path": "/fixture10",
+            "meta": {
+              "title": "设备中心"
+            },
+            "children": [
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 11,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture11",
+                "path": "/fixture11",
+                "meta": {
+                  "title": "设备查询"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 12,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture12",
+                "path": "/fixture12",
+                "meta": {
+                  "title": "设备导出"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 13,
+                "pid": 10,
+                "type": "menu",
+                "name": "Fixture13",
+                "path": "/fixture13",
+                "meta": {
+                  "title": "设备审核"
+                }
+              }
+            ]
+          },
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 20,
+            "pid": 0,
+            "type": "catalog",
+            "name": "Fixture20",
+            "path": "/fixture20",
+            "meta": {
+              "title": "系统工具"
+            }
+          },
+          {
+            "name": "DemoZone",
+            "type": "catalog",
+            "path": "/demo-zone",
+            "status": 1,
+            "meta": {
+              "title": "演示目录",
+              "badgeType": "normal",
+              "badge": "试用"
+            },
+            "id": 30,
+            "pid": 0
+          }
+        ]
+      }
+    },
+    "name": {
+      "method": "GET",
+      "path": "/api/system/menu/name-exists",
+      "query": {
+        "name": "DemoZone"
+      },
+      "body": {
+        "code": 0,
+        "data": false
+      }
+    },
+    "path": {
+      "method": "GET",
+      "path": "/api/system/menu/path-exists",
+      "query": {
+        "path": "/demo-zone"
+      },
+      "body": {
+        "code": 0,
+        "data": false
+      }
+    }
+  }
+}

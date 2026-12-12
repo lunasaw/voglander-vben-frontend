@@ -1,0 +1,119 @@
+{
+  "id": "DeviceList",
+  "cases": [
+    {
+      "id": "operate",
+      "title": "设备详情切换通道并控制",
+      "kind": "main",
+      "responses": ["list", "detail", "reject", "command", "up", "stop"],
+      "snapshots": ["detail", "failed", "ptz"],
+      "steps": [
+        "设备身份和通道数量",
+        "详情加载通道并改选西门",
+        "目录指令拒绝后可重试",
+        "方向键按下未提交，释放后发送，独立停止键停止同一通道"
+      ],
+      "codes": ["Device:Device:Query", "Device:Cmd:Query", "Device:Cmd:Ptz"]
+    },
+    {
+      "id": "drill",
+      "title": "从设备进入隐藏通道",
+      "kind": "interaction",
+      "responses": ["list", "online", "offline", "a"],
+      "snapshots": ["channels"],
+      "steps": [
+        "设备身份和通道数量",
+        "从设备行进入通道页，核对名称、编号、统计和行数据"
+      ],
+      "codes": ["Device:Device:Query"],
+      "extraPages": ["DeviceChannelList"]
+    },
+    {
+      "id": "read-only",
+      "title": "只读账户禁止写入",
+      "kind": "permission",
+      "responses": ["list"],
+      "snapshots": ["denied"],
+      "steps": ["设备身份和通道数量", "无查询权限时不可打开详情或钻取"],
+      "roles": ["viewer"],
+      "codes": []
+    },
+    {
+      "id": "search",
+      "title": "翻页筛选和重置",
+      "kind": "empty",
+      "responses": ["paged", "next", "empty", "paged"],
+      "snapshots": ["empty"],
+      "steps": [
+        "首屏两条，第二页仅余一条",
+        "筛选后回第一页且无匹配",
+        "重置清空条件并恢复首屏"
+      ],
+      "params": {
+        "collapseForEmpty": true
+      },
+      "resetTo": "paged"
+    },
+    {
+      "id": "empty-clipped",
+      "title": "筛选展开时空态文字应在表体内",
+      "kind": "defect",
+      "responses": ["paged", "next", "empty", "paged"],
+      "snapshots": ["empty"],
+      "steps": [
+        "首屏两条，第二页仅余一条",
+        "筛选后回第一页且无匹配",
+        "重置清空条件并恢复首屏",
+        "记录空态文案和表格边界",
+        "空态文案底边未超出表格"
+      ],
+      "issue": "https://github.com/lunasaw/voglander/issues/235",
+      "widths": [390],
+      "step": "空态文案底边未超出表格",
+      "checkpoint": "empty-bottom",
+      "subject": "筛选区域展开时暂无数据文字底边不应越过表格底边",
+      "recheck": "同一条件下两个视口都完整显示空态文案",
+      "observed": false,
+      "expected": true,
+      "resetTo": "paged"
+    },
+    {
+      "id": "deny-query",
+      "title": "保留详情并撤销目录查询权限",
+      "kind": "permission",
+      "roles": ["operator"],
+      "codes": ["Device:Device:Query", "Device:Cmd:Ptz"],
+      "steps": [
+        "设备身份和通道数量",
+        "详情加载通道并改选西门",
+        "禁止执行已撤销权限的指令且无下发请求"
+      ],
+      "snapshots": ["denied"],
+      "responses": ["list", "detail"]
+    },
+    {
+      "id": "deny-ptz",
+      "title": "保留详情并撤销云台权限",
+      "kind": "permission",
+      "roles": ["operator"],
+      "codes": ["Device:Device:Query", "Device:Cmd:Query"],
+      "steps": [
+        "设备身份和通道数量",
+        "详情加载通道并改选西门",
+        "禁止执行已撤销权限的指令且无下发请求"
+      ],
+      "snapshots": ["denied"],
+      "responses": ["list", "detail"]
+    }
+  ],
+  "dependencies": [
+    "src/views/device/data.ts",
+    "src/views/device/modules/device-detail.vue",
+    "src/views/device/modules/device-operations.vue",
+    "src/components/PtzControl.vue",
+    "src/components/DeviceCommandPanel.vue",
+    "src/api/device.ts",
+    "src/views/device/channel/list.vue"
+  ],
+  "notes": "只模拟点击指令。云台是点击式，停止单独触发。"
+}

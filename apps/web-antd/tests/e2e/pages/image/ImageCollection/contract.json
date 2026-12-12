@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "responses": {
+    "rules": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-region-rules/capabilities",
+      "body": {
+        "code": 0,
+        "data": {
+          "schedulerEnabled": false
+        }
+      }
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "南门巡检",
+              "taskId": "task-0",
+              "state": "SCHEDULED"
+            },
+            {
+              "regionCode": "990102",
+              "regionVersion": "demo-1",
+              "deviceId": "D1",
+              "channelId": "C1",
+              "collectionMode": "ONCE",
+              "taskName": "北门巡检",
+              "taskId": "task-1",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "request": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "south": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "南门巡检",
+              "taskId": "task-0",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "request": {
+        "regionCode": "990101",
+        "regionVersion": "demo-1"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "regions": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionVersion": "demo-1",
+          "items": [
+            {
+              "code": "990101",
+              "label": "南园区",
+              "level": "DISTRICT",
+              "hasChildren": false
+            },
+            {
+              "code": "990102",
+              "label": "北园区",
+              "level": "DISTRICT",
+              "hasChildren": false
+            }
+          ]
+        }
+      }
+    },
+    "constraints": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/constraints",
+      "body": {
+        "code": 0,
+        "data": {
+          "modes": ["ONCE", "SCHEDULED"]
+        }
+      }
+    },
+    "camera0": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions/990101/cameras",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionVersion": "demo-1",
+          "items": [
+            {
+              "deviceId": "D0",
+              "channelId": "C0",
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceName": "南门",
+              "channelName": "全景"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "camera1": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions/990102/cameras",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionVersion": "demo-1",
+          "items": [
+            {
+              "deviceId": "D1",
+              "channelId": "C1",
+              "regionCode": "990102",
+              "regionVersion": "demo-1",
+              "deviceName": "北门",
+              "channelName": "全景"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "offline": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions/990101/cameras",
+      "body": {
+        "code": 403,
+        "message": "无权读取"
+      },
+      "status": 403,
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "save0": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionCode": "990101",
+          "regionVersion": "demo-1",
+          "deviceId": "D0",
+          "channelId": "C0",
+          "collectionMode": "ONCE",
+          "taskName": "园区晨检",
+          "taskId": "task-3",
+          "state": "RUNNING"
+        }
+      },
+      "request": {
+        "regionCode": "990101",
+        "regionVersion": "demo-1",
+        "deviceId": "D0",
+        "channelId": "C0",
+        "collectionMode": "ONCE",
+        "taskName": "园区晨检"
+      },
+      "hold": true
+    },
+    "read0": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "园区晨检",
+              "taskId": "task-3",
+              "state": "RUNNING"
+            },
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "南门巡检",
+              "taskId": "task-0",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "request": {
+        "regionCode": "990101",
+        "regionVersion": "demo-1"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "after": "save0"
+    },
+    "save1": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionCode": "990102",
+          "regionVersion": "demo-1",
+          "deviceId": "D1",
+          "channelId": "C1",
+          "collectionMode": "ONCE",
+          "taskName": "园区晨检",
+          "taskId": "task-3",
+          "state": "RUNNING"
+        }
+      },
+      "request": {
+        "regionCode": "990102",
+        "regionVersion": "demo-1",
+        "deviceId": "D1",
+        "channelId": "C1",
+        "collectionMode": "ONCE",
+        "taskName": "园区晨检"
+      },
+      "hold": true
+    },
+    "read1": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "南门巡检",
+              "taskId": "task-0",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "request": {
+        "regionCode": "990101",
+        "regionVersion": "demo-1"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "after": "save1"
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks",
+      "body": {
+        "code": 400,
+        "message": "任务名称重复",
+        "businessCode": "DUPLICATE_TASK_NAME"
+      },
+      "request": {
+        "regionCode": "990101",
+        "regionVersion": "demo-1",
+        "deviceId": "D0",
+        "channelId": "C0",
+        "collectionMode": "ONCE",
+        "taskName": "园区晨检"
+      },
+      "status": 400
+    },
+    "page1": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "首页采样",
+              "taskId": "P1",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "request": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "page2": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990101",
+              "regionVersion": "demo-1",
+              "deviceId": "D0",
+              "channelId": "C0",
+              "collectionMode": "ONCE",
+              "taskName": "末页采样",
+              "taskId": "P2",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "request": {},
+      "query": {
+        "page": "2",
+        "size": "20"
+      }
+    },
+    "north": {
+      "method": "POST",
+      "path": "/api/api/v1/image-collection-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "regionCode": "990102",
+              "regionVersion": "demo-1",
+              "deviceId": "D1",
+              "channelId": "C1",
+              "collectionMode": "ONCE",
+              "taskName": "园区晨检",
+              "taskId": "task-3",
+              "state": "RUNNING"
+            },
+            {
+              "regionCode": "990102",
+              "regionVersion": "demo-1",
+              "deviceId": "D1",
+              "channelId": "C1",
+              "collectionMode": "ONCE",
+              "taskName": "北门巡检",
+              "taskId": "task-1",
+              "state": "SCHEDULED"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "request": {
+        "regionCode": "990102",
+        "regionVersion": "demo-1"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "after": "save1"
+    }
+  }
+}

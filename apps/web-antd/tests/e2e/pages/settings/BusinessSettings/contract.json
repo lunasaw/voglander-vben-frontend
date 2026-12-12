@@ -1,0 +1,735 @@
+{
+  "version": 1,
+  "responses": {
+    "map": {
+      "method": "GET",
+      "path": "/api/business-settings/amap",
+      "body": {
+        "code": 0,
+        "data": {
+          "webKey": "",
+          "ready": false,
+          "mapEnabled": true,
+          "securityCodeConfigured": false
+        }
+      }
+    },
+    "route": {
+      "method": "GET",
+      "path": "/api/business-settings/amap/route",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": false
+        }
+      }
+    },
+    "lab": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": false,
+          "version": 0,
+          "available": true
+        }
+      }
+    },
+    "regions": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "body": {
+        "code": 0,
+        "data": {
+          "regionVersion": "synthetic",
+          "catalogIdentity": "fixture",
+          "revision": 0,
+          "bindings": []
+        }
+      }
+    },
+    "mapSaved": {
+      "method": "GET",
+      "path": "/api/business-settings/amap",
+      "body": {
+        "code": 0,
+        "data": {
+          "webKey": "fixture_map",
+          "ready": true,
+          "mapEnabled": true,
+          "securityCodeConfigured": true
+        }
+      }
+    },
+    "routeSaved": {
+      "method": "GET",
+      "path": "/api/business-settings/amap/route",
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": true
+        }
+      }
+    },
+    "mapWrite": {
+      "method": "PUT",
+      "path": "/api/business-settings/amap",
+      "exactRequest": {
+        "webKey": "fixture_map",
+        "securityCode": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": null
+      }
+    },
+    "routeWrite": {
+      "method": "PUT",
+      "path": "/api/business-settings/amap/route",
+      "exactRequest": {
+        "webServiceKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": null
+      }
+    },
+    "defaults": {
+      "method": "GET",
+      "path": "/api/business-settings/onvif-network",
+      "body": {
+        "code": 0,
+        "data": {
+          "allowedSubnets": [],
+          "discoveryEnabled": false,
+          "version": 0,
+          "usingDeploymentDefaults": true,
+          "limitToDeploymentSubnets": false,
+          "updatedAt": null
+        }
+      }
+    },
+    "networkSaved": {
+      "method": "GET",
+      "path": "/api/business-settings/onvif-network",
+      "body": {
+        "code": 0,
+        "data": {
+          "allowedSubnets": ["192.168.10.0/24", "192.168.11.0/24"],
+          "discoveryEnabled": true,
+          "version": 1,
+          "usingDeploymentDefaults": false,
+          "limitToDeploymentSubnets": false,
+          "updatedAt": null
+        }
+      }
+    },
+    "networkWrite": {
+      "method": "PUT",
+      "path": "/api/business-settings/onvif-network",
+      "exactRequest": {
+        "allowedSubnets": ["192.168.10.0/24", "192.168.11.0/24"],
+        "discoveryEnabled": true,
+        "expectedVersion": 0
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "allowedSubnets": ["192.168.10.0/24", "192.168.11.0/24"],
+          "discoveryEnabled": true,
+          "version": 1,
+          "usingDeploymentDefaults": false,
+          "limitToDeploymentSubnets": false,
+          "updatedAt": null
+        }
+      }
+    },
+    "off": {
+      "method": "GET",
+      "path": "/api/business-settings/runtime",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "key": "pythonPluginManagementEnabled",
+              "type": "BOOLEAN",
+              "value": false,
+              "version": 1
+            }
+          ]
+        }
+      }
+    },
+    "on": {
+      "method": "GET",
+      "path": "/api/business-settings/runtime",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "key": "pythonPluginManagementEnabled",
+              "type": "BOOLEAN",
+              "value": true,
+              "version": 2
+            }
+          ]
+        }
+      }
+    },
+    "refused": {
+      "method": "PUT",
+      "path": "/api/business-settings/runtime/pythonPluginManagementEnabled",
+      "exactRequest": {
+        "value": true,
+        "expectedVersion": 1
+      },
+      "status": 409,
+      "body": {
+        "code": 409,
+        "msg": "暂不可用"
+      }
+    },
+    "enable": {
+      "method": "PUT",
+      "path": "/api/business-settings/runtime/pythonPluginManagementEnabled",
+      "exactRequest": {
+        "value": true,
+        "expectedVersion": 1
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "key": "pythonPluginManagementEnabled",
+          "type": "BOOLEAN",
+          "value": true,
+          "version": 2
+        }
+      }
+    },
+    "labWrite": {
+      "method": "PUT",
+      "path": "/api/business-settings/protocol-lab",
+      "exactRequest": {
+        "enabled": true
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": true
+        }
+      }
+    },
+    "configured": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "serverHost": "sip-one.example.invalid",
+          "serverPort": 15060,
+          "serverId": "34020000002000000588",
+          "deviceId": "34020000001320000888",
+          "passwordConfigured": true,
+          "revision": "1",
+          "state": "pending"
+        }
+      }
+    },
+    "forbidden": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "仅站点管理员"
+      }
+    },
+    "pending": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "serverHost": "sip-two.example.invalid",
+          "serverPort": 15060,
+          "serverId": "34020000002000000588",
+          "deviceId": "34020000001320000888",
+          "passwordConfigured": true,
+          "revision": "2",
+          "state": "pending"
+        }
+      }
+    },
+    "reveal": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip/password",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "password": "fixture-reveal-only"
+        }
+      }
+    },
+    "sipRevealHeld": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip/password",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "password": "fixture-reveal-only"
+        }
+      },
+      "hold": true
+    },
+    "unreadable": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip/password",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "SIP 设置暂不可用"
+      }
+    },
+    "retry": {
+      "method": "PUT",
+      "path": "/api/business-settings/gb28181-sip",
+      "exactRequest": {
+        "serverHost": "sip-two.example.invalid",
+        "serverPort": 15060,
+        "serverId": "34020000002000000588",
+        "deviceId": "34020000001320000888",
+        "expectedRevision": "1"
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "serverHost": "sip-two.example.invalid",
+          "serverPort": 15060,
+          "serverId": "34020000002000000588",
+          "deviceId": "34020000001320000888",
+          "passwordConfigured": true,
+          "revision": "2",
+          "state": "pending"
+        }
+      }
+    },
+    "failure": {
+      "method": "PUT",
+      "path": "/api/business-settings/gb28181-sip",
+      "exactRequest": {
+        "serverHost": "sip-two.example.invalid",
+        "serverPort": 15060,
+        "serverId": "34020000002000000588",
+        "deviceId": "34020000001320000888",
+        "expectedRevision": "1"
+      },
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "SIP 设置暂不可用"
+      },
+      "hold": true
+    },
+    "missing": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip",
+      "status": 200,
+      "body": {
+        "code": 500,
+        "msg": "No static resource business-settings/gb28181-sip."
+      }
+    },
+    "default": {
+      "method": "GET",
+      "path": "/api/business-settings/gb28181-sip",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "serverHost": "127.0.0.1",
+          "serverPort": 5060,
+          "serverId": "34020000002000000001",
+          "deviceId": "34020000001320000321",
+          "passwordConfigured": false,
+          "revision": "0",
+          "state": "active"
+        }
+      }
+    },
+    "labDenied": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "仅站点管理员"
+      }
+    },
+    "labMissing": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": false,
+          "enabled": false
+        }
+      }
+    },
+    "labOff": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": false
+        }
+      }
+    },
+    "labOn": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": true
+        }
+      }
+    },
+    "labFailure": {
+      "method": "PUT",
+      "path": "/api/business-settings/protocol-lab",
+      "exactRequest": {
+        "enabled": true
+      },
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "协议验证台设置未能保存"
+      },
+      "hold": true
+    },
+    "labEnable": {
+      "method": "PUT",
+      "path": "/api/business-settings/protocol-lab",
+      "exactRequest": {
+        "enabled": true
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": true
+        }
+      }
+    },
+    "labDisable": {
+      "method": "PUT",
+      "path": "/api/business-settings/protocol-lab",
+      "exactRequest": {
+        "enabled": false
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": false
+        }
+      }
+    },
+    "regionDenied": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "仅站点管理员可管理采集机位区划"
+      }
+    },
+    "regionEmpty": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "source": "NONE",
+          "bindings": [],
+          "revision": 0
+        }
+      }
+    },
+    "regionBound": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "source": "DATABASE",
+          "bindings": [
+            {
+              "deviceId": "34020000001320007351",
+              "channelId": "34020000001320007352",
+              "regionCode": "500000"
+            }
+          ],
+          "revision": 1
+        }
+      }
+    },
+    "regionCleared": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "source": "DATABASE",
+          "bindings": [],
+          "revision": 2
+        }
+      }
+    },
+    "regionCatalog": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "items": [
+            {
+              "code": "500000",
+              "label": "重庆市",
+              "hasChildren": false
+            }
+          ]
+        }
+      }
+    },
+    "regionConflict": {
+      "method": "PUT",
+      "path": "/api/business-settings/image-collection-regions/confirmed",
+      "exactRequest": {
+        "revision": 0,
+        "regionVersion": "bs3-local-1",
+        "catalogIdentity": "fixture-catalog-bs3",
+        "bindings": [
+          {
+            "deviceId": "34020000001320007351",
+            "channelId": "34020000001320007352",
+            "regionCode": "500000"
+          }
+        ]
+      },
+      "status": 409,
+      "body": {
+        "code": 409,
+        "msg": "机位区划绑定已更新，请重新加载"
+      }
+    },
+    "regionSave": {
+      "method": "PUT",
+      "path": "/api/business-settings/image-collection-regions/confirmed",
+      "exactRequest": {
+        "revision": 0,
+        "regionVersion": "bs3-local-1",
+        "catalogIdentity": "fixture-catalog-bs3",
+        "bindings": [
+          {
+            "deviceId": "34020000001320007351",
+            "channelId": "34020000001320007352",
+            "regionCode": "500000"
+          }
+        ]
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "source": "DATABASE",
+          "bindings": [
+            {
+              "deviceId": "34020000001320007351",
+              "channelId": "34020000001320007352",
+              "regionCode": "500000"
+            }
+          ],
+          "revision": 1
+        }
+      },
+      "hold": true
+    },
+    "regionClear": {
+      "method": "PUT",
+      "path": "/api/business-settings/image-collection-regions",
+      "exactRequest": {
+        "revision": 1,
+        "regionVersion": "bs3-local-1",
+        "catalogIdentity": "fixture-catalog-bs3",
+        "bindings": []
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-catalog-bs3",
+          "regionVersion": "bs3-local-1",
+          "source": "DATABASE",
+          "bindings": [],
+          "revision": 2
+        }
+      }
+    },
+    "regionMap": {
+      "method": "GET",
+      "path": "/api/business-settings/amap",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "webKey": "",
+          "ready": false,
+          "mapEnabled": true,
+          "securityCodeConfigured": false
+        }
+      }
+    },
+    "regionRoute": {
+      "method": "GET",
+      "path": "/api/business-settings/amap/route",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "configured": false
+        }
+      }
+    },
+    "labPlugins": {
+      "method": "GET",
+      "path": "/api/business-settings/runtime",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "key": "pythonPluginManagementEnabled",
+              "type": "BOOLEAN",
+              "value": false,
+              "version": 0,
+              "source": "DEFAULT",
+              "updatedAt": null
+            },
+            {
+              "key": "protocolLabEnabled",
+              "type": "BOOLEAN",
+              "value": true,
+              "version": 0,
+              "source": "DEFAULT",
+              "updatedAt": null
+            }
+          ]
+        }
+      }
+    },
+    "regionNetwork": {
+      "method": "GET",
+      "path": "/api/business-settings/onvif-network",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "allowedSubnets": [],
+          "discoveryEnabled": false,
+          "limitToDeploymentSubnets": false,
+          "usingDeploymentDefaults": true,
+          "version": 0,
+          "updatedAt": null
+        }
+      }
+    },
+    "regionStaleCatalog": {
+      "method": "GET",
+      "path": "/api/api/v1/image-collection-tasks/regions",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "data": {
+          "catalogIdentity": "fixture-old-catalog",
+          "regionVersion": "bs3-local-1",
+          "items": [
+            {
+              "code": "500000",
+              "label": "重庆市",
+              "hasChildren": false
+            }
+          ]
+        }
+      }
+    },
+    "regionReadError": {
+      "method": "GET",
+      "path": "/api/business-settings/image-collection-regions",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "采集机位区划暂不可用"
+      }
+    },
+    "regionWriteError": {
+      "method": "PUT",
+      "path": "/api/business-settings/image-collection-regions/confirmed",
+      "exactRequest": {
+        "revision": 0,
+        "regionVersion": "bs3-local-1",
+        "catalogIdentity": "fixture-catalog-bs3",
+        "bindings": [
+          {
+            "deviceId": "34020000001320007351",
+            "channelId": "34020000001320007352",
+            "regionCode": "500000"
+          }
+        ]
+      },
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "采集机位区划暂不可用"
+      }
+    }
+  }
+}

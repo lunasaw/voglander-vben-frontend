@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "Analytics",
+      "domain": "public",
+      "path": "/analytics",
+      "view": "src/views/dashboard/analytics/index.vue",
+      "title": "分析页",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Dashboard"],
+      "menu": {
+        "responses": [],
+        "marker": "站点概览"
+      }
+    },
+    {
+      "id": "Workspace",
+      "domain": "public",
+      "path": "/workspace",
+      "view": "src/views/dashboard/workspace/index.vue",
+      "title": "工作台",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Dashboard"],
+      "menu": {
+        "responses": [],
+        "marker": "快捷导航"
+      }
+    },
+    {
+      "id": "SystemMenu",
+      "domain": "settings",
+      "path": "/system/menu",
+      "view": "src/views/system/menu/list.vue",
+      "title": "菜单管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["System"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "新增菜单"
+      }
+    },
+    {
+      "id": "SystemRole",
+      "domain": "settings",
+      "path": "/system/role",
+      "view": "src/views/system/role/list.vue",
+      "title": "角色管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["System"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "角色名称"
+      }
+    },
+    {
+      "id": "SystemUser",
+      "domain": "settings",
+      "path": "/system/user",
+      "view": "src/views/system/user/list.vue",
+      "title": "用户管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["System"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "东区巡检",
+        "codes": ["System:User:Edit"]
+      }
+    },
+    {
+      "id": "SystemDept",
+      "domain": "settings",
+      "path": "/system/dept",
+      "view": "src/views/system/dept/list.vue",
+      "title": "部门管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["System"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "部门名称"
+      }
+    },
+    {
+      "id": "MediaNode",
+      "domain": "media",
+      "path": "/media/node",
+      "view": "src/views/media/node/list.vue",
+      "title": "服务节点管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media", "MediaNodeOperations"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "流媒体节点",
+        "codes": ["Media:Node:Edit"]
+      }
+    },
+    {
+      "id": "MediaNodeDetail",
+      "domain": "media",
+      "path": "/media/node/detail/:nodeKey",
+      "view": "src/views/media/node/detail.vue",
+      "title": "节点详情",
+      "hidden": true,
+      "kind": "business",
+      "groups": ["Media"],
+      "direct": "/media/node/detail/access-only"
+    },
+    {
+      "id": "MediaList",
+      "domain": "media",
+      "path": "/media/list",
+      "view": "src/views/media/list/list.vue",
+      "title": "视频流管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media"],
+      "menu": {
+        "responses": ["nodes", "list"],
+        "marker": "东区节点"
+      }
+    },
+    {
+      "id": "MediaStreamProxy",
+      "domain": "media",
+      "path": "/media/stream-proxy",
+      "view": "src/views/media/stream-proxy/list.vue",
+      "title": "拉流代理管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media"],
+      "menu": {
+        "responses": ["nodes", "list"],
+        "marker": "拉流地址",
+        "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"]
+      }
+    },
+    {
+      "id": "MediaPushProxy",
+      "domain": "media",
+      "path": "/media/push-proxy",
+      "view": "src/views/media/push-proxy/list.vue",
+      "title": "推流代理管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media"],
+      "menu": {
+        "responses": ["nodes", "list"],
+        "marker": "推流地址",
+        "codes": ["Media:PushProxy:List", "Media:PushProxy:Edit"]
+      }
+    },
+    {
+      "id": "MediaOnvif",
+      "domain": "protocol",
+      "path": "/media/onvif",
+      "view": "src/views/media/onvif/index.vue",
+      "title": "ONVIF 设备列表",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media"],
+      "menu": {
+        "responses": ["state", "nodes", "list"],
+        "marker": "北门相机",
+        "codes": ["Media:Onvif:Operate"]
+      }
+    },
+    {
+      "id": "ProtocolLabGb28181",
+      "domain": "protocol",
+      "path": "/protocol-lab/gb28181",
+      "view": "src/views/protocol-lab/index.vue",
+      "title": "GB28181 验证台",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["ProtocolLab"],
+      "menu": {
+        "responses": ["config", "push", "events", "first"],
+        "marker": "设备端"
+      }
+    },
+    {
+      "id": "ProtocolLabOnvif",
+      "domain": "protocol",
+      "path": "/protocol-lab/onvif",
+      "view": "src/views/protocol-lab/onvif.vue",
+      "title": "ONVIF 验证台",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["ProtocolLab"],
+      "menu": {
+        "responses": ["idle", "person"],
+        "marker": "ONVIF",
+        "codes": ["Media:Onvif:Operate"]
+      }
+    },
+    {
+      "id": "DeviceList",
+      "domain": "device",
+      "path": "/device/list",
+      "view": "src/views/device/list.vue",
+      "title": "GB28181 设备列表",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Device"],
+      "menu": {
+        "responses": ["list"],
+        "marker": "设备清单",
+        "codes": ["Device:Device:Query", "Device:Cmd:Query", "Device:Cmd:Ptz"]
+      }
+    },
+    {
+      "id": "DeviceChannelList",
+      "domain": "device",
+      "path": "/device/channel/:deviceId",
+      "view": "src/views/device/channel/list.vue",
+      "title": "通道列表",
+      "hidden": true,
+      "kind": "business",
+      "groups": ["Device"],
+      "direct": "/device/channel/access-only"
+    },
+    {
+      "id": "CascadePlatform",
+      "domain": "device",
+      "path": "/device/cascade/platform",
+      "view": "src/views/cascade/platform/list.vue",
+      "title": "上级平台管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Device"],
+      "menu": {
+        "responses": ["initial"],
+        "marker": "上级平台",
+        "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"]
+      }
+    },
+    {
+      "id": "CascadeChannel",
+      "domain": "device",
+      "path": "/device/cascade/channel",
+      "view": "src/views/cascade/channel/list.vue",
+      "title": "级联通道管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Device"],
+      "menu": {
+        "responses": ["options", "initial"],
+        "marker": "批量绑定通道",
+        "codes": ["Cascade:Channel:Create"]
+      }
+    },
+    {
+      "id": "ImageAssets",
+      "domain": "image",
+      "path": "/image/assets",
+      "view": "src/views/image/assets/list.vue",
+      "title": "图像资产",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["ImageManagement"],
+      "menu": {
+        "responses": ["list", "stats"],
+        "marker": "北门晨景",
+        "codes": ["Image:Asset:Query"]
+      }
+    },
+    {
+      "id": "ImageCollection",
+      "domain": "image",
+      "path": "/image/collection",
+      "view": "src/views/image/collection/list.vue",
+      "title": "图像采集",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["ImageManagement"],
+      "menu": {
+        "responses": ["rules", "list"],
+        "marker": "南门巡检",
+        "codes": ["Image:Collection:Query", "Image:Collection:Create"]
+      }
+    },
+    {
+      "id": "TaskCenter",
+      "domain": "image",
+      "path": "/task/center",
+      "view": "src/views/task/center/list.vue",
+      "title": "任务中心",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["TaskManagement"],
+      "menu": {
+        "responses": ["stats", "list"],
+        "marker": "北门巡检",
+        "codes": ["Task:Query", "Task:Control"]
+      }
+    },
+    {
+      "id": "TianyanWorkbench",
+      "domain": "image",
+      "path": "/tianyan",
+      "view": "src/views/tianyan/index.vue",
+      "title": "天眼工作台",
+      "hidden": false,
+      "kind": "business",
+      "groups": [],
+      "menu": {
+        "responses": [
+          "caps",
+          "map",
+          "tasks",
+          "stream",
+          "initial-events",
+          "initial-event-aggregates",
+          "initial-recent-evidence",
+          "open0",
+          "pic0"
+        ],
+        "marker": "南门晨检"
+      }
+    },
+    {
+      "id": "StartupSamples",
+      "domain": "public",
+      "path": "/startup-samples",
+      "view": "src/views/system/startup-samples/index.vue",
+      "title": "启动分析",
+      "hidden": false,
+      "kind": "business",
+      "groups": [],
+      "menu": {
+        "responses": ["before", "lab", "history"],
+        "marker": "启动分析"
+      }
+    },
+    {
+      "id": "BusinessSettings",
+      "domain": "settings",
+      "path": "/business-settings",
+      "view": "src/views/system/business-settings/index.vue",
+      "title": "业务设置",
+      "hidden": false,
+      "kind": "business",
+      "groups": [],
+      "menu": {
+        "responses": ["map", "route", "lab", "regions"],
+        "marker": "国标 SIP"
+      }
+    },
+    {
+      "id": "VisionTasks",
+      "domain": "vision",
+      "path": "/synthetic-vision/tasks",
+      "view": "src/views/vision/synthetic/tasks.vue",
+      "title": "视觉任务",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "responses": ["cap", "map", "channels", "list"],
+        "marker": "天眼 · 视觉任务"
+      }
+    },
+    {
+      "id": "SyntheticFaceRoute",
+      "domain": "vision",
+      "path": "/synthetic-vision/face-route",
+      "view": "src/views/vision/synthetic/face-route.vue",
+      "title": "天眼演练",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "responses": ["map", "actors", "blue", "orange"],
+        "marker": "青衣样本"
+      }
+    },
+    {
+      "id": "VisionOffline",
+      "domain": "vision",
+      "path": "/synthetic-vision/offline",
+      "view": "src/views/vision/synthetic/offline.vue",
+      "title": "离线检索",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "responses": ["ws", "list"],
+        "marker": "尚未创建任务"
+      }
+    },
+    {
+      "id": "NationalDeviceMap",
+      "domain": "image",
+      "path": "/device-map",
+      "view": "src/views/device/map/index.vue",
+      "title": "设备地图",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "responses": ["loaded", "sdk"],
+        "marker": "在线 1"
+      }
+    },
+    {
+      "id": "VisionOnline",
+      "domain": "vision",
+      "path": "/synthetic-vision/online",
+      "view": "src/views/vision/synthetic/online.vue",
+      "title": "在线检索",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "responses": ["ws"],
+        "marker": "扫描在线机位"
+      }
+    },
+    {
+      "id": "VisionPlugins",
+      "domain": "vision",
+      "path": "/synthetic-vision/plugins",
+      "view": "src/views/vision/synthetic/plugins.vue",
+      "title": "插件管理",
+      "hidden": false,
+      "kind": "business",
+      "groups": [],
+      "menu": {
+        "responses": ["cap", "list"],
+        "marker": "刷新插件"
+      }
+    },
+    {
+      "id": "RegionalMediaWorkbench",
+      "domain": "media",
+      "path": "/media-orchestration",
+      "view": "src/views/media/orchestration/index.vue",
+      "title": "集群编排",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Media", "MediaNodeOperations"],
+      "menu": {
+        "responses": ["status", "policy"],
+        "marker": "策略与拓扑"
+      }
+    },
+    {
+      "id": "Login",
+      "domain": "public",
+      "path": "/auth/login",
+      "view": "src/views/_core/authentication/login.vue",
+      "title": "登录",
+      "hidden": true,
+      "kind": "auth"
+    },
+    {
+      "id": "CodeLogin",
+      "domain": "public",
+      "path": "/auth/code-login",
+      "view": "src/views/_core/authentication/code-login.vue",
+      "title": "验证码登录",
+      "hidden": true,
+      "kind": "auth"
+    },
+    {
+      "id": "QrCodeLogin",
+      "domain": "public",
+      "path": "/auth/qrcode-login",
+      "view": "src/views/_core/authentication/qrcode-login.vue",
+      "title": "二维码登录",
+      "hidden": true,
+      "kind": "auth"
+    },
+    {
+      "id": "ForgetPassword",
+      "domain": "public",
+      "path": "/auth/forget-password",
+      "view": "src/views/_core/authentication/forget-password.vue",
+      "title": "找回密码",
+      "hidden": true,
+      "kind": "auth"
+    },
+    {
+      "id": "Register",
+      "domain": "public",
+      "path": "/auth/register",
+      "view": "src/views/_core/authentication/register.vue",
+      "title": "注册",
+      "hidden": true,
+      "kind": "auth"
+    },
+    {
+      "id": "NotFound",
+      "domain": "public",
+      "path": "/:path(.*)*",
+      "view": "src/views/_core/fallback/not-found.vue",
+      "title": "404 兜底",
+      "hidden": true,
+      "kind": "fallback"
+    }
+  ]
+}

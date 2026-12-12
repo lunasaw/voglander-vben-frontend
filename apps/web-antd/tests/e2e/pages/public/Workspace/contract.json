@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "responses": {
+    "accepted": {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "exactRequest": {
+        "username": "sample230",
+        "password": "Synthetic!230"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "accessToken": "synthetic-session"
+        }
+      }
+    },
+    "unavailable": {
+      "method": "GET",
+      "path": "/api/user/info",
+      "body": {
+        "code": 1,
+        "message": "样例用户信息读取失败",
+        "data": null
+      }
+    },
+    "restored": {
+      "path": "/api/user/info",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "username": "sample230",
+          "userId": "230",
+          "realName": "样例运维员",
+          "roles": ["admin"],
+          "homePath": "/workspace"
+        }
+      }
+    },
+    "codes": {
+      "path": "/api/auth/codes",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": []
+      }
+    }
+  }
+}

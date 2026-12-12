@@ -1,0 +1,31 @@
+{
+  "id": "CodeLogin",
+  "cases": [
+    {
+      "id": "submit",
+      "title": "手机号与六位验证码",
+      "kind": "main",
+      "responses": [],
+      "snapshots": ["ready"],
+      "steps": ["填写并核对表单", "提交留在本页后返回登录"],
+      "params": {
+        "phone": "10000000023",
+        "code": "123456"
+      }
+    },
+    {
+      "id": "correct",
+      "title": "短号码与短码",
+      "kind": "validation",
+      "responses": [],
+      "snapshots": ["invalid", "corrected"],
+      "steps": ["校验失败定位提示", "修正字段后消错并返回登录"],
+      "params": {
+        "phone": "10000000023",
+        "code": "123456"
+      }
+    }
+  ],
+  "notes": "页面提交处理器为空，只验证表单与导航，不发送或创建账号。",
+  "dependencies": []
+}

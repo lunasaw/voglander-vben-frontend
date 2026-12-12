@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "method": "GET",
+      "path": "/api/system/dept/list",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 10,
+            "pid": 0,
+            "name": "研发中心",
+            "children": [
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 11,
+                "pid": 10,
+                "name": "平台组"
+              }
+            ]
+          },
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 20,
+            "pid": 0,
+            "name": "运营中心"
+          }
+        ]
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/system/dept/list",
+      "body": {
+        "code": 0,
+        "data": []
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/system/dept",
+      "request": {
+        "pid": 10,
+        "name": "测试组",
+        "status": 1
+      },
+      "body": {
+        "code": 500,
+        "msg": "合成保存失败"
+      },
+      "hold": true
+    },
+    "save": {
+      "method": "POST",
+      "path": "/api/system/dept",
+      "request": {
+        "pid": 10,
+        "name": "测试组",
+        "status": 1
+      },
+      "body": {
+        "code": 0,
+        "data": true
+      }
+    },
+    "updated": {
+      "method": "GET",
+      "path": "/api/system/dept/list",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 10,
+            "pid": 0,
+            "name": "研发中心",
+            "children": [
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": 11,
+                "pid": 10,
+                "name": "平台组"
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "pid": 10,
+                "name": "测试组",
+                "id": 12
+              }
+            ]
+          },
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": 20,
+            "pid": 0,
+            "name": "运营中心"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "ImageCollection",
+  "cases": [
+    {
+      "id": "change",
+      "title": "新建切区后仅提交新机位",
+      "kind": "main",
+      "responses": [
+        "rules",
+        "list",
+        "regions",
+        "south",
+        "south",
+        "rules",
+        "constraints",
+        "camera0",
+        "regions",
+        "camera1",
+        "save1",
+        "read1",
+        "regions",
+        "north",
+        "rules",
+        "north"
+      ],
+      "snapshots": [
+        "initial",
+        "switched",
+        "saved",
+        "camera",
+        "channel",
+        "area"
+      ],
+      "steps": [
+        "列表切换至南园区",
+        "核对新建默认值与区域回填",
+        "验证区域通道与旧选择清理",
+        "锁定提交、阻止误关并核对刷新",
+        "核对创建区域内唯一任务、编号和机位"
+      ],
+      "codes": ["Image:Collection:Query", "Image:Collection:Create"]
+    },
+    {
+      "id": "retry",
+      "title": "拒绝读取后恢复与失败保稿",
+      "kind": "recovery",
+      "responses": [
+        "rules",
+        "list",
+        "regions",
+        "south",
+        "south",
+        "rules",
+        "constraints",
+        "offline",
+        "regions",
+        "camera0",
+        "reject",
+        "save0",
+        "read0"
+      ],
+      "snapshots": ["denied", "draft", "saved", "camera", "channel", "area"],
+      "steps": [
+        "列表切换至南园区",
+        "核对新建默认值与区域回填",
+        "验证区域通道与旧选择清理",
+        "保存失败后保留名称与机位",
+        "锁定提交、阻止误关并核对刷新",
+        "核对创建区域内唯一任务、编号和机位"
+      ],
+      "codes": ["Image:Collection:Query", "Image:Collection:Create"]
+    },
+    {
+      "id": "validate",
+      "title": "空提交聚焦及退出",
+      "kind": "validation",
+      "responses": [
+        "rules",
+        "list",
+        "regions",
+        "south",
+        "south",
+        "rules",
+        "constraints",
+        "camera0",
+        "constraints",
+        "camera0",
+        "constraints",
+        "camera0"
+      ],
+      "snapshots": ["invalid"],
+      "steps": [
+        "列表切换至南园区",
+        "核对新建默认值与区域回填",
+        "空提交聚焦任务名称且不写入",
+        "重开清空草稿，Esc 及可见遮罩关闭"
+      ],
+      "codes": ["Image:Collection:Query", "Image:Collection:Create"]
+    },
+    {
+      "id": "query",
+      "title": "仅查询权限",
+      "kind": "defect",
+      "responses": ["list", "regions", "south", "south"],
+      "snapshots": ["region"],
+      "steps": [
+        "列表切换至南园区",
+        "核对容器、筛选区及祖先横滚尺寸",
+        "检查行政区域宽度"
+      ],
+      "codes": ["Image:Collection:Query"],
+      "step": "检查行政区域宽度",
+      "issue": "https://github.com/lunasaw/voglander/issues/244",
+      "checkpoint": "region-within-viewport",
+      "widths": [1440, 390],
+      "observed": false,
+      "expected": true,
+      "subject": "应用范围后行政区域控件宽度不超过视口",
+      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚"
+    },
+    {
+      "id": "paging",
+      "kind": "defect",
+      "title": "只读列表翻页",
+      "responses": ["page1", "page2"],
+      "snapshots": ["next"],
+      "steps": [
+        "核对首页记录并翻至下一页",
+        "核对容器、筛选区及祖先横滚尺寸",
+        "检查分页宽度"
+      ],
+      "codes": ["Image:Collection:Query"],
+      "step": "检查分页宽度",
+      "issue": "https://github.com/lunasaw/voglander/issues/244",
+      "checkpoint": "pager-within-viewport",
+      "widths": [1440, 390],
+      "observed": false,
+      "expected": true,
+      "subject": "翻页后分页容器宽度不超过视口",
+      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚"
+    },
+    {
+      "id": "row-clip",
+      "title": "采集任务编号完整显示",
+      "kind": "defect",
+      "responses": ["list"],
+      "steps": ["核对任务编号及其所在表格行", "核对任务编号下缘"],
+      "snapshots": ["row"],
+      "codes": ["Image:Collection:Query"],
+      "issue": "https://github.com/lunasaw/voglander/issues/258",
+      "step": "核对任务编号下缘",
+      "checkpoint": "task-id-bottom",
+      "expected": true,
+      "observed": false,
+      "widths": [1440, 390],
+      "subject": "第一行任务 ID 下缘位于单元格内",
+      "recheck": "两屏首行 ID 和机位区划应完整可见"
+    },
+    {
+      "id": "focus",
+      "title": "键盘取消后焦点回到列表",
+      "kind": "defect",
+      "codes": ["Image:Collection:Query", "Image:Collection:Create"],
+      "responses": [
+        "rules",
+        "list",
+        "regions",
+        "south",
+        "south",
+        "rules",
+        "constraints",
+        "camera0"
+      ],
+      "steps": [
+        "列表切换至南园区",
+        "核对新建默认值与区域回填",
+        "键盘取消后返回可操作列表控件"
+      ],
+      "snapshots": ["cancel"],
+      "issue": "https://github.com/lunasaw/voglander/issues/248",
+      "checkpoint": "return-focus",
+      "widths": [1440, 390],
+      "observed": "BODY",
+      "expected": "list",
+      "step": "键盘取消后返回可操作列表控件",
+      "subject": "取消新建采集后焦点回到触发器或可操作列表位置",
+      "recheck": "桌面与窄屏回车取消后可继续键盘操作列表"
+    }
+  ]
+}
