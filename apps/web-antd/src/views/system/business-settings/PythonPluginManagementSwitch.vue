@@ -3,11 +3,10 @@ import { onMounted, ref } from 'vue';
 
 import { Alert, Button, Space, Tag } from 'ant-design-vue';
 
-import { requestClient } from '#/api/request';
+import { ApiRequestError, requestWithErrorMeta } from '#/api/request';
 
 const key = 'pythonPluginManagementEnabled';
 const path = '/business-settings/runtime';
-const opts = { suppressGlobalError: true };
 
 interface Setting {
   key: string;
@@ -21,14 +20,21 @@ const busy = ref(false);
 const error = ref('');
 const feedback = ref('');
 
-function getStatus(reason: unknown): unknown {
-  if (typeof reason !== 'object' || reason === null) return undefined;
-  const requestError = reason as { response?: { status?: number }; status?: number };
-  return requestError.response?.status ?? requestError.status;
+function explainFailure(reason: unknown, operation: 'read' | 'save') {
+  const status =
+    reason instanceof ApiRequestError ? reason.meta.httpStatus : undefined;
+  if (status === 401 || status === 403)
+    return '仅站点管理员可设置 Python 插件管理。';
+  if (operation === 'read') return '无法读取插件管理状态，请重试。';
+  return status === 409
+    ? '状态已变化，请重新读取后操作。'
+    : '未能确认是否保存，请重新读取。';
 }
 
 async function readValue() {
-  const result = await requestClient.get<{ items: Setting[] }>(path, opts);
+  const result = await requestWithErrorMeta<{ items: Setting[] }>(path, {
+    method: 'GET',
+  });
   return Array.isArray(result?.items)
     ? result.items.find(
         (item) =>
@@ -50,12 +56,8 @@ async function read() {
   try {
     state.value = await readValue();
     if (!state.value) error.value = '当前版本尚不支持网页开关。';
-  } catch (reason) {
-    const status = getStatus(reason);
-    error.value =
-      status === 401 || status === 403
-        ? '仅站点管理员可设置 Python 插件管理。'
-        : '无法读取插件管理状态，请重试。';
+  } catch (error_) {
+    error.value = explainFailure(error_, 'read');
   } finally {
     busy.value = false;
   }
@@ -69,24 +71,18 @@ async function toggle() {
   error.value = '';
   feedback.value = '';
   try {
-    await requestClient.put<Setting>(
-      `${path}/${key}`,
-      { value, expectedVersion: previous.version },
-      opts,
-    );
+    await requestWithErrorMeta<Setting>(`${path}/${key}`, {
+      method: 'PUT',
+      data: { value, expectedVersion: previous.version },
+    });
     const confirmed = await readValue();
-    if (confirmed?.value !== value) throw new Error('Unexpected setting readback');
+    if (confirmed?.value !== value)
+      throw new Error('Unexpected setting readback');
     state.value = confirmed;
     feedback.value = value ? 'Python 插件管理已开启' : 'Python 插件管理已关闭';
-  } catch (reason) {
+  } catch (error_) {
     state.value = undefined;
-    const status = getStatus(reason);
-    error.value =
-      status === 409
-        ? '状态已变化，请重新读取后操作。'
-        : status === 401 || status === 403
-          ? '仅站点管理员可设置 Python 插件管理。'
-          : '未能确认是否保存，请重新读取。';
+    error.value = explainFailure(error_, 'save');
   } finally {
     busy.value = false;
   }
@@ -96,9 +92,14 @@ onMounted(read);
 </script>
 
 <template>
-  <section aria-labelledby="python-plugin-management-title" class="min-w-0 border-t pt-3">
+  <section
+    aria-labelledby="python-plugin-management-title"
+    class="min-w-0 border-t pt-3"
+  >
     <header class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h3 id="python-plugin-management-title" class="text-sm font-semibold">Python 插件管理</h3>
+      <h3 id="python-plugin-management-title" class="text-sm font-semibold">
+        Python 插件管理
+      </h3>
       <Tag v-if="state" :color="state.value ? 'green' : 'default'">
         {{ state.value ? '已开启' : '已关闭' }}
       </Tag>
@@ -106,7 +107,13 @@ onMounted(read);
     <p class="mb-4 text-sm text-muted-foreground">
       仅控制插件版本管理，不启动 Python 运行服务。
     </p>
-    <Alert v-if="error" :message="error" type="warning" show-icon class="mb-4" />
+    <Alert
+      v-if="error"
+      :message="error"
+      type="warning"
+      show-icon
+      class="mb-4"
+    />
     <Space wrap>
       <Button
         v-if="state"

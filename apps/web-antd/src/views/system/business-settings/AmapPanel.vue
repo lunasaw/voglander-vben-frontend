@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
+
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
+
 import { Alert, Button, Popconfirm, Skeleton, Tag } from 'ant-design-vue';
+
 import { requestWithErrorMeta } from '#/api/request';
+
 import { classify } from './amap-errors';
 
 interface MapStatus {
@@ -16,7 +20,7 @@ interface MapStatus {
 }
 const props = defineProps<{ route?: boolean }>();
 const prefix = props.route ? 'amap-route' : 'amap';
-const url = '/business-settings/amap' + (props.route ? '/route' : '');
+const url = `/business-settings/amap${props.route ? '/route' : ''}`;
 const title = computed(() => $t(props.route ? 'amap.route' : 'amap.map'));
 const help = computed(() =>
   $t(props.route ? 'amap.routeHelp' : 'amap.mapHelp'),
@@ -37,36 +41,30 @@ const webInput = ref<HTMLInputElement>();
 const secretInput = ref<HTMLInputElement>();
 const panel = ref<HTMLElement>();
 let trigger: HTMLElement | null = null;
-const warning = computed(() =>
-  map.value?.securityCodeUnreadable
-    ? map.value.businessCode === 'SERVER_SECRET_MISSING'
-      ? 'missing'
-      : 'replace'
-    : '',
-);
-const status = computed(() =>
-  props.route
-    ? configured.value
-      ? 'configured'
-      : 'empty'
-    : map.value?.ready
-      ? 'ready'
-      : 'empty',
-);
+const warning = computed(() => {
+  if (!map.value?.securityCodeUnreadable) return '';
+  return map.value.businessCode === 'SERVER_SECRET_MISSING'
+    ? 'missing'
+    : 'replace';
+});
+const status = computed(() => {
+  if (props.route) return configured.value ? 'configured' : 'empty';
+  return map.value?.ready ? 'ready' : 'empty';
+});
 
 async function load() {
   if (loading.value) return;
   loading.value = true;
   notice.value = '';
   try {
-    if (props.route)
-      configured.value = (
-        await requestWithErrorMeta<{ configured: boolean }>(url, {
-          method: 'GET',
-        })
-      ).configured;
-    else
+    if (props.route) {
+      const route = await requestWithErrorMeta<{ configured: boolean }>(url, {
+        method: 'GET',
+      });
+      configured.value = route.configured;
+    } else {
       map.value = await requestWithErrorMeta<MapStatus>(url, { method: 'GET' });
+    }
     loaded.value = true;
     uncertain.value = false;
   } catch (error) {
@@ -161,12 +159,12 @@ async function submit(remove: boolean) {
   } catch (error) {
     const reason = classify(error, !!props.route, remove ? 'remove' : 'save');
     uncertain.value = [
-      'network',
-      'timeout',
-      'service',
-      'unavailable',
-      'failed',
       '',
+      'failed',
+      'network',
+      'service',
+      'timeout',
+      'unavailable',
     ].includes(reason);
     if (remove) notice.value = reason;
     else draftError.value = reason;
@@ -186,22 +184,22 @@ async function submit(remove: boolean) {
 </script>
 
 <template>
-  <section ref="panel" class="panel" :aria-labelledby="prefix + '-title'">
+  <section ref="panel" class="panel" :aria-labelledby="`${prefix}-title`">
     <header>
       <div>
-        <h3 :id="prefix + '-title'">{{ title }}</h3>
+        <h3 :id="`${prefix}-title`">{{ title }}</h3>
         <p>{{ help }}</p>
       </div>
-      <Tag v-if="loaded" :color="status === 'empty' ? 'default' : 'green'">{{
-        $t('amap.' + status)
-      }}</Tag>
+      <Tag v-if="loaded" :color="status === 'empty' ? 'default' : 'green'">
+        {{ $t(`amap.${status}`) }}
+      </Tag>
     </header>
     <Skeleton v-if="loading && !loaded" active :paragraph="{ rows: 1 }" />
     <Alert
       v-if="notice"
       type="error"
       show-icon
-      :message="$t('amap.' + notice)"
+      :message="$t(`amap.${notice}`)"
     />
     <template v-else-if="map">
       <p v-if="!map.mapEnabled">{{ $t('amap.disabled') }}</p>
@@ -209,7 +207,7 @@ async function submit(remove: boolean) {
         v-if="warning"
         type="warning"
         show-icon
-        :message="$t('amap.' + warning)"
+        :message="$t(`amap.${warning}`)"
       />
       <p v-else>
         {{
@@ -218,31 +216,33 @@ async function submit(remove: boolean) {
       </p>
     </template>
     <footer>
-      <span role="status">{{ feedback ? $t('amap.' + feedback) : '' }}</span>
+      <span role="status">{{ feedback ? $t(`amap.${feedback}`) : '' }}</span>
       <template v-if="loaded && !uncertain && warning !== 'missing'">
         <Popconfirm
           v-if="route && configured"
           :title="$t('amap.confirmRemove')"
           @confirm="submit(true)"
         >
-          <Button :disabled="saving || loading" danger>{{
-            $t('amap.remove')
-          }}</Button>
+          <Button :disabled="saving || loading" danger>
+            {{ $t('amap.remove') }}
+          </Button>
         </Popconfirm>
         <Button
-          :id="prefix + '-edit'"
+          :id="`${prefix}-edit`"
           :disabled="saving || loading"
-          :aria-label="$t('amap.edit') + ' ' + title"
+          :aria-label="`${$t('amap.edit')} ${title}`"
           @click="edit"
-          >{{ $t('amap.edit') }}</Button
         >
+          {{ $t('amap.edit') }}
+        </Button>
       </template>
-      <Button v-else :id="prefix + '-retry'" :loading="loading" @click="load">{{
-        $t('amap.retry')
-      }}</Button>
+      <Button v-else :id="`${prefix}-retry`" :loading="loading" @click="load">
+        {{ $t('amap.retry') }}
+      </Button>
     </footer>
     <Drawer
       class="w-full max-w-[32rem]"
+      header-class="amap-settings-header"
       :title="title"
       :description="help"
       :confirm-text="$t('amap.save')"
@@ -257,15 +257,15 @@ async function submit(remove: boolean) {
         <Alert
           v-if="draftError || warning"
           :type="draftError ? 'error' : 'warning'"
-          :message="$t('amap.' + (draftError || warning))"
+          :message="$t(`amap.${draftError || warning}`)"
           show-icon
         />
-        <template v-if="uncertain || !loaded"
-          ><p>{{ $t('amap.unknown') }}</p>
-          <Button :loading="loading" @click="confirmState">{{
-            $t('amap.retry')
-          }}</Button></template
-        >
+        <template v-if="uncertain || !loaded">
+          <p>{{ $t('amap.unknown') }}</p>
+          <Button :loading="loading" @click="confirmState">
+            {{ $t('amap.retry') }}
+          </Button>
+        </template>
         <template v-if="!route">
           <label for="amap-web-key">{{ $t('amap.web') }}</label>
           <input
@@ -297,12 +297,25 @@ async function submit(remove: boolean) {
           @input="invalid = ''"
         />
         <p v-if="invalid === 'format'" role="alert">{{ $t('amap.format') }}</p>
-        <button type="submit" hidden />
+        <button type="submit" hidden></button>
       </form>
     </Drawer>
   </section>
 </template>
 <style scoped>
+:global(.amap-settings-header[data-slot='sheet-header']) {
+  column-gap: 0.75rem;
+  align-items: flex-start;
+}
+
+:global(.amap-settings-header > div:first-child) {
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+
 .panel,
 form {
   display: grid;
@@ -310,51 +323,62 @@ form {
   min-width: 0;
   padding-block: 1rem;
 }
+
 .panel {
   border-top: 1px solid hsl(var(--border));
 }
+
 header,
 footer {
   display: flex;
-  align-items: start;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
+  align-items: start;
+  justify-content: space-between;
 }
+
 header div {
   flex: 1 1 15rem;
 }
+
 h3,
 label {
   font-weight: 600;
 }
+
 p {
-  color: hsl(var(--muted-foreground));
   margin: 0;
   line-height: 1.55;
+  color: hsl(var(--muted-foreground));
 }
+
 footer {
   align-items: center;
 }
+
 footer span {
   margin-inline-end: auto;
 }
+
 input {
   width: 100%;
   min-width: 0;
-  background: hsl(var(--background));
+  padding: 0.5rem;
   color: hsl(var(--foreground));
+  background: hsl(var(--background));
   border: 1px solid hsl(var(--border));
   border-radius: 6px;
-  padding: 0.5rem;
 }
+
 input:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
+
 [role='alert'] {
   color: hsl(var(--destructive));
 }
+
 @media (prefers-reduced-motion: reduce) {
   form *,
   footer * {
