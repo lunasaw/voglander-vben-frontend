@@ -19,6 +19,32 @@
     "contract": true
   },
   {
+    "id": "CollectionRegionAssignments",
+    "module": "business-settings",
+    "source": "src/views/image/collection/components/CollectionRegionAssignments.vue",
+    "unit": [
+      "src/views/image/__tests__/image-data.test.ts",
+      "src/views/image/__tests__/collection-region-picker.test.ts",
+      "src/api/__tests__/image-api.test.ts"
+    ],
+    "dependencies": [
+      "src/api/image/index.ts",
+      "src/api/image/api.ts",
+      "src/api/image/types.ts",
+      "src/api/region-catalog.ts",
+      "src/api/request.ts",
+      "src/components/RegionCatalogPicker.vue",
+      "src/components/RegionCatalogSearch.vue",
+      "src/locales/langs/zh-CN/image.json",
+      "src/locales/langs/en-US/image.json",
+      "src/views/image/collection/components/CollectionRegionPicker.vue",
+      "src/views/image/collection/data.ts",
+      "src/views/image/shared/image-presentation.ts",
+      "src/views/system/business-settings/index.vue"
+    ],
+    "contract": true
+  },
+  {
     "id": "DeviceCommandPanel",
     "module": "device",
     "source": "src/components/DeviceCommandPanel.vue",

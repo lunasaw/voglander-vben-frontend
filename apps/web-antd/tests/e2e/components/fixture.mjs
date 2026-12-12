@@ -11,7 +11,9 @@ import DeviceCommandPanel from '#/components/DeviceCommandPanel.vue';
 import PtzControl from '#/components/PtzControl.vue';
 import amap from '#/locales/langs/zh-CN/amap.json';
 import device from '#/locales/langs/zh-CN/device.json';
+import image from '#/locales/langs/zh-CN/image.json';
 import protocolLab from '#/locales/langs/zh-CN/protocolLab.json';
+import CollectionRegionAssignments from '#/views/image/collection/components/CollectionRegionAssignments.vue';
 import AmapPanel from '#/views/system/business-settings/AmapPanel.vue';
 import OnvifNetworkSettings from '#/views/system/business-settings/OnvifNetworkSettings.vue';
 import PythonPluginManagementSwitch from '#/views/system/business-settings/PythonPluginManagementSwitch.vue';
@@ -21,6 +23,7 @@ import { useAntdDesignTokens } from '../../../../../packages/effects/hooks/src/u
 
 const components = {
   AmapPanel,
+  CollectionRegionAssignments,
   DeviceCommandPanel,
   PtzControl,
   OnvifNetworkSettings,
@@ -28,7 +31,7 @@ const components = {
 };
 const { component, props } = window.scenario;
 window.commands = [];
-i18n.global.setLocaleMessage('zh-CN', { amap, device, protocolLab });
+i18n.global.setLocaleMessage('zh-CN', { amap, device, image, protocolLab });
 i18n.global.locale.value = 'zh-CN';
 
 // Register the App button types without bootstrapping routes or user stores.

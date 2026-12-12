@@ -176,12 +176,41 @@ describe('collection regional scope', () => {
     ).toBe(409);
     expect(
       collectionRegionErrorStatus({
-        response: { status: 200, data: { code: 710018 } },
+        response: { status: 200, data: { code: 710_018 } },
       }),
     ).toBe(403);
     expect(collectionRegionErrorStatus(new Error('fixture network'))).toBe(
       'unknown',
     );
+  });
+
+  it.each([
+    [403, 403],
+    ['403', 403],
+    [710_018, 403],
+    ['710018', 403],
+    [409, 409],
+    ['409', 409],
+    [500, 'unknown'],
+    ['ERR_NETWORK', 'unknown'],
+  ])(
+    'maps an unwrapped collection response code %j to %s',
+    (code, expected) => {
+      expect(collectionRegionErrorStatus({ code })).toBe(expected);
+    },
+  );
+
+  it('prefers the transport status and then the nested response code', () => {
+    expect(
+      collectionRegionErrorStatus({ code: 409, response: { status: 403 } }),
+    ).toBe(403);
+    expect(collectionRegionErrorStatus({ code: 403, status: 409 })).toBe(409);
+    expect(
+      collectionRegionErrorStatus({
+        code: 409,
+        response: { data: { code: '710018' } },
+      }),
+    ).toBe(403);
   });
 
   it('round-trips the Tianyan link and keeps the area as a coupled filter', () => {
