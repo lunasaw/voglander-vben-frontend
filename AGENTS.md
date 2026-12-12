@@ -1,7 +1,8 @@
 # Voglander 前端项目指引
 
 - 通用架构、工程和测试约定见 [CLAUDE.md](CLAUDE.md)。
-- 在 `apps/web-antd` 新建、编辑或评审管理表单（包括图像采集新建任务）前，先读[项目管理表单 skill](docs/skills/voglander-management-forms/SKILL.md)。该规则优先于通用 Playground 交互示例；组件和主题仍沿用 Vben。
+- 设计、实现、评审或验收 `apps/web-antd` 管理表单、设置面板与只读概览前，先读当前候选工作树的[项目管理表单规范](docs/skills/voglander-management-forms/SKILL.md)。它优先于通用 Playground 示例。用 Vben、Ant Design Vue 和项目主题落实 `apple-design` 的视觉与交互原则。
+- 在[交验模板](.github/pull_request_template.md)记录同页参照和必要差异。首次基线与布局调整需人工对照参照实图。组件和整页分开报告，各列桌面、窄屏的交互与视觉结论。
 
 ## 前端组件回归
 

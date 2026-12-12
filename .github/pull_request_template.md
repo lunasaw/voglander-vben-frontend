@@ -31,3 +31,18 @@ Please delete options that are not relevant.
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] New and existing unit tests pass locally with my changes
 - [ ] Any dependent changes have been merged and published in downstream modules
+
+## 管理表单与设置面板验收
+
+<!-- 仅涉及新增、编辑、抽屉、设置面板或只读概览时填写，无关改动请删除此节。 -->
+<!-- 填写对应页面路由、操作入口与组件路径、同页同类参照、对照状态、必要差异和理由。公共组件列出受影响调用页。 -->
+<!-- 每个视口填实际尺寸与通过、失败、未测或不适用。首次基线或布局调整需写明人工对照实图的结论。 -->
+
+| 实测范围与入口 | 场景 ID | 桌面交互 | 桌面视觉 | 窄屏交互 | 窄屏视觉 |
+| -------------- | ------- | -------- | -------- | -------- | -------- |
+| 组件           |         |          |          |          |          |
+| 整页及分类切换 |         |          |          |          |          |
+
+- 同页参照与预期差异
+- 基线复核与证据摘要
+- 未覆盖页面、缺口与复验条件

@@ -27,6 +27,20 @@ pnpm test:report
 
 独立 QA 按 Issue 约定的范围在干净副本验证。检查 `.component-reports/<运行目录>/run.json` 的完整提交、`dirty=false`、组件、场景、视口、未覆盖文件和状态。每个组件的 `scenarioSha256` 为 UI 输入摘要，`contractSha256` 为公共契约原始字节的 SHA-256，纯事件组件为 null。保留同一目录的 `results.json`、`html/`、`artifacts/` 中的断言、截图、失败差异与 Trace。公开回执仅写脱敏摘要。运行间互不覆盖。
 
+## 管理表单和设置面板怎么验
+
+按当前候选工作树的[管理表单规范](../../../../docs/skills/voglander-management-forms/SKILL.md)同时检查 `apple-design` 的视觉与交互要求。在[交验模板](../../../../.github/pull_request_template.md)中按范围填写结果。
+
+1. **框定范围。** 从 Issue 和改动列出页面入口、目标组件、同页同类参照及必要差异。公共组件变更列出受影响的调用页、实测入口和遗漏项。核对清单和增量预览，确认选中范围与需求一致。
+2. **回放交互。** 使用同一份合成契约和对应 UI JSON。在桌面与窄屏分别验证适用的状态、键盘、焦点、校验、取消、锁定、失败恢复、成功刷新和敏感值处理。按场景核对请求顺序、次数和脱敏参数。页面级变更需要在隔离环境挂载实际页面，操作分类切换和抽屉，检查状态保留及焦点恢复。
+3. **对照视觉。** 按 `viewports` 取同视口、同主题、可比状态下的目标和参照实图。首次基线或布局调整时必须人工并排看图。先比较页面外层与面板内层的标题、状态、说明和操作区，再看字段对齐、控件高度、长值换行、错误提示和抽屉底部。记录差异、业务原因和复核结论。保留脱敏前后图和差异图供复查，逐张确认后再提交新基线。截图匹配只能证明相对基线未检测到视觉变化。
+4. **填写结论。** 组件与整页各记一行，分别给出桌面和窄屏的交互结论、视觉结论及用例 ID。标注未测项和复验条件。页面证据缺失时只确认已测组件。本轮必验项失败或缺失时暂停对应签收，无关的历史缺口单独登记。单测、CI 清单检查和浏览器实测分开记录。
+
+### 业务设置示例
+
+- 执行 `pnpm test:components AmapPanel`。以 [drawer-description、validation 和 save](components/AmapPanel/scenarios.json) 为例，`below` 核验说明位于标题下方，`focused` 检查焦点，`visible` 检查状态，`snapshot` 记录当时画面。执行器在用例末尾核对页面横向溢出。另看双视口实图，确认左对齐、说明换行、错误位置和按钮可达性。要增加新的自动断言，先补齐执行器、场景校验和测试。
+- 验收[国标 SIP](../../src/views/system/business-settings/SipServerSettings.vue)时，先在 [组件清单](component-registry.json) 查找该面板和[业务设置整页](../../src/views/system/business-settings/index.vue)。若缺少登记，记录缺口并补充所需场景。通过实际分类入口切换国标 SIP 与 ONVIF 网络或插件管理，比较组标题与面板状态、参数分组和操作区，再检查编辑抽屉。高德路线用例通过只覆盖高德组件。SIP 的单测也不能证明页面切换或其视觉符合要求。
+
 ## 从历史资产补齐场景
 
 `list --json` 动态列出 Vue 文件、单测、未登记文件、直接相对导入对应的 `unitHints` 和历史脚本 `legacy`。直接引用仅用于定位旧测试，可能遗漏中间 helper、别名和动态导入。历史脚本按文件名与环境变量标出可能依赖服务的风险，其他未核实脚本也禁止自动执行。旧的 `plugin-events-component-browser.mjs` 使用本机回环服务，单独保留。清单和历史脚本计数不代表验收通过率。
@@ -42,7 +56,7 @@ pnpm test:report
 1. 在 [component-registry.json](component-registry.json) 登记唯一 `id`、`module`、`source`、`unit`、`dependencies` 和布尔 `contract`。源码路径相对 `apps/web-antd`。共享文件列到每一个使用方。保留原单测，新增业务组件补单测，Bug 修复先用相同输入重现。
 2. 在 [components](components/) 的隔离入口挂载真实组件及控件，使用合成输入。按组件名建目录，涉及 API 时保存同版 `contract.json`，在 `scenarios.json` 声明 `"contract": "contract.json"` 并以有序 `responses` 引用契约场景 ID。禁用对外网络，未匹配、重复和未消费请求均须失败。仅发事件的控件不填写契约或响应队列。
 3. 为每个场景登记稳定 `id`、`props`、`steps`，至少一条业务断言和一项独立命名的 `snapshot`。用 `viewports` 声明桌面和窄屏。ID 和截图名仅用英文字母、数字、下划线和连字符。按适用性补充加载、空态、权限、失败、重试、键盘、焦点、取消、防重复和成功刷新。扩展动作时同步维护输入校验和浏览器执行器。
-4. 运行单组件。首次缺少基线时先检查实际截图与设计及布局要求，确认后按 `snapshots/<name>-<width>x<height>.png` 提交。普通执行禁止写基线。设计调整需复核前后差异再替换。错误按同一场景登记 Bug，保留复现输入和复验条件。
+4. 运行单组件。首次缺少基线时人工对照参照实图，确认后按 `snapshots/<name>-<width>x<height>.png` 提交。普通执行禁止写基线。设计调整需复核前后差异再替换。错误按同一场景登记 Bug，保留复现输入和复验条件。
 5. 将脚本、场景及已确认的基线随原 PR 提交。CI 运行清单、场景、快照存在性和执行器检查，核对新增业务 Vue 文件的登记。独立验收仍需实际浏览器报告。可在仓库根复跑静态检查。
 
 ```sh
