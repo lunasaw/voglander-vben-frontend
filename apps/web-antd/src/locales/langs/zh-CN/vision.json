@@ -1,4 +1,8 @@
 {
+  "plugins": {
+    "demoDisabled": "合成角色检测 · YOLO 演练未开启。可独立管理 Python 插件版本。",
+    "demoDisconnected": "合成角色检测演练服务连接失败。"
+  },
   "create": {
     "begin": "开始时间",
     "channels": "扫描机位",

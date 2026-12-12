@@ -1,4 +1,8 @@
 {
+  "plugins": {
+    "demoDisabled": "The synthetic YOLO demo is disabled. Python plugin management is independent.",
+    "demoDisconnected": "Unable to connect to the synthetic YOLO demo service."
+  },
   "create": {
     "begin": "Start time",
     "channels": "Scan channels",
