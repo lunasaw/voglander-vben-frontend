@@ -3,6 +3,7 @@ export async function run({
   page,
   expect,
   scenario,
+  width,
   step,
   capture,
   defect,
@@ -32,7 +33,16 @@ export async function run({
       await field.fill('Z');
       await expect(grid.locator('.vxe-table--empty-placeholder')).toBeVisible();
       await expect(north).toHaveCount(0);
-      await capture('readonly', grid.locator('form'));
+      const filters = grid.locator('form');
+      if (width === 390) {
+        // Keep the search actions above the viewport edge with the result header.
+        await grid
+          .locator('.vxe-table--header-wrapper')
+          .first()
+          .scrollIntoViewIfNeeded();
+        await expect(filters).toBeInViewport({ ratio: 1 });
+      }
+      await capture('readonly', filters);
     } else await expect(detail).toBeVisible();
   });
   if (scenario.id === 'readonly') return;

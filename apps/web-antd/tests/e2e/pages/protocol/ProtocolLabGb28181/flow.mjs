@@ -129,7 +129,17 @@ export async function run(ctx) {
         await expect(
           client.getByPlaceholder('如 34020000002000000001'),
         ).toHaveValue('34020000002000000001');
-        await capture('client', client.locator('.register-form'));
+        const registration = client.locator('.register-form');
+        if (ctx.width === 390) {
+          // Keep the last field and its registration action on screen together.
+          const actions = client.locator('.action-row').first();
+          await actions.scrollIntoViewIfNeeded();
+          await actions.evaluate((el) =>
+            el.scrollIntoView({ block: 'end', behavior: 'instant' }),
+          );
+          await expect(registration).toBeInViewport({ ratio: 1 });
+        }
+        await capture('client', registration);
         await events.getByText('34020000001320000002').click();
         const select = server.locator('.channel-select');
         await expect(select).toContainText('北门');
@@ -159,18 +169,42 @@ export async function run(ctx) {
       });
     } else {
       await step('拒绝订阅时保持关闭', async () => {
+        // A click during the route transition can leave the active row
+        // cropped by the panel header or the lower edge of the viewport.
+        await page.getByText('加载菜单中...', { exact: true }).waitFor({
+          state: 'hidden',
+        });
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        await events.scrollIntoViewIfNeeded();
+        await events.evaluate((list) =>
+          list.scrollIntoView({
+            block: 'center',
+            inline: 'nearest',
+            behavior: 'instant',
+          }),
+        );
+        await expect(events).toBeInViewport({ ratio: 1 });
+        await expect(switches.getByRole('switch')).toHaveCount(3);
+        await expect(switches.locator('label')).toHaveText([
+          '目录',
+          '位置',
+          '告警',
+        ]);
+        await expect(switches).toBeInViewport({ ratio: 1 });
         await subscription.click();
         const denied = id === 'no-code';
         await expect(
           page.getByText(denied ? '您没有执行该操作的权限' : '模拟服务拒绝'),
         ).toBeVisible();
         await expect(subscription).not.toBeChecked();
+        await expect(switches).toBeInViewport({ ratio: 1 });
         await capture(denied ? 'blocked' : 'denied', switches);
       });
       if (id === 'subscription') {
         await step('原设备重试订阅成功', async () => {
           await subscription.click();
           await expect(subscription).toBeChecked();
+          await expect(switches).toBeInViewport({ ratio: 1 });
           await capture('enabled', switches);
         });
       }

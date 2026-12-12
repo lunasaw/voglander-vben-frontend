@@ -570,6 +570,7 @@ test('failure evidence keeps the active step, safe request template and missed s
       ],
       errors: [
         'Unexpected request GET localhost:1234/api/device/private-value?token=private-key',
+        'Locator capture hidden or outside viewport private-value',
         'Rejected or pending assertion',
       ],
     };
@@ -582,6 +583,7 @@ test('failure evidence keeps the active step, safe request template and missed s
   assert.deepEqual(row.unreachedSnapshots, ['ready']);
   assert.equal(row.assertions[0].status, 'rejected');
   assert.equal(row.errors[0], 'Unexpected request GET /api/device/:value');
+  assert.equal(row.errors[1], 'Locator capture hidden or outside viewport');
   assert.doesNotMatch(JSON.stringify(row), /unsafe|private|localhost/);
 });
 

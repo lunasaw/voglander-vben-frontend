@@ -550,5 +550,5 @@
     "src/api/image/api.ts",
     "src/components/RegionCatalogPicker.vue"
   ],
-  "notes": "采集行政区依赖 #226，当前仅隔离初始化请求。"
+  "notes": "采集行政区使用合成目录与通道，覆盖权限与读取恢复、必填校验、目录切换、绑定回读、版本冲突、失败保稿重试、移除和重复绑定校验。"
 }

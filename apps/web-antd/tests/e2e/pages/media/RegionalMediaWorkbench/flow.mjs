@@ -19,7 +19,16 @@ export async function run(ctx) {
     await expect(text('命中设备归属区域')).toBeVisible();
     await expect(card('决策路径')).toContainText('node-A');
     await expect(card('候选节点')).toContainText('已选中');
-    await capture('route', card('决策路径'));
+    const decision = card('决策路径');
+    if (ctx.width === 390) {
+      // Use the same position after editing and after a read-only retry.
+      await decision.scrollIntoViewIfNeeded();
+      await decision.evaluate((node) =>
+        node.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
+      await expect(decision).toBeInViewport({ ratio: 1 });
+    }
+    await capture('route', decision);
   };
   if (scenario.id === 'disabled')
     return next(0, async () => {

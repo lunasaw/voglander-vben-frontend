@@ -15,6 +15,7 @@ import {
   classify,
   createAssertions,
   createBroker,
+  verifyCaptureBounds,
   verifySteps,
 } from './pages/runtime.mjs';
 
@@ -624,4 +625,35 @@ test('required polling needs an extra request, and a timer does not change a pen
   assert.equal(broker.lastNonPollId, 'next');
   broker.finish();
   assert.deepEqual(result.errors, []);
+});
+
+test('normal locator captures must be visible and fit the viewport after automatic scrolling', async () => {
+  const edge = { x: 85, y: 824, width: 305, height: 20 };
+  const check = (box, visible = true, kind = 'main') =>
+    verifyCaptureBounds(
+      { boundingBox: async () => box, isVisible: async () => visible },
+      kind,
+      390,
+      844,
+    );
+  await check(edge);
+  await check({ x: 0, y: 0, width: 390, height: 844 });
+  await check({ ...edge, x: 84.75, y: 823.75 });
+  for (const box of [
+    null,
+    { ...edge, width: 0 },
+    { ...edge, height: 0 },
+    { ...edge, height: -1 },
+    { ...edge, x: -0.1 },
+    { ...edge, y: -0.1 },
+    { ...edge, x: 85.001 },
+    { ...edge, y: 824.001 },
+    { ...edge, y: 825, width: 220 },
+    { ...edge, x: Number.NaN },
+    { ...edge, height: Infinity },
+  ])
+    await assert.rejects(check(box), /hidden or outside viewport/);
+  await assert.rejects(check(edge, false), /hidden or outside viewport/);
+  await check({ ...edge, y: 825 }, true, 'defect');
+  await verifyCaptureBounds(undefined, 'main', 390, 844);
 });

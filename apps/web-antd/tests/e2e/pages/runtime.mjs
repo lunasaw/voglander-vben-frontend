@@ -563,6 +563,27 @@ export function classify(scenario, result, width) {
   return 'reproduced';
 }
 
+// A locator screenshot can scroll the page and pad the part outside it.
+// Check the real box after that scroll. Defect evidence may show overflow.
+export async function verifyCaptureBounds(locator, kind, width, height) {
+  if (!locator || kind === 'defect') return;
+  const box = await locator.boundingBox();
+  assert.ok(
+    box &&
+      [box.x, box.y, box.width, box.height].every((value) =>
+        Number.isFinite(value),
+      ) &&
+      box.x >= 0 &&
+      box.y >= 0 &&
+      box.width > 0 &&
+      box.height > 0 &&
+      Math.ceil(box.x + box.width) <= width &&
+      Math.ceil(box.y + box.height) <= height &&
+      (await locator.isVisible()),
+    'Locator capture hidden or outside viewport',
+  );
+}
+
 async function paint(page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -934,6 +955,7 @@ async function execute({
       await paint(page);
       const options = { animations: 'disabled', caret: 'hide' };
       const buffer = await (locator ?? page).screenshot(options);
+      await verifyCaptureBounds(locator, scenario.kind, width, height);
       const viewport = locator ? await page.screenshot(options) : buffer;
       await onViewport({ name, buffer: viewport });
       await onCapture({
