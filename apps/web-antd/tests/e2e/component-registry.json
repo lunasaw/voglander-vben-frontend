@@ -1,0 +1,75 @@
+[
+  {
+    "id": "AmapPanel",
+    "module": "business-settings",
+    "source": "src/views/system/business-settings/AmapPanel.vue",
+    "unit": [
+      "src/views/system/business-settings/AmapSettings.test.ts",
+      "src/views/system/business-settings/AmapSettingsErrors.test.ts",
+      "src/api/request-amap.test.ts"
+    ],
+    "dependencies": [
+      "src/views/system/business-settings/amap-errors.ts",
+      "src/views/system/business-settings/amap-test-helper.ts",
+      "src/views/system/business-settings/index.vue",
+      "src/locales/langs/zh-CN/amap.json",
+      "src/locales/langs/en-US/amap.json",
+      "src/api/request.ts"
+    ],
+    "contract": true
+  },
+  {
+    "id": "DeviceCommandPanel",
+    "module": "device",
+    "source": "src/components/DeviceCommandPanel.vue",
+    "unit": ["src/components/__tests__/DeviceCommandPanel.test.ts"],
+    "dependencies": [
+      "src/components/device-commands.ts",
+      "src/locales/langs/zh-CN/device.json",
+      "src/locales/langs/en-US/device.json"
+    ],
+    "contract": false
+  },
+  {
+    "id": "PtzControl",
+    "module": "device",
+    "source": "src/components/PtzControl.vue",
+    "unit": ["src/components/__tests__/PtzControl.test.ts"],
+    "dependencies": [
+      "src/components/ptz-control.ts",
+      "src/locales/langs/zh-CN/protocolLab.json",
+      "src/locales/langs/en-US/protocolLab.json",
+      "src/locales/langs/zh-CN/device.json",
+      "src/locales/langs/en-US/device.json"
+    ],
+    "contract": false
+  },
+  {
+    "id": "OnvifNetworkSettings",
+    "module": "business-settings",
+    "source": "src/views/system/business-settings/OnvifNetworkSettings.vue",
+    "unit": [
+      "src/views/system/business-settings/OnvifNetworkSettings.test.ts",
+      "src/api/system/onvif-network.test.ts"
+    ],
+    "dependencies": [
+      "src/api/request.ts",
+      "src/views/system/business-settings/index.vue",
+      "src/api/system/onvif-network.ts"
+    ],
+    "contract": true
+  },
+  {
+    "id": "PythonPluginManagementSwitch",
+    "module": "business-settings",
+    "source": "src/views/system/business-settings/PythonPluginManagementSwitch.vue",
+    "unit": [
+      "src/views/system/business-settings/PythonPluginManagementSwitch.test.ts"
+    ],
+    "dependencies": [
+      "src/api/request.ts",
+      "src/views/system/business-settings/index.vue"
+    ],
+    "contract": true
+  }
+]

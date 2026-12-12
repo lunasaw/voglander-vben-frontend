@@ -23,8 +23,22 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Setup Node and pnpm
         uses: ./.github/actions/setup-node
+      - name: Component registry and isolated runner checks
+        working-directory: apps/web-antd/tests/e2e
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test component-suite.test.mjs components/replay.test.mjs
+          if [ -n "$BASE_SHA" ]; then
+            node components.mjs check --base "$BASE_SHA"
+          else
+            node components.mjs check
+          fi
+      - name: Registered component unit tests
+        run: pnpm test:components:unit
       - name: Full application type check
         run: pnpm --filter @vben/web-antd typecheck
       - name: Vision workbench regression tests

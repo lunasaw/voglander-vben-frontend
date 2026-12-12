@@ -1,0 +1,234 @@
+{
+  "version": "1",
+  "name": "Python 插件管理开关",
+  "request": {
+    "method": "GET",
+    "path": "/business-settings/runtime"
+  },
+  "cases": [
+    {
+      "id": "off",
+      "given": {
+        "role": "admin",
+        "state": "disabled"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "items": [
+              {
+                "key": "protocolLabEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 0,
+                "source": "DEFAULT",
+                "updatedAt": null
+              },
+              {
+                "key": "pythonPluginManagementEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 1,
+                "source": "DATABASE",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "enabled",
+      "given": {
+        "role": "admin",
+        "state": "enable"
+      },
+      "request": {
+        "path": "/business-settings/runtime/pythonPluginManagementEnabled",
+        "method": "PUT",
+        "body": {
+          "value": true,
+          "expectedVersion": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "key": "pythonPluginManagementEnabled",
+            "type": "BOOLEAN",
+            "value": true,
+            "version": 2,
+            "source": "DATABASE",
+            "updatedAt": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "on",
+      "given": {
+        "role": "admin",
+        "state": "confirmed"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "items": [
+              {
+                "key": "protocolLabEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 0,
+                "source": "DEFAULT",
+                "updatedAt": null
+              },
+              {
+                "key": "pythonPluginManagementEnabled",
+                "type": "BOOLEAN",
+                "value": true,
+                "version": 2,
+                "source": "DATABASE",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "disabled",
+      "given": {
+        "role": "admin",
+        "state": "disable"
+      },
+      "request": {
+        "path": "/business-settings/runtime/pythonPluginManagementEnabled",
+        "method": "PUT",
+        "body": {
+          "value": false,
+          "expectedVersion": 2
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "key": "pythonPluginManagementEnabled",
+            "type": "BOOLEAN",
+            "value": false,
+            "version": 3,
+            "source": "DATABASE",
+            "updatedAt": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "offAgain",
+      "given": {
+        "role": "admin",
+        "state": "confirmed-off"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "items": [
+              {
+                "key": "protocolLabEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 0,
+                "source": "DEFAULT",
+                "updatedAt": null
+              },
+              {
+                "key": "pythonPluginManagementEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 3,
+                "source": "DATABASE",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "oldServer",
+      "given": {
+        "role": "admin",
+        "state": "missing-key"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "items": [
+              {
+                "key": "protocolLabEnabled",
+                "type": "BOOLEAN",
+                "value": false,
+                "version": 0,
+                "source": "DEFAULT",
+                "updatedAt": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "forbidden",
+      "given": {
+        "role": "authenticated-non-admin",
+        "state": "forbidden"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "msg": "仅站点管理员"
+        }
+      }
+    },
+    {
+      "id": "conflict",
+      "given": {
+        "role": "admin",
+        "state": "stale-version"
+      },
+      "request": {
+        "path": "/business-settings/runtime/pythonPluginManagementEnabled",
+        "method": "PUT",
+        "body": {
+          "value": false,
+          "expectedVersion": 2
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "msg": "运行设置已变更，请刷新"
+        }
+      }
+    }
+  ]
+}

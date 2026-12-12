@@ -1,0 +1,142 @@
+{
+  "version": "2",
+  "name": "读取、更新和移除高德路线配置",
+  "request": {
+    "method": "GET",
+    "path": "/business-settings/amap/route"
+  },
+  "cases": [
+    {
+      "id": "empty",
+      "given": {
+        "role": "admin",
+        "routeStorage": "empty"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "configured": false
+          }
+        }
+      }
+    },
+    {
+      "id": "configured",
+      "given": {
+        "role": "admin",
+        "routeStorage": "synthetic-valid"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "configured": true
+          }
+        }
+      }
+    },
+    {
+      "id": "unreadable",
+      "given": {
+        "role": "admin",
+        "routeStorage": "invalid-ciphertext"
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "code": 503,
+          "msg": "路线配置暂不可读取",
+          "businessCode": "AMAP_ROUTE_SETTINGS_UNREADABLE"
+        }
+      }
+    },
+    {
+      "id": "forbidden",
+      "given": {
+        "role": "authenticated-non-admin",
+        "routeStorage": "synthetic-valid"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "msg": "需要有效的站点管理员身份",
+          "businessCode": "ADMIN_REQUIRED"
+        }
+      }
+    },
+    {
+      "id": "writeError",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/amap/route",
+        "body": {
+          "webServiceKey": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "given": {
+        "role": "admin",
+        "routeStorage": "write-fails"
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "code": 503,
+          "msg": "配置写入失败",
+          "businessCode": "AMAP_ROUTE_WRITE_FAILED"
+        }
+      }
+    },
+    {
+      "id": "saved",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/amap/route",
+        "body": {
+          "webServiceKey": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "given": {
+        "role": "admin",
+        "routeStorage": "empty"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "configured": true
+          }
+        }
+      }
+    },
+    {
+      "id": "removed",
+      "request": {
+        "method": "DELETE",
+        "path": "/business-settings/amap/route"
+      },
+      "given": {
+        "role": "admin",
+        "routeStorage": "synthetic-valid"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "configured": false
+          }
+        }
+      }
+    }
+  ],
+  "neverReturn": ["webServiceKey", "securityCode"]
+}
