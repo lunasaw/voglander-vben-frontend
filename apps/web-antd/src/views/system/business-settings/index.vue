@@ -15,9 +15,11 @@ import {
 } from 'ant-design-vue';
 
 import { requestClient } from '#/api/request';
+import { $t } from '#/locales';
 import OnvifNetworkSettings from './OnvifNetworkSettings.vue';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
 import PythonPluginManagementSwitch from './PythonPluginManagementSwitch.vue';
+import SipServerSettings from './SipServerSettings.vue';
 
 // Region assignments are delivered by the paired image-collection frontend change.
 const loadRegionAssignments = Object.values(
@@ -40,6 +42,13 @@ const categories = [
     key: 'protocol',
     label: '协议验证',
     icon: 'M12 13h.01M8.5 9.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7m-10-3a9 9 0 0 0 0 13m13 0a9 9 0 0 0 0-13',
+  },
+  {
+    key: 'sip',
+    get label() {
+      return $t('system.sip.tab');
+    },
+    icon: 'M4 4h16v6H4zM4 14h16v6H4zM7 7h1M7 17h1',
   },
   {
     key: 'onvif',
@@ -460,6 +469,19 @@ onMounted(() => {
             <p>控制隔离验证环境，不影响业务设备。</p>
           </header>
           <ProtocolLabSwitch />
+        </section>
+
+        <section
+          v-if="category === 'sip'"
+          id="settings-sip"
+          class="settings-group"
+          aria-labelledby="settings-sip-title"
+        >
+          <header class="group-head">
+            <h2 id="settings-sip-title">{{ $t('system.sip.title') }}</h2>
+            <p>{{ $t('system.sip.description') }}</p>
+          </header>
+          <SipServerSettings />
         </section>
 
         <section

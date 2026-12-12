@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Settings from './index.vue';
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('./SipServerSettings.vue', () => ({
+  default: { template: '<div>GB28181 SIP Server</div>' },
+}));
 vi.mock('#/api/request', () => ({ requestClient: { get, put } }));
 vi.mock('@vben/common-ui', () => ({
   Page: { props: ['contentClass'], template: '<div :class="contentClass"><slot /></div>' },
@@ -55,6 +59,9 @@ describe('business settings category layout', () => {
       expect(secret.element.value).toBe('');
       expect(routeKey.element.value).toBe('');
       await webKey.setValue('fixture_draft');
+      await page.get('[data-testid="settings-tab-sip"]').trigger('click');
+      expect(page.get('#settings-sip').text()).toContain('GB28181 SIP Server');
+      expect(page.find('[data-testid="settings-tab-plugins"]').exists()).toBe(true);
       await page.get('[data-testid="settings-tab-protocol"]').trigger('click');
       expect(
         page
