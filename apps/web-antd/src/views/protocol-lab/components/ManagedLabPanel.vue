@@ -10,7 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppConfig } from '@vben/hooks';
 import { useAccessStore } from '@vben/stores';
 
-import { Alert, Card } from 'ant-design-vue';
+import { Card } from 'ant-design-vue';
 
 import { managedLab } from '#/api/protocol-lab-managed';
 import PtzControl from '#/components/PtzControl.vue';
@@ -204,9 +204,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section aria-label="内置 GB28181 协议验证台" data-testid="managed-gb-lab">
-    <Alert show-icon type="info" message="内置 GB28181 协议验证台"
-      description="只操作本机隔离的模拟设备和媒体。协议操作是否完成，以实际 SIP 事件为准。" class="mb-4" />
-
     <div class="lab-grid">
       <Card title="模拟设备 · 上行">
         <p class="mb-2">模拟设备 {{ config.clientId }} · {{ config.transport }}</p>
