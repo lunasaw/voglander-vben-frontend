@@ -39,6 +39,10 @@ jobs:
           fi
       - name: Registered component unit tests
         run: pnpm test:components:unit
+      - name: Backend mock type check and offline JWT regression tests
+        run: |
+          pnpm --filter @vben/backend-mock typecheck
+          pnpm exec vitest run apps/backend-mock/test/jwt-utils.test.ts
       - name: Full application type check
         run: pnpm --filter @vben/web-antd typecheck
       - name: Vision workbench regression tests
