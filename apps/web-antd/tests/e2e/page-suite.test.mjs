@@ -1415,6 +1415,7 @@ test('changed runtime and shared JSON run all pages, local flows and data select
     'pages/registry.json',
     'pages/shared.json',
     'page-routes.json',
+    'page-grid.mjs',
     'page-browser.mjs',
   ])
     assert.deepEqual(select(file), ['Books', 'Login', 'Missing']);

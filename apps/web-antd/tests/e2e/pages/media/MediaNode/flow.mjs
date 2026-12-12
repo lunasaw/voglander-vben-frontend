@@ -1,3 +1,4 @@
+import { checkPermissionGrid } from '../../../page-grid.mjs';
 import { gridCase, ui } from '../helper.mjs';
 export async function run(ctx) {
   const { page, expect, capture, scenario, calls } = ctx;
@@ -21,12 +22,21 @@ export async function run(ctx) {
   }
   if (scenario.id === 'no-edit') {
     return next(0, async () => {
-      await seen('node-A', 'node-B');
-      await expect(button('node-A').first()).toBeEnabled();
-      await expect(grid.getByText(/修\s*改/)).toHaveCount(0);
-      await expect(drawer).toBeHidden();
-      expect(calls.map((c) => c.id)).toEqual(['list']);
-      await capture('locked', grid);
+      const permissions = async () => {
+        await seen('node-A', 'node-B');
+        await expect(button('node-A').first()).toBeEnabled();
+        await expect(grid.getByText(/修\s*改/)).toHaveCount(0);
+        await expect(drawer).toBeHidden();
+        expect(calls.map((c) => c.id)).toEqual(['list']);
+      };
+      await checkPermissionGrid(ctx, {
+        grid,
+        filter: page.getByPlaceholder('请输入节点ID', { exact: true }),
+        fields: ['请输入节点名称', '请输入节点地址'],
+        states: ['请选择启用状态', '请选择节点状态'],
+        permissions,
+        snapshot: 'locked',
+      });
     });
   }
   if (scenario.id === 'denied') {

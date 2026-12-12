@@ -56,6 +56,8 @@
       "id": "no-edit",
       "title": "有查看权无修改权",
       "kind": "permission",
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/269",
       "codes": ["Media:Node:List"],
       "responses": ["list"],
       "snapshots": ["locked"],
