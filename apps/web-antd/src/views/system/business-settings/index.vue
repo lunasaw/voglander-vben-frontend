@@ -9,6 +9,8 @@ import { $t } from '@vben/locales';
 import AmapPanel from './AmapPanel.vue';
 import OnvifNetworkSettings from './OnvifNetworkSettings.vue';
 import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
+import PythonPluginManagementSwitch from './PythonPluginManagementSwitch.vue';
+import SipServerSettings from './SipServerSettings.vue';
 
 // Region assignments are delivered by the paired image-collection frontend change.
 const loadRegionAssignments = Object.values(
@@ -33,9 +35,21 @@ const categories = computed(() => [
     icon: 'M12 13h.01M8.5 9.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7m-10-3a9 9 0 0 0 0 13m13 0a9 9 0 0 0 0-13',
   },
   {
+    key: 'sip',
+    get label() {
+      return $t('system.sip.tab');
+    },
+    icon: 'M4 4h16v6H4zM4 14h16v6H4zM7 7h1M7 17h1',
+  },
+  {
     key: 'onvif',
     label: 'ONVIF 网络',
     icon: 'M4 7h6v5H4zM14 7h6v5h-6zM9 16h6v4H9zM7 12v2h10v-2m-5 2v2',
+  },
+  {
+    key: 'plugins',
+    label: '插件管理',
+    icon: 'M8 3h8v4h4v8h-4v6H8v-6H4V7h4V3Z',
   },
   ...(RegionAssignments
     ? [
@@ -49,9 +63,11 @@ const categories = computed(() => [
 ]);
 const category = ref('map');
 const openedOnvif = ref(false);
+const openedPlugins = ref(false);
 
 function selectCategory(key: string) {
   if (key === 'onvif') openedOnvif.value = true;
+  if (key === 'plugins') openedPlugins.value = true;
   category.value = key;
 }
 </script>
@@ -122,6 +138,19 @@ function selectCategory(key: string) {
         </section>
 
         <section
+          v-if="category === 'sip'"
+          id="settings-sip"
+          class="settings-group"
+          aria-labelledby="settings-sip-title"
+        >
+          <header class="group-head">
+            <h2 id="settings-sip-title">{{ $t('system.sip.title') }}</h2>
+            <p>{{ $t('system.sip.description') }}</p>
+          </header>
+          <SipServerSettings />
+        </section>
+
+        <section
           v-show="category === 'onvif'"
           id="settings-onvif"
           class="settings-group"
@@ -132,6 +161,18 @@ function selectCategory(key: string) {
             <p>设置 ONVIF 设备的接入范围。</p>
           </header>
           <OnvifNetworkSettings v-if="openedOnvif" />
+        </section>
+
+        <section
+          v-show="category === 'plugins'"
+          id="settings-plugins"
+          class="settings-group"
+          aria-labelledby="settings-plugins-title"
+        >
+          <header class="group-head">
+            <h2 id="settings-plugins-title">插件管理</h2>
+          </header>
+          <PythonPluginManagementSwitch v-if="openedPlugins" />
         </section>
 
         <section

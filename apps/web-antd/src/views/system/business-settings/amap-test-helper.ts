@@ -60,6 +60,9 @@ vi.mock('ant-design-vue', () => ({
   Space: { template: '<div><slot/></div>' },
   Popconfirm: { template: '<div @click="$emit(\'confirm\')"><slot/></div>' },
 }));
+vi.mock('./SipServerSettings.vue', () => ({
+  default: { template: '<div>GB28181 SIP Server</div>' },
+}));
 vi.mock('./OnvifNetworkSettings.vue', () => ({
   default: { template: '<div/>' },
 }));

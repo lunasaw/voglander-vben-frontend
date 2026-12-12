@@ -25,6 +25,11 @@ describe('business settings category layout', () => {
       expect(secret.element.type).toBe('password');
       expect(secret.element.value).toBe('');
       await webKey.setValue('fixture_draft');
+      await page.get('[data-testid="settings-tab-sip"]').trigger('click');
+      expect(page.get('#settings-sip').text()).toContain('GB28181 SIP Server');
+      expect(
+        page.find('[data-testid="settings-tab-plugins"]').exists(),
+      ).toBe(true);
       await page.get('[data-testid="settings-tab-protocol"]').trigger('click');
       expect(
         page

@@ -28,6 +28,7 @@ const base = '/api/v1/vision/plugin-versions';
 export interface PluginManagementCapability {
   enabled: boolean;
   runtimeAvailable: false;
+  syntheticVisionEnabled?: boolean;
 }
 
 export async function getPluginManagementCapability() {
@@ -38,7 +39,11 @@ export async function getPluginManagementCapability() {
   if (typeof result?.enabled !== 'boolean' || result.runtimeAvailable !== false) {
     throw new Error('Invalid plugin-management capability');
   }
-  return { enabled: result.enabled, runtimeAvailable: false } as const;
+  const { syntheticVisionEnabled } = result;
+  if (syntheticVisionEnabled !== undefined && typeof syntheticVisionEnabled !== 'boolean') {
+    throw new TypeError('Invalid synthetic-vision capability');
+  }
+  return { enabled: result.enabled, runtimeAvailable: false, syntheticVisionEnabled } as const;
 }
 
 function versionPath({ pluginId, version }: PluginVersionIdentity) {
