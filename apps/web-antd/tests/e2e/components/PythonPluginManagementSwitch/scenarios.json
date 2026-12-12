@@ -1,0 +1,214 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "toggle",
+      "responses": ["off", "enabled", "on", "disabled", "offAgain"],
+      "hold": ["enabled"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "已关闭"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "开启插件管理"
+        },
+        {
+          "action": "disabled",
+          "selector": "[data-testid=\"python-plugin-management-toggle\"]"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "release",
+          "id": "enabled"
+        },
+        {
+          "action": "visible",
+          "selector": "[role=\"status\"]:text-is(\"Python 插件管理已开启\")"
+        },
+        {
+          "action": "visible",
+          "text": "已开启"
+        },
+        {
+          "action": "snapshot",
+          "name": "enabled"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "关闭插件管理"
+        },
+        {
+          "action": "visible",
+          "selector": "[role=\"status\"]:text-is(\"Python 插件管理已关闭\")"
+        },
+        {
+          "action": "visible",
+          "text": "已关闭"
+        }
+      ]
+    },
+    {
+      "id": "unconfirmed",
+      "responses": ["off", "enabled", "off", "on"],
+      "steps": [
+        {
+          "action": "click",
+          "role": "button",
+          "name": "开启插件管理"
+        },
+        {
+          "action": "visible",
+          "text": "未能确认是否保存，请重新读取。"
+        },
+        {
+          "action": "hidden",
+          "selector": "[data-testid=\"python-plugin-management-toggle\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "unconfirmed"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "已开启"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        }
+      ]
+    },
+    {
+      "id": "unsupported",
+      "responses": ["oldServer"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "当前版本尚不支持网页开关。"
+        },
+        {
+          "action": "hidden",
+          "selector": "[data-testid=\"python-plugin-management-toggle\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "unsupported"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "responses": ["forbidden", "off"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-alert-message"
+        },
+        {
+          "action": "hidden",
+          "selector": "[data-testid=\"python-plugin-management-toggle\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "已关闭"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "off"
+        }
+      ]
+    },
+    {
+      "id": "reload",
+      "responses": ["on", "conflict", "offAgain"],
+      "steps": [
+        {
+          "action": "click",
+          "role": "button",
+          "name": "关闭插件管理"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-alert-message"
+        },
+        {
+          "action": "hidden",
+          "selector": "[data-testid=\"python-plugin-management-toggle\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "已关闭"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-alert-message"
+        },
+        {
+          "action": "snapshot",
+          "name": "reloaded"
+        }
+      ]
+    }
+  ]
+}

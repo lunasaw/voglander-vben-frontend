@@ -1,0 +1,271 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "save",
+      "responses": ["defaults", "saved"],
+      "hold": ["saved"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "部署默认值"
+        },
+        {
+          "action": "disabled",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": ""
+        },
+        {
+          "action": "visible",
+          "text": "关闭"
+        },
+        {
+          "action": "fill",
+          "selector": "#onvif-subnets",
+          "value": " 192.168.1.0/24，\n192.168.2.9/32 "
+        },
+        {
+          "action": "click",
+          "selector": "#onvif-discovery"
+        },
+        {
+          "action": "visible",
+          "text": "开启"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "disabled",
+          "selector": "#onvif-subnets"
+        },
+        {
+          "action": "disabled",
+          "selector": "#onvif-discovery"
+        },
+        {
+          "action": "disabled",
+          "selector": "[data-testid=\"onvif-reload\"]"
+        },
+        {
+          "action": "release",
+          "id": "saved"
+        },
+        {
+          "action": "visible",
+          "text": "ONVIF 网络配置已保存。"
+        },
+        {
+          "action": "visible",
+          "text": "业务设置已保存"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": "192.168.1.0/24\n192.168.2.9/32"
+        },
+        {
+          "action": "disabled",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "saved"
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "responses": ["defaults", "invalid"],
+      "steps": [
+        {
+          "action": "click",
+          "selector": "#onvif-discovery"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "visible",
+          "text": "启用自动发现前，请至少填写一个允许网段。"
+        },
+        {
+          "action": "fill",
+          "selector": "#onvif-subnets",
+          "value": "10.0.0.0/24, 10.0.0.0/24"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "visible",
+          "text": "最多填写 32 个允许网段，不能重复。"
+        },
+        {
+          "action": "fill",
+          "selector": "#onvif-subnets",
+          "value": "invalid-value"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "visible",
+          "text": "网段格式不正确，或超出部署允许范围。请检查后再保存。"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": "invalid-value"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=\"status\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "validation"
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "responses": ["defaults", "conflict", "latest", "revised"],
+      "steps": [
+        {
+          "action": "fill",
+          "selector": "#onvif-subnets",
+          "value": "10.0.0.0/24"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "visible",
+          "text": "设置已被其他管理员更新。本次输入仍在，可先复制，再重新读取最新配置。"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": "10.0.0.0/24"
+        },
+        {
+          "action": "disabled",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "conflict"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "舍弃输入并重新读取"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": "10.0.1.0/24"
+        },
+        {
+          "action": "hidden",
+          "text": "设置已被其他管理员更新。本次输入仍在，可先复制，再重新读取最新配置。"
+        },
+        {
+          "action": "disabled",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "fill",
+          "selector": "#onvif-subnets",
+          "value": "10.0.2.0/24"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "visible",
+          "text": "ONVIF 网络配置已保存。"
+        },
+        {
+          "action": "value",
+          "selector": "#onvif-subnets",
+          "value": "10.0.2.0/24"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "responses": ["readFailed", "defaults"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "配置存储暂不可用。请稍后重试。"
+        },
+        {
+          "action": "hidden",
+          "selector": "form"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "部署默认值"
+        },
+        {
+          "action": "disabled",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "recovered"
+        }
+      ]
+    },
+    {
+      "id": "denied",
+      "responses": ["forbidden"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "仅站点管理员可读取和修改 ONVIF 网络配置。"
+        },
+        {
+          "action": "hidden",
+          "selector": "form"
+        },
+        {
+          "action": "hidden",
+          "selector": "button[type=\"submit\"]"
+        },
+        {
+          "action": "snapshot",
+          "name": "denied"
+        }
+      ]
+    }
+  ]
+}
