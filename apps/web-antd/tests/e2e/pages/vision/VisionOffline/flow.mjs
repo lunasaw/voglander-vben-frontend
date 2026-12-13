@@ -171,6 +171,25 @@ export async function run(ctx) {
         ctx.measure('sample-click-returned-to-top', true);
       }
       await wheelToEnd();
+      // On macOS wheel overscroll moves the composited viewport even while
+      // scrollTop is already clamped. Wait for the bounce to settle.
+      await page.mouse.move(0, 0);
+      let previous;
+      let stable = 0;
+      await expect
+        .poll(
+          async () => {
+            const frame = await page.screenshot({
+              animations: 'disabled',
+              caret: 'hide',
+            });
+            stable = previous?.equals(frame) ? stable + 1 : 0;
+            previous = frame;
+            return stable;
+          },
+          { intervals: [150, 200, 300], timeout: 15_000 },
+        )
+        .toBeGreaterThanOrEqual(2);
       const bottom = await inspectJump('bottom');
       writes('none', 'create');
       expect(
