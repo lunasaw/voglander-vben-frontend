@@ -4,6 +4,8 @@
 
 从前端仓库根运行。使用项目指定的 Node、pnpm 和 `pnpm install --frozen-lockfile`。浏览器使用本机 Google Chrome，也可通过 `COMPONENT_CHROME_PATH` 指定绝对路径。基线在 macOS 上生成，复验时保持 Chrome、系统字体和渲染环境一致。无需真实账号、设备或后端。
 
+浏览器测试需按[冻结输入](PAGES.md#冻结输入)配置 `VOG_APIFOX_CONTRACT`，建议同时填写 `VOG_APIFOX_SHA256`。组件单测、清单和静态检查无需导出。
+
 ## 一次迭代怎么跑
 
 ```sh
@@ -45,7 +47,7 @@ pnpm test:report
 
 ## 从历史资产补齐场景
 
-`list --json` 动态列出 Vue 文件、单测、未登记文件、直接相对导入对应的 `unitHints` 和历史脚本 `legacy`。直接引用仅用于定位旧测试，可能遗漏中间 helper、别名和动态导入。历史脚本按文件名与环境变量标出可能依赖服务的风险，其他未核实脚本也禁止自动执行。旧的 `plugin-events-component-browser.mjs` 使用本机回环服务，单独保留。清单和历史脚本计数不代表验收通过率。
+`list --json` 动态列出 Vue 文件、单测、未登记文件、直接相对导入对应的 `unitHints` 和历史脚本 `legacy`。直接引用仅用于定位旧测试，可能遗漏中间 helper、别名和动态导入。历史脚本按文件名与环境变量标出可能依赖服务的风险，其他未核实脚本也禁止自动执行。以下四个脚本使用离线拦截，按 `legacy:<脚本名（不含扩展名）>:<步骤 ID>` 或共享绑定读取同一冻结副本。清单和历史脚本计数不代表验收通过率。
 
 | 模块 | 已接入 | 复用示例 |
 | --- | --- | --- |
@@ -78,3 +80,17 @@ node apps/web-antd/tests/e2e/components.mjs check --base origin/dev
 使用 `pnpm test:components:bugs <组件名>` 单独执行已登记的缺陷。该命令保留截图与失败 Trace，不将异常画面写入基线。若组件未登记缺陷，命令将提示无可执行场景。若某项属于本轮必验范围，复验仍失败时不能签收。修复后按原期望复验，复核截图后把用例移入常规场景并移除对应缺陷记录。
 
 测试使用一份 Vite 构建、逐用例隔离的浏览器上下文与合成域名。真实 Vue 组件、Ant 控件、Vben 抽屉及请求拦截器在浏览器内执行，登录状态与远端服务被隔离。每项结果的 `rendering` 注释记录浏览器与系统信息。用 `hold` 指定暂不返回的响应 ID，待加载态或保存锁定断言完成后用 `release` 显式释放。初次缺失基线时，从该次 `artifacts` 中逐一复核同名 PNG，禁止批量接受未核实的差异。
+
+## 旧脚本离线复验
+
+插件事件脚本自行构建组件。另三个脚本从 `DIST` 读取本次 `pnpm test:pages:build` 输出中的 `dist` 目录。选择本机浏览器可设置 `BROWSER_BIN` 和 `CHROMIUM_EXECUTABLE`，编排截图写入 `VOG_SMOKE_OUTPUT`。
+
+```sh
+node apps/web-antd/tests/plugin-events-component-browser.mjs
+export DIST="/path/to/current/build/dist"
+node apps/web-antd/tests/plugin-vision-integrated-browser.mjs
+node apps/web-antd/tests/region-capture-rule-browser.mjs
+node apps/web-antd/tests/regional-workbench-contract.mjs
+```
+
+`vision-tasks-smoke.mjs` 检查已持久化的录像和可选的高德在线瓦片，单独用于隔离环境联调。其空地图故障使用冻结规则。离线验收使用 `pnpm test:pages VisionTasks`，不调用该实网脚本。
