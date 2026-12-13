@@ -77,6 +77,8 @@ async function onSubmit() {
     message.success($t('cascade.channel.batchBind.success', [added]));
     drawerApi.close();
     emit('success');
+  } catch {
+    // requestClient 已显示失败原因，保留草稿供用户手动重试。
   } finally {
     drawerApi.unlock();
   }

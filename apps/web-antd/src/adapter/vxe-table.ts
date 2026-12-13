@@ -105,17 +105,22 @@ setupVbenVxeTable({
     vxeUI.renderer.add('CellSwitch', {
       renderTableDefault({ attrs, props }, { column, row }) {
         const loadingKey = `__loading_${column.field}`;
+        // Ant Switch renders its bound value directly as aria-checked.
+        const {
+          checkedValue = 1,
+          unCheckedValue = 0,
+          ...switchProps
+        } = props ?? {};
         const finallyProps = {
           checkedChildren: $t('common.enabled'),
-          checkedValue: 1,
           unCheckedChildren: $t('common.disabled'),
-          unCheckedValue: 0,
-          ...props,
-          checked: row[column.field],
+          ...switchProps,
+          checked: row[column.field] === checkedValue,
           loading: row[loadingKey] ?? false,
           'onUpdate:checked': onChange,
         };
-        async function onChange(newVal: any) {
+        async function onChange(checked: boolean | number | string) {
+          const newVal = checked ? checkedValue : unCheckedValue;
           row[loadingKey] = true;
           try {
             const result = await attrs?.beforeChange?.(newVal, row);

@@ -33,6 +33,7 @@ function resetForm() {
 }
 
 const [Modal, modalApi] = useVbenModal<SystemDeptApi.SystemDept>({
+  closeOnPressEscape: true,
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (valid) {
@@ -44,6 +45,8 @@ const [Modal, modalApi] = useVbenModal<SystemDeptApi.SystemDept>({
           : createDept(data));
         modalApi.close();
         emit('success');
+      } catch {
+        // requestClient 已显示失败原因，保留草稿供用户手动重试。
       } finally {
         modalApi.lock(false);
       }

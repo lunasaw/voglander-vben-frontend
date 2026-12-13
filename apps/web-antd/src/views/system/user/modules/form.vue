@@ -23,9 +23,21 @@ const [Form, formApi] = useVbenForm({
 
 const id = ref<number>();
 const [Drawer, drawerApi] = useVbenDrawer<SystemUserApi.UserVO>({
+  closeOnPressEscape: true,
   async onConfirm() {
-    const { valid } = await formApi.validate();
-    if (!valid) return;
+    const { errors, valid } = await formApi.validate();
+    if (!valid) {
+      for (const name of Object.keys(errors)) {
+        const field = formApi.getFieldComponentRef<{ focus?: () => void }>(
+          name,
+        );
+        if (field?.focus) {
+          field.focus();
+          break;
+        }
+      }
+      return;
+    }
 
     const values = await formApi.getValues();
 

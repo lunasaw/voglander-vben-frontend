@@ -146,6 +146,8 @@ export function controls({
         await page.locator('.vxe-pager--next-btn').click();
         await expect(rows).toHaveCount(1);
         await expect(rows.first()).toContainText(user ? 'gamma' : '夜班专员');
+        if (!user)
+          expect(calls.find((c) => c.id === 'second').query.pageNum).toBe('2');
         await capture('second', grid);
       });
       return true;

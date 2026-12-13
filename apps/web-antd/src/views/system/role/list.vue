@@ -38,7 +38,9 @@ const [Grid, gridApi] = useVbenVxeGrid({
       ajax: {
         query: async ({ page }, formValues) => {
           return await getRoleList({
+            // Keep page for legacy consumers while sending the RoleQueryReq field.
             page: page.currentPage,
+            pageNum: page.currentPage,
             pageSize: page.pageSize,
             ...formValues,
           });
@@ -111,7 +113,7 @@ async function onStatusChange(
       `你要将${row.name}的状态切换为 【${status[newStatus.toString()]}】 吗？`,
       `切换状态`,
     );
-    await updateRole(row.id, { status: newStatus });
+    await updateRole(row.id, { name: row.name, status: newStatus });
     return true;
   } catch {
     return false;

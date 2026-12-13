@@ -1,8 +1,7 @@
 <script lang="ts" setup>
-import type { DataNode } from 'ant-design-vue/es/tree';
-
 import type { Recordable } from '@vben/types';
 
+import type { SystemMenuApi } from '#/api/system/menu';
 import type { SystemRoleApi } from '#/api/system/role';
 
 import { computed, ref } from 'vue';
@@ -28,93 +27,63 @@ const [Form, formApi] = useVbenForm({
   showDefaultActions: false,
 });
 
-const permissions = ref<DataNode[]>([]);
+const permissions = ref<SystemMenuApi.SystemMenu[]>([]);
 const loadingPermissions = ref(false);
+let menuRequest = 0;
 
-const id = ref();
 const [Drawer, drawerApi] = useVbenDrawer<SystemRoleApi.SystemRole>({
+  closeOnPressEscape: true,
   async onConfirm() {
-    const { valid } = await formApi.validate();
-    if (!valid) return;
-    const values = await formApi.getValues();
-
-    // 过滤 permissions 字段中的 null 值和 undefined 值
-    if (values.permissions) {
-      if (Array.isArray(values.permissions)) {
-        values.permissions = values.permissions.filter(
-          (item: any) => item !== null && item !== undefined,
-        );
-      } else if (typeof values.permissions === 'string') {
-        // 如果是字符串，可能需要解析
-        try {
-          const parsed = JSON.parse(values.permissions);
-          if (Array.isArray(parsed)) {
-            values.permissions = parsed.filter(
-              (item: any) => item !== null && item !== undefined,
-            );
-          }
-        } catch {
-          // 如果解析失败，保持原值
-        }
-      }
-    }
+    if (loadingPermissions.value || drawerApi.store.state.submitting) return;
     drawerApi.lock();
-    (id.value ? updateRole(id.value, values) : createRole(values))
-      .then(() => {
-        emits('success');
-        drawerApi.close();
-      })
-      .catch(() => {
-        drawerApi.unlock();
-      });
+    try {
+      const { valid } = await formApi.validate();
+      if (!valid) return;
+      const values = await formApi.getValues();
+      const id = formData.value?.id;
+      await (id ? updateRole(id, values) : createRole(values));
+      emits('success');
+      await drawerApi.close();
+    } catch {
+      // The request client reports the error. Keep the draft for retry.
+    } finally {
+      drawerApi.unlock();
+    }
   },
   onOpenChange(isOpen) {
-    if (isOpen) {
-      const data = drawerApi.getData();
-      formApi.resetForm();
-      if (data) {
-        formData.value = data;
-        id.value = data.id;
-        // 先设置其他字段
+    if (!isOpen) {
+      menuRequest++;
+      return;
+    }
+    const data = drawerApi.getData();
+    formData.value = data;
+    formApi.resetForm();
+    if (data) {
+      if (data.id) {
         formApi.setValues({
           name: data.name,
           status: data.status,
           remark: data.remark,
         });
-
-        // 权限数据需要在权限树加载完成后设置
-        const setPermissionsData = () => {
-          if (data.permissions && Array.isArray(data.permissions)) {
-            formApi.setFieldValue('permissions', data.permissions);
-          }
-        };
-
-        if (permissions.value.length === 0) {
-          loadPermissions().then(() => {
-            setPermissionsData();
-          });
-        } else {
-          setPermissionsData();
-        }
-      } else {
-        id.value = undefined;
-        formApi.setFieldValue('permissions', []);
       }
-
-      if (permissions.value.length === 0) {
-        loadPermissions();
-      }
+      formApi.setFieldValue('permissions', data.permissions ?? []);
+      if (permissions.value.length === 0) void loadPermissions();
     }
+    if (permissions.value.length === 0) void loadPermissions();
   },
 });
 
 async function loadPermissions() {
+  const request = ++menuRequest;
   loadingPermissions.value = true;
   try {
-    const res = await getMenuList();
-    permissions.value = res as unknown as DataNode[];
+    const menus = await getMenuList();
+    if (request === menuRequest) permissions.value = menus;
+  } catch {
+    // Keep the role's original grants when the menu service is unavailable.
+    if (request === menuRequest) permissions.value = [];
   } finally {
-    loadingPermissions.value = false;
+    if (request === menuRequest) loadingPermissions.value = false;
   }
 }
 
@@ -136,19 +105,37 @@ function getNodeClass(node: Recordable<any>) {
   return classes.join(' ');
 }
 
-function handlePermissionsChange(value: any) {
-  // 过滤掉null和undefined值
-  const filteredValue = Array.isArray(value)
-    ? value.filter((item: any) => item !== null && item !== undefined)
-    : value;
-  // 更新表单值
-  formApi.setFieldValue('permissions', filteredValue);
+// The tree compares IDs strictly. Use the menu's ID type for display and
+// retain grants outside this operator's visible menu when editing the role.
+const menuIds = computed(() => {
+  const ids = new Map<string, number | string>();
+  function visit(menus: SystemMenuApi.SystemMenu[]) {
+    for (const menu of menus) {
+      ids.set(String(menu.id), menu.id);
+      if (menu.children) visit(menu.children);
+    }
+  }
+  visit(permissions.value);
+  return ids;
+});
+
+function visibleGrants(ids: Array<number | string> = []) {
+  return ids.flatMap((id) => menuIds.value.get(String(id)) ?? []);
+}
+
+function handlePermissionsChange(value: unknown) {
+  if (!Array.isArray(value)) return;
+  const hidden =
+    formData.value?.permissions?.filter(
+      (id) => id !== null && id !== undefined && !menuIds.value.has(String(id)),
+    ) ?? [];
+  formApi.setFieldValue('permissions', [...hidden, ...value]);
 }
 </script>
 <template>
   <Drawer :title="getDrawerTitle">
     <Form>
-      <template #permissions="{ componentProps }">
+      <template #permissions="{ modelValue }">
         <Spin :spinning="loadingPermissions" wrapper-class-name="w-full">
           <Tree
             :tree-data="permissions"
@@ -156,11 +143,11 @@ function handlePermissionsChange(value: any) {
             bordered
             :default-expanded-level="2"
             :get-node-class="getNodeClass"
-            v-bind="componentProps"
+            :model-value="visibleGrants(modelValue)"
             value-field="id"
             label-field="meta.title"
             icon-field="meta.icon"
-            @change="handlePermissionsChange"
+            @update:model-value="handlePermissionsChange"
           >
             <template #node="{ value }">
               <IconifyIcon v-if="value.meta.icon" :icon="value.meta.icon" />

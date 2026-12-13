@@ -1,5 +1,6 @@
 {
   "sip": {
+    "overview": "Server address and credentials",
     "tab": "GB28181 SIP",
     "title": "GB28181 SIP server",
     "description": "Connect the simulator separately and sync its settings. The SIP host tells the simulator where to connect. Changing it leaves the local bind address unchanged.",

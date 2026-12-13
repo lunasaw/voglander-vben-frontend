@@ -85,7 +85,7 @@ async function toggleReveal() {
   readError.value = '';
   try {
     const result = await requestClient.get<{ password: string }>(
-      endpoint + '/password',
+      `${endpoint}/password`,
       quiet,
     );
     if (ticket === revealTicket) visiblePassword.value = result.password;
@@ -179,53 +179,65 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-4 border-t pt-4">
-    <Alert v-if="readError" :message="$t(readError)" type="warning" show-icon />
-    <template v-if="settings">
-      <div role="status">
+  <section aria-labelledby="sip-overview-title" class="min-w-0 border-t pt-3">
+    <header class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h3 id="sip-overview-title" class="text-sm font-semibold">
+        {{ $t('system.sip.overview') }}
+      </h3>
+      <div v-if="settings" role="status">
         <Tag :color="settings.state === 'active' ? 'green' : 'orange'">
           {{ $t(`system.sip.${settings.state}`) }}
         </Tag>
       </div>
-      <dl class="grid min-w-0 gap-3">
-        <div v-for="field in fields" :key="field">
-          <dt class="text-sm text-muted-foreground">
-            {{ $t(`system.sip.${field}`) }}
-          </dt>
-          <dd class="mb-0 break-all tabular-nums">{{ settings[field] }}</dd>
-        </div>
-        <div>
-          <dt class="text-sm text-muted-foreground">
-            {{ $t('system.sip.password') }}
-          </dt>
-          <dd class="mb-0 flex flex-wrap items-center gap-3">
-            <output class="break-all" data-testid="current-sip-password">
-              {{
-                visiblePassword ??
-                (settings.passwordConfigured
-                  ? '••••••••'
-                  : $t('system.sip.notConfigured'))
-              }}
-            </output>
-            <Button
-              v-if="settings.passwordConfigured"
-              type="link"
-              data-testid="sip-password-reveal"
-              :disabled="reading"
-              @click="toggleReveal"
-            >
-              {{
-                $t(
-                  visiblePassword === undefined
-                    ? 'system.sip.show'
-                    : 'system.sip.hide',
-                )
-              }}
-            </Button>
-          </dd>
-        </div>
-      </dl>
-    </template>
+    </header>
+    <Alert
+      v-if="readError"
+      class="mb-3"
+      :message="$t(readError)"
+      type="warning"
+      show-icon
+    />
+    <dl
+      v-if="settings"
+      class="mb-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2"
+    >
+      <div v-for="field in fields" :key="field" class="min-w-0">
+        <dt class="text-sm text-muted-foreground">
+          {{ $t(`system.sip.${field}`) }}
+        </dt>
+        <dd class="mb-0 break-all tabular-nums">{{ settings[field] }}</dd>
+      </div>
+      <div class="col-span-full min-w-0">
+        <dt class="text-sm text-muted-foreground">
+          {{ $t('system.sip.password') }}
+        </dt>
+        <dd class="mb-0 flex flex-wrap items-center gap-3">
+          <output class="break-all" data-testid="current-sip-password">
+            {{
+              visiblePassword ??
+              (settings.passwordConfigured
+                ? '••••••••'
+                : $t('system.sip.notConfigured'))
+            }}
+          </output>
+          <Button
+            v-if="settings.passwordConfigured"
+            type="link"
+            data-testid="sip-password-reveal"
+            :disabled="reading"
+            @click="toggleReveal"
+          >
+            {{
+              $t(
+                visiblePassword === undefined
+                  ? 'system.sip.show'
+                  : 'system.sip.hide',
+              )
+            }}
+          </Button>
+        </dd>
+      </div>
+    </dl>
     <div class="flex flex-wrap gap-2">
       <Button
         v-if="settings"
@@ -238,10 +250,8 @@ onBeforeUnmount(() => {
         {{ $t('system.sip.edit') }}
       </Button>
       <Button :loading="reading" @click="load">
-{{
-        $t('system.sip.refresh')
-      }}
-</Button>
+        {{ $t('system.sip.refresh') }}
+      </Button>
     </div>
     <Drawer
       :title="$t('system.sip.edit')"
@@ -312,13 +322,13 @@ onBeforeUnmount(() => {
         />
       </form>
     </Drawer>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 :global(.sip-settings-header > div:first-child) {
-  align-items: flex-start;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
   text-align: left;
 }

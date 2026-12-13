@@ -100,6 +100,8 @@ async function onSubmit() {
 
     drawerApi.close();
     emit('success');
+  } catch {
+    // requestClient 已显示失败原因，保留草稿供用户手动重试。
   } finally {
     drawerApi.unlock();
     submitting.value = false;
@@ -135,15 +137,15 @@ const getDrawerTitle = computed(() =>
 
 <style scoped>
 :global(.cascade-platform-drawer-header[data-slot='sheet-header']) {
-  align-items: flex-start;
   column-gap: 0.75rem;
+  align-items: flex-start;
 }
 
 :global(.cascade-platform-drawer-header > div:first-child) {
-  align-items: flex-start;
   flex: 1 1 0;
   flex-direction: column;
   gap: 0.375rem;
+  align-items: flex-start;
   min-width: 0;
 }
 
@@ -153,21 +155,21 @@ const getDrawerTitle = computed(() =>
 }
 
 :global(.cascade-platform-drawer-header [data-slot='sheet-description']) {
-  line-height: 1.5;
   margin: 0;
+  line-height: 1.5;
 }
 
 .platform-form :deep(.form-group) {
+  padding: 0.75rem 0.875rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
-  padding: 0.75rem 0.875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .platform-form :deep(.form-group [data-state]),
   .platform-form :deep(.form-group-trigger svg) {
-    animation: none;
     transition: none;
+    animation: none;
   }
 }
 </style>
