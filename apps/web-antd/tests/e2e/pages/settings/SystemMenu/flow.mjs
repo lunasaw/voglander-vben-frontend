@@ -45,10 +45,12 @@ export async function run(ctx) {
       expect(!covered).toBe(true);
     });
   const input = (name) => dialog.getByRole('textbox', { name });
-  if (['dismiss', 'escape'].includes(ctx.scenario.id))
-    return controls(ctx).dismiss(create, input('标题'));
-  const badge = input('徽章内容');
   const title = input('标题');
+  if (['dismiss', 'escape'].includes(ctx.scenario.id))
+    // The menu form scrolls inside a full-height drawer. Retain the viewport
+    // and compare the focused field containing the draft.
+    return controls(ctx).dismiss(create, title, title);
+  const badge = input('徽章内容');
   await step('展开菜单，验证按钮和目录类型条件字段', async () => {
     await expect(rows.first()).toContainText('设备中心');
     await expand('设备查询');
@@ -88,7 +90,7 @@ export async function run(ctx) {
         await reject();
         await expect(badge).toHaveValue('试用');
         await expect(title).toHaveValue('演示分组');
-        await capture('rejected', dialog);
+        await capture('rejected', title);
         await title.fill('演示目录');
       }
       await retry();

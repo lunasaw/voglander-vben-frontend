@@ -1,3 +1,4 @@
+import { revealCell } from '../../device/helper.mjs';
 import { checkBounds, paging } from '../paging.mjs';
 export async function run({
   page,
@@ -222,8 +223,22 @@ export async function run({
     const area = list.getByTestId('image-region-control').locator('.ant-tag');
     await expect(area).toContainText(changing ? '990102' : '990101');
     await capture('saved', task.getByText('园区晨检', { exact: true }));
-    await capture('camera', camera.locator('strong').first());
-    await capture('channel', camera.locator('strong').last());
+    // On narrow screens a frozen action column can obscure a scrolled cell.
+    // Move the table itself and verify hit testing before taking either image.
+    for (const [name, target] of [
+      ['camera', camera.locator('strong').first()],
+      ['channel', camera.locator('strong').last()],
+    ]) {
+      if (width === 390) {
+        await revealCell(
+          page,
+          expect,
+          list.locator('.vxe-table').first(),
+          target,
+        );
+      }
+      await capture(name, target);
+    }
     await capture('area', area);
   });
   return undefined;

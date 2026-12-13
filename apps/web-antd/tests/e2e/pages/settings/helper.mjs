@@ -60,7 +60,7 @@ export function controls({
       .poll(() => calls.at(-1)?.id)
       .toBe(scenario.id === 'rename' ? 'renamed' : 'updated');
   }
-  async function dismiss(trigger, field) {
+  async function dismiss(trigger, field, draft = dialog) {
     return step(scenario.title, async () => {
       await trigger.click();
       await expect(field).toHaveValue('');
@@ -70,7 +70,7 @@ export function controls({
       await expect(field).toBeFocused();
       await expect(field).toHaveValue('临时草稿');
       if (scenario.id === 'escape') {
-        await capture('before', dialog);
+        await capture('before', draft);
         await field.focus();
         await expect(field).toBeFocused();
         await page.keyboard.press('Escape');

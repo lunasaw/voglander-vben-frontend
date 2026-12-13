@@ -241,7 +241,10 @@ export async function run(ctx) {
       await called('previewA');
       await expect(player).toContainText('正在等待视频流');
       await expect(player).not.toContainText(warning);
-      await capture('reconnecting', player);
+      // Keep the live spinner in viewport evidence. Compare the status text.
+      const status = player.getByRole('status');
+      await expect(status).toContainText('正在重新连接播放器');
+      await capture('reconnecting', status);
       await modal.locator('.ant-modal-close').click();
       await expect(modal).toBeHidden();
     });
@@ -303,8 +306,6 @@ export async function run(ctx) {
         await expect(target).toBeEnabled();
         await expect(target).toHaveText('刷新数据');
         // Do not scroll the focused control into view while measuring Tab behavior.
-        await capture('focused');
-        await expect(target).toBeFocused();
         const clipped = await target.evaluate((element) => {
           const pane = element
             .closest('.detail-content')
@@ -324,6 +325,11 @@ export async function run(ctx) {
         ctx.measure('visible-fraction', clipped.visible);
         expect(clipped.visible).toBeGreaterThan(0);
         expect(clipped.visible >= 0.99).toBe(true);
+        await capture(
+          'focused',
+          modal.locator('.player-section .section-title'),
+        );
+        await expect(target).toBeFocused();
       });
     }
     return next(1, async () => {
