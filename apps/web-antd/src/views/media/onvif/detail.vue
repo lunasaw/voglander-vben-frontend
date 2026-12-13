@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
     :title="selected?.name || tr('details')"
     @close="clearDetails"
   >
-    <div v-if="selected" class="space-y-4 [overflow-wrap:anywhere]">
+    <div v-if="selected" class="flex flex-col gap-4 [overflow-wrap:anywhere]">
       <Descriptions size="small" :column="1" bordered>
         <Descriptions.Item :label="tr('address')">{{
           selected.address
