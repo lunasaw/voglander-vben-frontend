@@ -32,6 +32,12 @@ await test('every preview method and path reads a rule on its own endpoint', () 
   for (const route of fixture.preview.routes) {
     const result = dispatch(route.method, concretePath(route));
     assert.ok(result, route.path);
+    const encoded = mock(result.apifox.key).response.headers.some(
+      (h) =>
+        h.key.toLowerCase() === 'content-transfer-encoding' &&
+        h.value === 'base64',
+    );
+    if (encoded) assert.equal(result.binary.toString('base64'), result.text);
     assert.equal(mock(result.apifox.key).apiDetailId, route.id, route.path);
   }
   assert.equal(dispatch('GET', '/unregistered'), undefined);
@@ -70,4 +76,17 @@ await test('declared writes select the exported readback in this preview only', 
     dispatch(from.method, concretePath(from));
     assert.equal(dispatch(to.method, concretePath(to)).apifox.key, target);
   }
+});
+
+await test('an opened evidence ticket resolves to local media', () => {
+  const { dispatch } = router();
+  const route = fixture.preview.routes.find((r) =>
+    r.path.endsWith('/evidence/{evidenceId}:open'),
+  );
+  const grant = dispatch(route.method, concretePath(route));
+  const href = grant.body.data.mediaUrl;
+  assert.ok(href.startsWith('/api/'));
+  const media = dispatch('GET', href.slice(4));
+  assert.equal(media.status, 200);
+  assert.match(media.contentType, /^image\//);
 });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
@@ -129,6 +130,22 @@ export function offlineRouter(file, expected) {
       const [target, next] = transitions.get(route.id);
       state.set(target, next);
     }
+    const encoded = rules
+      .get(result.apifox.mockId)
+      .response.headers.some(
+        ({ key, value }) =>
+          key.toLowerCase() === 'content-transfer-encoding' &&
+          value === 'base64',
+      );
+    if (encoded) {
+      assert.equal(typeof result.text, 'string');
+      const binary = Buffer.from(result.text, 'base64');
+      assert.ok(
+        binary.length > 0 && binary.toString('base64') === result.text,
+        'Invalid binary fixture',
+      );
+      return { ...result, binary };
+    }
     return result;
   }
   return { dispatch, source: snapshot.source };
@@ -153,7 +170,7 @@ export function offlineServer(router, dist) {
       const path = new URL(req.url, 'http://127.0.0.1').pathname;
       if (path.startsWith('/api/')) {
         let data;
-        if (path === '/api/auth/login') {
+        if (path === '/api/auth/login' && req.method === 'POST') {
           let raw = '';
           for await (const chunk of req) {
             raw += chunk;
@@ -177,11 +194,12 @@ export function offlineServer(router, dist) {
         }
         res.setHeader('X-Voglander-Mock', hit.apifox.mockId);
         res.setHeader('Content-Type', hit.contentType);
+        if (hit.binary) res.setHeader('Content-Length', hit.binary.length);
         res.writeHead(hit.status);
         if (hit.contentType.startsWith('text/event-stream')) {
           return res.write(hit.text);
         }
-        return res.end(hit.text ?? JSON.stringify(hit.body));
+        return res.end(hit.binary ?? hit.text ?? JSON.stringify(hit.body));
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
       const asset = realpathSync(
