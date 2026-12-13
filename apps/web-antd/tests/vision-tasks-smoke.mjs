@@ -19,7 +19,7 @@ assert.ok(
   'Use only a seeded isolated deployment',
 );
 const map = loadApifox().response(
-  'legacy:plugin-vision-integrated-browser:map',
+  'legacy:vision-tasks-smoke:map',
   'GET',
   '/api/v1/device-map',
 );

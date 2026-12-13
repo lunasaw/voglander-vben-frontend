@@ -42,7 +42,7 @@ export function loadApifox(
   const sha256 = digest(bytes);
   if (expected !== undefined)
     assert.equal(sha256, expected, 'Apifox SHA-256 mismatch');
-  const { projectId, branchId, version, bindings, endpoints, mocks } =
+  const { projectId, branchId, version, bindings, endpoints, mocks, preview } =
     parseInput(bytes, 'Apifox export');
   assert.equal(projectId, 6_629_203);
   assert.equal(branchId, 6_336_767);
@@ -96,7 +96,14 @@ export function loadApifox(
     assert.equal(r.bodyType, 'json', `Unsupported Apifox body ${key}`);
     return { ...meta, body: parseInput(r.bodyData, key) };
   }
-  return { source: { projectId, branchId, version, sha256 }, response };
+  return {
+    source: { projectId, branchId, version, sha256 },
+    response,
+    preview,
+    endpoints,
+    mocks,
+    bindings,
+  };
 }
 
 export function bindPage(snapshot, page, scenario, input) {
