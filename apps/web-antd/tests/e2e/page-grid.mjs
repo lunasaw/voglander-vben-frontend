@@ -156,6 +156,28 @@ function record(measure, stage, state) {
     measure(`${stage}-${key}`, value);
 }
 
+// Read once after the original screenshot. A later resize must not turn
+// a clipped pager or a moving table at capture time into a passing check.
+export async function assertCapturedPager({ page, expect, measure }, stage) {
+  const active = activePage(page);
+  const state = await readPager(active);
+  record(measure, stage, state);
+  expect(state?.stable).toBe(true);
+  expect(state.scrollTop).toBe(0);
+  expect(state.parentHeight).toBeGreaterThan(0);
+  expect(state.cardHeight).toBe(state.parentHeight);
+  expect(state.cardBottom).toBe(state.parentBottom);
+  expect(state.tableHeight).toBeGreaterThan(0);
+  expect(state.tableBottom).toBeLessThanOrEqual(state.pagerTop);
+  expect(state.pagerTop).toBeLessThan(state.pagerBottom);
+  expect(state.pagerBottom).toBe(state.bodyBottom);
+  expect(state.bodyBottom).toBeLessThanOrEqual(state.cardBottom);
+  expect(state.activeTop).toBeGreaterThanOrEqual(state.pagerTop);
+  expect(state.activeBottom).toBeLessThanOrEqual(state.pagerBottom);
+  expect(state.ratio).toBe(1);
+  expect(await active.textContent()).toBe('1');
+}
+
 async function checkPager(
   { page, expect, measure },
   stage,

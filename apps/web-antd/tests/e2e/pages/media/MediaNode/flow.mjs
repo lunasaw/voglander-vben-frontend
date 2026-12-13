@@ -1,4 +1,7 @@
-import { checkPermissionGrid } from '../../../page-grid.mjs';
+import {
+  assertCapturedPager,
+  checkPermissionGrid,
+} from '../../../page-grid.mjs';
 import { gridCase, ui } from '../helper.mjs';
 export async function run(ctx) {
   const { page, expect, capture, scenario, calls } = ctx;
@@ -69,6 +72,9 @@ export async function run(ctx) {
       const open = await drawer.isVisible();
       if (open) await expect(drawer).toHaveAttribute('data-state', 'open');
       expect(!open).toBe(true);
+      await assertCapturedPager(ctx, 'escape');
+      await expect(create).toBeFocused();
+      expect(calls.map((c) => c.id)).toEqual(['list']);
     });
   }
   if (scenario.id === 'cancel') {
