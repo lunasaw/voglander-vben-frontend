@@ -44,6 +44,8 @@
     "clean": "node ./scripts/clean.mjs",
     "commit": "czg",
     "dev": "turbo-run dev",
+    "dev:offline": "node scripts/offline.mjs",
+    "test:offline": "node --test scripts/check-offline.mjs apps/web-antd/tests/e2e/apifox.test.mjs",
     "dev:antd": "pnpm -F @vben/web-antd run dev",
     "dev:antdv-next": "pnpm -F @vben/web-antdv-next run dev",
     "dev:docs": "pnpm -F @vben/docs run dev",

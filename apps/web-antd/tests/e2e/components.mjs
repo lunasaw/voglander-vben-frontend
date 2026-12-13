@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { loadApifox } from './apifox.mjs';
 import {
   app,
   changes,
@@ -98,7 +99,11 @@ function run(mode, selected, context) {
       viewports.map(({ width, height }) => `${id} ${name} ${width}x${height}`),
     ),
   );
+  const apifox = loadApifox().source;
+  process.env.VOG_APIFOX_CONTRACT = resolve(process.env.VOG_APIFOX_CONTRACT);
+  process.env.VOG_APIFOX_SHA256 = apifox.sha256;
   const run = {
+    apifox,
     head: git(root, 'rev-parse', 'HEAD').trim(),
     dirty: Boolean(git(root, 'status', '--porcelain', '--untracked-files=all')),
     mode,

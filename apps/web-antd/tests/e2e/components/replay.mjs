@@ -26,6 +26,7 @@ export function createReplay(contract, ids) {
         method,
         path: next.request.path,
         status: next.response.status,
+        ...next.response.apifox,
       });
       return next.response;
     },

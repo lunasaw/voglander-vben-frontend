@@ -4,6 +4,7 @@ import process from 'node:process';
 
 import { expect, test } from '@playwright/test';
 
+import { bindComponent, loadApifox } from '../apifox.mjs';
 import { buildFixture } from './bundle.mjs';
 import { createReplay, origin } from './replay.mjs';
 
@@ -14,6 +15,7 @@ const html = `<!doctype html>
 <meta charset="UTF-8"><link rel="stylesheet" href="/fixture.css">
 <style>main { max-width: 1024px; padding: 16px; margin: auto; }</style>
 </head><body><main id="app"></main><script type="module" src="/fixture.js"></script></body></html>`;
+const snapshot = loadApifox();
 const reproduce = process.env.COMPONENT_REPRODUCE_DEFECTS === '1';
 let bundle;
 test.beforeAll(async () => {
@@ -63,7 +65,11 @@ async function mount(page, scenario, replay, holds) {
         hold.pending = true;
         await hold.promise;
       }
-      await route.fulfill({ status: response.status, json: response.body });
+      await route.fulfill({
+        status: response.status,
+        json: response.body,
+        contentType: response.contentType,
+      });
     } catch (error) {
       errors.push(error.message);
       await route.abort();
@@ -161,7 +167,11 @@ for (const component of process.env.COMPONENT_IDS.split(',')) {
     `./${component}/${reproduce ? 'known-defects' : 'scenarios'}.json`,
   );
   const contract = suite.contract
-    ? readJson(`./${component}/${suite.contract}`)
+    ? bindComponent(
+        snapshot,
+        component,
+        readJson(`./${component}/${suite.contract}`),
+      )
     : null;
   for (const scenario of suite.cases) {
     for (const viewport of suite.viewports) {

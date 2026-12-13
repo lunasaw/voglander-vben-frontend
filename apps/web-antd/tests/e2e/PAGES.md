@@ -2,6 +2,20 @@
 
 从前端仓库根运行。使用项目的 Node 和 pnpm、已安装的锁文件依赖、本机 Google Chrome。无需安装新包、下载浏览器或启动服务。保留[组件回归入口](README.md)，组件和页面分别出结论。
 
+## 冻结输入
+
+浏览器回放前，请将 `VOG_APIFOX_CONTRACT` 指向本轮前端持有的脱敏导出。填写交接记录中的 `VOG_APIFOX_SHA256` 可校验原始字节。导出需包含 Voglander 项目 6629203、分支 6336767、版本、接口、Mock 和 `bindings`。未提供导出、引用缺失、方法或路径不符时停止回放。清单、静态检查、构建、单测和预览选例可以独立运行。
+
+```sh
+export VOG_APIFOX_CONTRACT="/path/to/fe/contract.json"
+export VOG_APIFOX_SHA256="<交接记录中的小写 SHA-256>"
+node --test apps/web-antd/tests/e2e/apifox.test.mjs
+```
+
+页面用 `page:<页面 ID>:<响应 ID>` 选择规则，共享启动用 `bootstrap:<页面 ID>:<场景 ID>:<方法> <浏览器路径>`，组件用 `component:<组件 ID>:<响应 ID>`。显式登录或菜单场景优先。页面路径只剥离一层代理前缀，组件路径直接匹配。旧 `contract.json` 保留请求匹配、时序、二进制和静态资源及历史复现输入。当前运行器从冻结规则取 HTTP 状态、JSON 及携带业务消息的 SSE，禁止直接修改仓库响应。历史响应在 Apifox 有单独分类，回放成功仍须区分历史复现和正式契约。
+
+页面和组件的 `run.json` 均记录 `apifox.sha256` 及来源版本。页面 `results[].apifox` 和组件附件 `replay.json` 记录命中的绑定键及 Mock ID。页面的 `inputSha256` 继续用于本地操作和输入变动核对，不能代替导出摘要。
+
 ## 一次迭代
 
 ```sh
