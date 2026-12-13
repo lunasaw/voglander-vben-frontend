@@ -578,27 +578,110 @@ watch(
  * 仅重算布局,不重建 Grid、不重查数据
  */
 let recalcFrame = 0;
+let recalcRequested = false;
+let heightObserver: ResizeObserver | undefined;
+let heightTimer = 0;
+let heightAttempts = 0;
+let measuredCardHeight = 0;
+const MAX_HEIGHT_ATTEMPTS = 3;
 
-function scheduleRecalculate() {
-  if (!layoutActive || recalcFrame) {
-    return;
-  }
-  // 将配置 watcher 与 ResizeObserver 的失效通知合并到同一帧。
+function scheduleRecalculate(force = true) {
+  if (!layoutActive) return;
+  // A configuration or form change still requires a full recalculation,
+  // even when a height-only check was queued first.
+  recalcRequested ||= force;
+  if (recalcFrame) return;
   recalcFrame = requestAnimationFrame(() => {
     recalcFrame = 0;
-    if (layoutActive) {
+    const requested = recalcRequested;
+    recalcRequested = false;
+    if (!layoutActive) return;
+    if (requested) heightAttempts = 0;
+    const repair = heightObserver && needsHeightRepair();
+    if (requested || repair) {
       gridApi.grid?.recalculate?.(true);
     }
   });
 }
 
-// VXE sizes the table from its card minus the toolbar, form and pager.
-// They can finish sizing in different frames, without resizing the form.
-// Reconcile the rendered height against the card, including on reactivation.
-let heightObserver: ResizeObserver | undefined;
+function resetHeightRepair() {
+  if (heightTimer) window.clearTimeout(heightTimer);
+  heightTimer = 0;
+  heightAttempts = 0;
+}
+
+// Layout slots can contain another grid. Never measure its table or pager
+// as part of this one, even when the outer grid has no pagination.
+function gridPart(grid: HTMLElement, selector: string) {
+  return [...grid.querySelectorAll<HTMLElement>(selector)].find(
+    (element) => element.closest('.vxe-grid') === grid,
+  );
+}
+
+function heightMismatch(grid: HTMLElement, card: HTMLElement) {
+  if (Math.abs(grid.offsetHeight - card.clientHeight) > 1) return true;
+  const table = gridPart(grid, '.vxe-grid--table-wrapper > .vxe-table');
+  if (table && table.scrollHeight > table.clientHeight + 1) return true;
+  // The flex body can clip its children even if the grid fits the card.
+  const pager = gridPart(grid, '.vxe-grid--pager-wrapper');
+  const container = pager?.parentElement;
+  if (!container || !pager?.offsetHeight) return false;
+  const bottom = pager.getBoundingClientRect().bottom;
+  return (
+    bottom > container.getBoundingClientRect().bottom + 1 ||
+    bottom > card.getBoundingClientRect().bottom + 1
+  );
+}
+
+function needsHeightRepair() {
+  const grid = getGridEl();
+  const card = grid?.parentElement;
+  if (
+    options.value.height !== 'auto' ||
+    !grid?.isConnected ||
+    !card?.clientHeight ||
+    !grid.offsetHeight ||
+    getComputedStyle(grid).visibility === 'hidden' ||
+    grid.classList.contains('is--maximize') ||
+    !heightMismatch(grid, card)
+  ) {
+    resetHeightRepair();
+    return false;
+  }
+
+  if (measuredCardHeight !== card.clientHeight) {
+    measuredCardHeight = card.clientHeight;
+    heightAttempts = 0;
+  }
+  // VXE 4.23.12 can resolve recalculate() on nextTick while coalescing
+  // the actual resize. Let its trailing call run (60 ms + refreshDelay
+  // for normal page sizes), then re-read layout even without another RO.
+  if (heightTimer || heightAttempts >= MAX_HEIGHT_ATTEMPTS) return false;
+  heightAttempts++;
+  if (heightAttempts < MAX_HEIGHT_ATTEMPTS) {
+    heightTimer = window.setTimeout(
+      () => {
+        heightTimer = 0;
+        scheduleRecalculate(false);
+      },
+      60 + (options.value.resizeConfig?.refreshDelay || 30),
+    );
+  }
+  return true;
+}
+
+function disconnectHeightObserver() {
+  heightObserver?.disconnect();
+  heightObserver = undefined;
+  resetHeightRepair();
+  if (!recalcRequested && recalcFrame) {
+    cancelAnimationFrame(recalcFrame);
+    recalcFrame = 0;
+  }
+}
 
 function syncHeightObserver() {
-  heightObserver?.disconnect();
+  disconnectHeightObserver();
   const grid = getGridEl();
   const card = grid?.parentElement;
   if (
@@ -609,23 +692,28 @@ function syncHeightObserver() {
     typeof ResizeObserver === 'undefined'
   )
     return;
-  const table = grid.querySelector<HTMLElement>('.vxe-table');
-  heightObserver = new ResizeObserver(() => {
-    if (
-      card.clientHeight &&
-      !grid.classList.contains('is--maximize') &&
-      (Math.abs(grid.offsetHeight - card.clientHeight) > 1 ||
-        (table && table.scrollHeight > table.clientHeight + 1))
-    ) {
-      scheduleRecalculate();
-    }
+  const observer = new ResizeObserver(() => {
+    if (heightObserver === observer) scheduleRecalculate(false);
   });
-  if (table) heightObserver.observe(table);
-  heightObserver.observe(card);
-  heightObserver.observe(grid, { box: 'border-box' });
+  heightObserver = observer;
+  const table = gridPart(grid, '.vxe-grid--table-wrapper > .vxe-table');
+  const pager = gridPart(grid, '.vxe-grid--pager-wrapper');
+  if (table) observer.observe(table);
+  if (pager) observer.observe(pager);
+  observer.observe(card);
+  observer.observe(grid, { box: 'border-box' });
 }
 
-watch(() => options.value.height, syncHeightObserver, { flush: 'post' });
+watch(
+  [
+    gridRef,
+    () => options.value.height,
+    () => gridRef.value?.getRefMaps?.().refTable.value,
+    () => gridRef.value?.getRefMaps?.().refPager.value,
+  ],
+  syncHeightObserver,
+  { flush: 'post' },
+);
 
 let shellObserver: null | ResizeObserver = null;
 let observedShell: HTMLElement | null = null;
@@ -688,18 +776,14 @@ function startLayoutObservers() {
 
 function stopLayoutObservers() {
   layoutActive = false;
-  heightObserver?.disconnect();
-  heightObserver = undefined;
+  recalcRequested = false;
+  disconnectHeightObserver();
   bleedObserver?.disconnect();
   shellObserver?.disconnect();
   observedShell = null;
   if (bleedFrame) {
     cancelAnimationFrame(bleedFrame);
     bleedFrame = 0;
-  }
-  if (recalcFrame) {
-    cancelAnimationFrame(recalcFrame);
-    recalcFrame = 0;
   }
 }
 
