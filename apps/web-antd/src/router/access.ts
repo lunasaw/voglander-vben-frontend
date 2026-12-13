@@ -9,12 +9,14 @@ import { preferences } from '@vben/preferences';
 import { message } from 'ant-design-vue';
 
 import { getUserPermissionMenusApi } from '#/api';
+import { currentSession } from '#/api/session';
 import { BasicLayout, IFrameView } from '#/layouts';
 import { $t } from '#/locales';
 
 const forbiddenComponent = () => import('#/views/_core/fallback/forbidden.vue');
 
 async function generateAccess(options: GenerateMenuAndRoutesOptions) {
+  const session = currentSession();
   const pageMap: ComponentRecordType = import.meta.glob('../views/**/*.vue');
 
   // The built-in administrator menu uses /about/index.
@@ -35,7 +37,7 @@ async function generateAccess(options: GenerateMenuAndRoutesOptions) {
 
       try {
         const result = await getUserPermissionMenusApi();
-        return result;
+        return currentSession() === session ? result : [];
       } catch (error) {
         console.error('❌ 菜单获取失败', error);
         throw error;

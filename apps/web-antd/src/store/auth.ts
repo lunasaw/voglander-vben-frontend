@@ -13,6 +13,7 @@ import { defineStore } from 'pinia';
 import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
 import { changeSession, currentSession } from '#/api/session';
 import { $t } from '#/locales';
+import { resetRoutes } from '#/router';
 
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -82,15 +83,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout(redirect: boolean = true) {
     const token = accessStore.accessToken;
-    const session = changeSession();
-    accessStore.setAccessToken(null);
-    try {
-      if (token) await logoutApi(token);
-    } catch {
-      // 不做任何处理
-    }
-    if (session !== currentSession()) return;
+    changeSession();
+    // The server may take time to revoke the token. Drop the old permissions
+    // synchronously so another login never inherits them during that wait.
+    const revoke = token ? logoutApi(token).catch(() => undefined) : undefined;
     resetAllStores();
+    resetRoutes();
     accessStore.setLoginExpired(false);
 
     // 已经在登录页时不能再带 redirect：此时 currentRoute.fullPath 就是登录页本身，
@@ -109,6 +107,7 @@ export const useAuthStore = defineStore('auth', () => {
           ? { redirect: encodeURIComponent(currentRoute.fullPath) }
           : {},
     });
+    await revoke;
   }
 
   async function fetchUserInfo() {
