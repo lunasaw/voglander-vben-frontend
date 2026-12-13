@@ -592,6 +592,37 @@ function scheduleRecalculate() {
   });
 }
 
+// VXE sizes the table from its card minus the toolbar, form and pager.
+// They can finish sizing in different frames, without resizing the form.
+// Reconcile the rendered height against the card, including on reactivation.
+let heightObserver: ResizeObserver | undefined;
+
+function syncHeightObserver() {
+  heightObserver?.disconnect();
+  const grid = getGridEl();
+  const card = grid?.parentElement;
+  if (
+    !layoutActive ||
+    options.value.height !== 'auto' ||
+    !grid ||
+    !card ||
+    typeof ResizeObserver === 'undefined'
+  )
+    return;
+  heightObserver = new ResizeObserver(() => {
+    if (
+      card.clientHeight &&
+      Math.abs(grid.offsetHeight - card.clientHeight) > 1
+    ) {
+      scheduleRecalculate();
+    }
+  });
+  heightObserver.observe(card);
+  heightObserver.observe(grid, { box: 'border-box' });
+}
+
+watch(() => options.value.height, syncHeightObserver, { flush: 'post' });
+
 let shellObserver: null | ResizeObserver = null;
 let observedShell: HTMLElement | null = null;
 
@@ -644,6 +675,7 @@ function startLayoutObservers() {
     return;
   }
   layoutActive = true;
+  syncHeightObserver();
   syncShellObserver();
   syncBleedObserver();
   scheduleBleedUpdate();
@@ -652,6 +684,8 @@ function startLayoutObservers() {
 
 function stopLayoutObservers() {
   layoutActive = false;
+  heightObserver?.disconnect();
+  heightObserver = undefined;
   bleedObserver?.disconnect();
   shellObserver?.disconnect();
   observedShell = null;
