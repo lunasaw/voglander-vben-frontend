@@ -1,0 +1,83 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    { "width": 1440, "height": 900 },
+    { "width": 390, "height": 844 }
+  ],
+  "cases": [
+    {
+      "id": "edit-cancel",
+      "props": {},
+      "responses": ["configured"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": "#sip-overview-title:text-is(\"服务地址与接入凭据\")"
+        },
+        {
+          "action": "visible",
+          "selector": "header .ant-tag:text-is(\"已保存，重启服务后生效\")"
+        },
+        { "action": "visible", "text": "sip-one.example.invalid" },
+        { "action": "visible", "text": "34020000002000000588" },
+        { "action": "visible", "text": "34020000001320000888" },
+        {
+          "action": "visible",
+          "selector": "[data-testid=current-sip-password]:text-is(\"••••••••\")"
+        },
+        { "action": "hidden", "selector": "input" },
+        { "action": "snapshot", "name": "overview" },
+        { "action": "click", "selector": "[data-testid=sip-edit]" },
+        {
+          "action": "value",
+          "selector": "#sip-serverHost",
+          "value": "sip-one.example.invalid"
+        },
+        { "action": "value", "selector": "#sip-serverPort", "value": "15060" },
+        {
+          "action": "value",
+          "selector": "#sip-password[type=password]",
+          "value": ""
+        },
+        { "action": "visible", "text": "留空保留已保存的口令。" },
+        { "action": "snapshot", "name": "editor" },
+        {
+          "action": "fill",
+          "selector": "#sip-serverHost",
+          "value": "unsaved.example.invalid"
+        },
+        { "action": "click", "role": "button", "name": "取 消" },
+        { "action": "hidden", "selector": "[role=dialog]" },
+        { "action": "focused", "selector": "[data-testid=sip-edit]" },
+        { "action": "visible", "text": "sip-one.example.invalid" },
+        { "action": "press", "key": "Enter" },
+        {
+          "action": "value",
+          "selector": "#sip-serverHost",
+          "value": "sip-one.example.invalid"
+        },
+        { "action": "value", "selector": "#sip-password", "value": "" },
+        { "action": "press", "key": "Escape" },
+        { "action": "hidden", "selector": "[role=dialog]" },
+        { "action": "focused", "selector": "[data-testid=sip-edit]" },
+        {
+          "action": "visible",
+          "selector": "[data-testid=current-sip-password]:text-is(\"••••••••\")"
+        }
+      ]
+    },
+    {
+      "id": "forbidden",
+      "props": {},
+      "responses": ["forbidden"],
+      "steps": [
+        { "action": "visible", "text": "仅站点管理员可管理 SIP 配置。" },
+        { "action": "hidden", "selector": "[data-testid=sip-edit]" },
+        { "action": "hidden", "selector": "[data-testid=sip-password-reveal]" },
+        { "action": "hidden", "selector": "dl" },
+        { "action": "visible", "role": "button", "name": "重新读取" },
+        { "action": "snapshot", "name": "forbidden" }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 
 浏览器测试需按[冻结输入](PAGES.md#冻结输入)配置 `VOG_APIFOX_CONTRACT`，建议同时填写 `VOG_APIFOX_SHA256`。组件单测、清单和静态检查无需导出。
 
+[国标 SIP 组件](components/SipServerSettings/scenarios.json)复用同一版 Apifox 的业务设置页面响应。`contract.json` 中的 `pageBinding` 指定页面 ID，`cases` 只列响应 ID。运行时严格匹配 `page:BusinessSettings:configured` 和 `page:BusinessSettings:forbidden` 的方法与路径，缺少绑定直接失败。未声明 `pageBinding` 的组件仍只读自己的 `component:<组件 ID>:<响应 ID>`。
+
 ## 一次迭代怎么跑
 
 ```sh
