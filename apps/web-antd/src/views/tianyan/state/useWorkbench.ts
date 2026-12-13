@@ -75,6 +75,7 @@ export function useWorkbench() {
   const eventCursor = ref('');
   const eventBusy = ref(false);
   const recentRows = ref<RecentEvidence[]>([]);
+  const recentCollapsed = ref(false);
   const buckets = ref<{ count: number; label: string; regionCode: string }[]>(
     [],
   );
@@ -306,6 +307,9 @@ export function useWorkbench() {
     if (selectedRegion.value?.code !== region?.code) {
       // The replacement directory may be slow or fail. Don't leave old
       // evidence or selectable events under the new region in the meantime.
+      // Keep the thumbnail strip collapsed when leaving an open detail.
+      // Opening a thumbnail also requests a ticket for the new region.
+      recentCollapsed.value = !!eventDetail.value && !task.value;
       eventDetail.value = undefined;
       eventRevision.clear();
       eventRows.value = [];
@@ -345,6 +349,7 @@ export function useWorkbench() {
     void loadEvents();
   }
   function openEvent(row: EventRow) {
+    recentCollapsed.value = false;
     eventDetail.value = row;
     popup.value = undefined;
     if (row.position)
@@ -897,6 +902,7 @@ export function useWorkbench() {
     pending,
     popup,
     ready,
+    recentCollapsed,
     recentRows,
     regionBusy,
     regionNext,
