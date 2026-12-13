@@ -92,7 +92,7 @@ export async function search(
       expect(Number.isFinite(bounds.bottom)).toBe(true);
     });
     await step('空态文案底边未超出表格', async () => {
-      await ctx.defect('empty-bottom', bounds.bottom <= bounds.limit, true);
+      expect(bounds.bottom <= bounds.limit).toBe(true);
     });
   }
 }

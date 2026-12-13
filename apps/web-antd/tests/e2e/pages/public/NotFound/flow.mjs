@@ -29,8 +29,8 @@ async function runPage(ctx) {
     await capture('missing');
   });
   const home = `${origin}/#${scenario.homePath}`;
-  if (scenario.kind === 'defect') {
-    await step(scenario.step, async () => {
+  if (scenario.resolvedDefect) {
+    await step(scenario.steps.at(-1), async () => {
       await button(page, '返回首页').click();
       await page.waitForURL((url) => url.href !== missing);
       const destination = page.url();
@@ -60,7 +60,7 @@ async function runPage(ctx) {
         actual = '/dashboard 404';
       }
       await capture('destination');
-      await ctx.defect(scenario.checkpoint, actual, '/analytics 站点概览');
+      expect(actual).toBe('/analytics 站点概览');
     });
     return;
   }

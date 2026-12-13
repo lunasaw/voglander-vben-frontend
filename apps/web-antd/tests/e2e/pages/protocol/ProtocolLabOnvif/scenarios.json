@@ -37,7 +37,7 @@
     {
       "id": "preview",
       "title": "主码流失败重试并释放",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "active",
         "person",
@@ -56,14 +56,13 @@
         "播放器不覆盖停止模拟预览按钮"
       ],
       "codes": ["Media:Onvif:Operate"],
-      "issue": "https://github.com/lunasaw/voglander/issues/246",
-      "step": "播放器不覆盖停止模拟预览按钮",
-      "subject": "等待首帧时播放器与停止按钮的垂直间距非负",
-      "expected": true,
-      "observed": false,
-      "checkpoint": "preview-clearance",
-      "widths": [1440, 390],
-      "recheck": "两宽重试预览时播放器上沿不高于停止按钮底边，错误提示不覆盖选择框，停止仅释放一次"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/246",
+        "checkpoint": "preview-clearance",
+        "subject": "等待首帧时播放器与停止按钮的垂直间距非负",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 播放器不覆盖停止模拟预览按钮，核对 failed、playing、released。"
+      }
     },
     {
       "id": "readonly",

@@ -190,7 +190,7 @@ export async function proxy(ctx, push) {
       expect(writes).toHaveLength(1);
       expect(writes[0].body.url).toBe(url);
       await capture('saved', grid);
-      await ctx.defect(scenario.checkpoint, early, 0);
+      expect(early).toBe(0);
     });
   }
   if (scenario.id === 'focus') {
@@ -203,11 +203,7 @@ export async function proxy(ctx, push) {
         (el) => document.activeElement === el,
       );
       if (!focused) await expect(confirm).toBeFocused();
-      await ctx.defect(
-        scenario.checkpoint,
-        focused ? 'address' : 'confirm',
-        'address',
-      );
+      expect(focused ? 'address' : 'confirm').toBe('address');
     });
   }
   const retry = scenario.id === 'reject';
@@ -240,7 +236,7 @@ export async function proxy(ctx, push) {
   });
   if (retry)
     await next(4, async () => {
-      await ctx.defect(scenario.checkpoint, ctx.rejections.length, 0);
+      expect(ctx.rejections.length).toBe(0);
     });
   return undefined;
 }

@@ -56,7 +56,7 @@
   ],
   "excluded": {
     "403": "权限分支，按业务场景验证",
-    "/about": "管理员菜单指向未解析的 /about/index。保留原映射另行探测。",
+    "/about": "管理员菜单 /about/index 使用关于页别名，由 NotFound/about-menu 覆盖。",
     "/vben-admin/document": "外链",
     "/vben-admin/github": "外链",
     "/vben-admin/antdv": "禁用菜单",

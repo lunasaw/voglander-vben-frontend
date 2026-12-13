@@ -68,7 +68,7 @@ export async function run(ctx) {
       expect(calls.map((c) => c.id)).toEqual(['list']);
       const open = await drawer.isVisible();
       if (open) await expect(drawer).toHaveAttribute('data-state', 'open');
-      await ctx.defect(scenario.checkpoint, !open, true);
+      expect(!open).toBe(true);
     });
   }
   if (scenario.id === 'cancel') {

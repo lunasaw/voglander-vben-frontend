@@ -26,7 +26,10 @@ export async function run(ctx) {
       await expect(card(search)).toContainText(
         visible ? '共 2 项配置' : /找到\s*1\s*项/,
       );
-      await ctx.defect(scenario.checkpoint, !visible, true);
+      expect(!visible).toBe(true);
+      await search.clear();
+      await expect(port).toBeVisible();
+      await expect(card(search)).toContainText('共 2 项配置');
     });
   }
   if (scenario.id === 'toolbar') {
@@ -42,11 +45,7 @@ export async function run(ctx) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       ctx.measure('right', box.x + box.width);
       await capture('toolbar');
-      await ctx.defect(
-        scenario.checkpoint,
-        box.x + box.width <= ctx.width,
-        true,
-      );
+      expect(box.x + box.width <= ctx.width).toBe(true);
     });
   }
   if (scenario.id === 'parent') {

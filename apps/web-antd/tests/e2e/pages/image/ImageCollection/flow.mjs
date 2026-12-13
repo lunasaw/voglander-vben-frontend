@@ -9,11 +9,10 @@ export async function run({
   calls,
   width,
   measure,
-  defect,
 }) {
   if (scenario.id === 'paging')
     return paging(
-      { page, expect, step, capture, width, defect, measure, scenario },
+      { page, expect, step, capture, width, measure, scenario },
       'collection',
     );
   const list = page.locator('.collection-page').last();
@@ -81,7 +80,7 @@ export async function run({
       await capture('row', cell);
     });
     return step('核对任务编号下缘', async () => {
-      await defect(scenario.checkpoint, fits, true);
+      expect(fits).toBe(true);
     });
   }
   await step('列表切换至南园区', async () => {
@@ -99,7 +98,7 @@ export async function run({
   });
   if (scenario.id === 'query')
     return checkBounds(
-      { page, expect, step, capture, width, defect, measure, scenario },
+      { page, expect, step, capture, width, measure, scenario },
       list.getByTestId('image-region-control'),
       list.locator('.vxe-grid form'),
       'region',
@@ -125,7 +124,7 @@ export async function run({
           ) || !!document.activeElement.closest('.collection-page'),
       );
       measure('focusBody', focused === 'BODY');
-      await defect(scenario.checkpoint, returned ? 'list' : focused, 'list');
+      expect(returned ? 'list' : focused).toBe('list');
     });
   }
   if (scenario.id === 'validate') {

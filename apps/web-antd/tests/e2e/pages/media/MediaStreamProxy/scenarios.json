@@ -13,7 +13,7 @@
     {
       "id": "reject",
       "title": "切换协议创建拉流失败重试无未处理异常",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["nodes", "list", "drawerNodes", "reject", "write", "saved"],
       "snapshots": ["draft", "rejected", "saved"],
       "steps": [
@@ -24,17 +24,12 @@
         "核对未处理拒绝次数"
       ],
       "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
-      "issue": "https://github.com/lunasaw/voglander/issues/241",
-      "step": "核对未处理拒绝次数",
-      "checkpoint": "handled-rejection",
-      "subject": "提交失败后没有未处理的 Promise 拒绝",
-      "observed": 1,
-      "expected": 0,
-      "widths": [1440, 390],
-      "recheck": "双屏重放提交失败和重试，草稿保留、解锁并读回，未处理异常为零",
-      "rejection": {
-        "id": "reject",
-        "step": "延迟失败保稿"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "handled-rejection",
+        "subject": "提交失败后没有未处理的 Promise 拒绝",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对未处理拒绝次数，核对 draft、rejected、saved。"
       }
     },
     {
@@ -77,24 +72,23 @@
     {
       "id": "selector",
       "title": "节点选择框右侧可见",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["nodes", "list"],
       "snapshots": ["selector"],
       "steps": ["核对首个节点与双行", "测量节点选择框右界"],
       "codes": ["Media:StreamProxy:List"],
-      "issue": "https://github.com/lunasaw/voglander/issues/254",
-      "step": "测量节点选择框右界",
-      "checkpoint": "selector-visible",
-      "subject": "当前节点选择框右界不超过视口宽度",
-      "observed": false,
-      "expected": true,
-      "widths": [390],
-      "recheck": "双屏打开列表，核对选择框位置和可见性"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/254",
+        "checkpoint": "selector-visible",
+        "subject": "当前节点选择框右界不超过视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量节点选择框右界，核对 selector。"
+      }
     },
     {
       "id": "focus",
       "title": "缺少拉流地址时定位首个错误字段",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["nodes", "list", "drawerNodes"],
       "snapshots": ["draft"],
       "steps": [
@@ -103,19 +97,18 @@
         "核对错误字段焦点且未提交"
       ],
       "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
-      "issue": "https://github.com/lunasaw/voglander/issues/255",
-      "step": "核对错误字段焦点且未提交",
-      "checkpoint": "first-error-focus",
-      "subject": "唯一必填错误为拉流地址，确认后焦点应在地址输入框",
-      "observed": "confirm",
-      "expected": "address",
-      "widths": [1440, 390],
-      "recheck": "双屏验证必填错误反馈，焦点在地址且未写入"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/255",
+        "checkpoint": "first-error-focus",
+        "subject": "唯一必填错误为拉流地址，确认后焦点应在地址输入框",
+        "expected": "address",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对错误字段焦点且未提交，核对 draft。"
+      }
     },
     {
       "id": "quick-correct",
       "title": "空地址确认后立即补填仍须再次确认",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["nodes", "list", "drawerNodes", "write", "saved"],
       "snapshots": ["invalid", "saved"],
       "steps": [
@@ -125,14 +118,13 @@
       ],
       "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
       "timers": "native",
-      "issue": "https://github.com/lunasaw/voglander/issues/267",
-      "step": "立即补填并核对再次确认前的写入次数",
-      "checkpoint": "writes-before-confirmation",
-      "subject": "空地址确认后立即补填，再次确认前的写入次数",
-      "observed": 1,
-      "expected": 0,
-      "widths": [1440, 390],
-      "recheck": "双屏在必填提示重新出现时粘贴 RTMP 地址。再次确认前零写入，确认后只写一次且读回新值。"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/267",
+        "checkpoint": "writes-before-confirmation",
+        "subject": "空地址确认后立即补填，再次确认前的写入次数",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 立即补填并核对再次确认前的写入次数，核对 invalid、saved。"
+      }
     }
   ],
   "dependencies": [

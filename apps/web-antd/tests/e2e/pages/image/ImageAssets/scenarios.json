@@ -32,7 +32,7 @@
     {
       "id": "preview",
       "title": "原图失败恢复",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "stats",
         "list",
@@ -47,14 +47,13 @@
       "snapshots": ["failed", "recovered"],
       "steps": ["核对两张缩略图", "打开南门原图详情", "核对原图重试中文文案"],
       "codes": ["Image:Asset:Query", "Image:Asset:View"],
-      "step": "核对原图重试中文文案",
-      "issue": "https://github.com/lunasaw/voglander/issues/237",
-      "checkpoint": "retry-label",
-      "widths": [1440, 390],
-      "subject": "加载失败时重试控件显示中文",
-      "observed": "common.retry",
-      "expected": "重试",
-      "recheck": "双屏失败态显示中文，恢复后原内容可用"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/237",
+        "checkpoint": "retry-label",
+        "subject": "加载失败时重试控件显示中文",
+        "expected": "重试",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对原图重试中文文案，核对 failed、recovered。"
+      }
     },
     {
       "id": "readonly",
@@ -67,7 +66,7 @@
     },
     {
       "id": "paging",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "只读列表翻页",
       "responses": ["stats", "page1", "page2", "sse"],
       "snapshots": ["next"],
@@ -77,31 +76,29 @@
         "检查分页宽度"
       ],
       "codes": ["Image:Asset:Query"],
-      "step": "检查分页宽度",
-      "issue": "https://github.com/lunasaw/voglander/issues/243",
-      "checkpoint": "pager-within-viewport",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "subject": "翻页后分页容器宽度不超过视口",
-      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/243",
+        "checkpoint": "pager-within-viewport",
+        "subject": "翻页后分页容器宽度不超过视口",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 检查分页宽度，核对 next。"
+      }
     },
     {
       "id": "copy",
       "title": "资产编号复制文案",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["stats", "list", "sse", "a", "b", "detail", "full"],
       "snapshots": ["copy"],
       "steps": ["核对两张缩略图", "打开南门原图详情", "核对资产复制文案"],
       "codes": ["Image:Asset:Query", "Image:Asset:View"],
-      "step": "核对资产复制文案",
-      "issue": "https://github.com/lunasaw/voglander/issues/237",
-      "checkpoint": "copy-label",
-      "widths": [1440, 390],
-      "subject": "资产详情复制操作应显示中文",
-      "observed": "common.copy",
-      "expected": "复制",
-      "recheck": "双屏打开详情后复制操作显示中文"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/237",
+        "checkpoint": "copy-label",
+        "subject": "资产详情复制操作应显示中文",
+        "expected": "复制",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对资产复制文案，核对 copy。"
+      }
     }
   ]
 }

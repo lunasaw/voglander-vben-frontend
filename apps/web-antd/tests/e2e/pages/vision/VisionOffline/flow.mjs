@@ -162,7 +162,7 @@ export async function run(ctx) {
     await expect(result.locator('.hit')).toHaveCount(0);
   });
   if (probe)
-    await step(ctx.scenario.subject, async () => {
+    await step(ctx.scenario.resolvedDefect.subject, async () => {
       const returned = await inspectJump('returned');
       if (returned.sampleHitsTop) {
         await page.mouse.click(returned.sampleX, returned.sampleY);
@@ -173,11 +173,9 @@ export async function run(ctx) {
       await wheelToEnd();
       const bottom = await inspectJump('bottom');
       writes('none', 'create');
-      await ctx.defect(
-        ctx.scenario.checkpoint,
+      expect(
         [found, returned, bottom].every((item) => item.sampleHitsJump),
-        true,
-      );
+      ).toBe(true);
     });
 
   async function wheelToEnd() {

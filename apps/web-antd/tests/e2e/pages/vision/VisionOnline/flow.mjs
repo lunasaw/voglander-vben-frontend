@@ -73,7 +73,7 @@ export async function run(ctx) {
       ctx.measure('cardRight', right);
       ctx.measure('tagRight', tagRight);
       expect(tagRight).toBeLessThanOrEqual(right);
-      await ctx.defect('evidence-right', right <= ctx.width, true);
+      expect(right <= ctx.width).toBe(true);
     });
   await step('只有南门命中，切回北门不残留抓拍', async () => {
     await scan.click();

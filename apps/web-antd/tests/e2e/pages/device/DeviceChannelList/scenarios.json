@@ -26,7 +26,7 @@
     {
       "id": "reload",
       "title": "通道读取失败后重载",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["online", "offline", "failure", "list"],
       "snapshots": ["failed", "recovered"],
       "steps": [
@@ -35,14 +35,13 @@
         "列表读取失败须显示失败反馈"
       ],
       "entry": "/device/channel/device-A",
-      "issue": "https://github.com/lunasaw/voglander/issues/252",
-      "widths": [1440, 390],
-      "subject": "通道列表失败后应有可见加载错误，区分正常空态",
-      "recheck": "按相同输入重放，错误可见且刷新可恢复",
-      "observed": false,
-      "expected": true,
-      "checkpoint": "load-feedback",
-      "step": "列表读取失败须显示失败反馈"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/252",
+        "checkpoint": "load-feedback",
+        "subject": "通道列表失败后应有可见加载错误，区分正常空态",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 列表读取失败须显示失败反馈，核对 failed、recovered。"
+      }
     },
     {
       "id": "read-only",
@@ -58,7 +57,7 @@
     {
       "id": "pager-edge",
       "title": "通道列表首屏页码下沿",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["online", "offline", "list"],
       "snapshots": ["pager"],
       "steps": [
@@ -69,14 +68,13 @@
       "roles": ["viewer"],
       "codes": [],
       "entry": "/device/channel/device-A",
-      "issue": "https://github.com/lunasaw/voglander/issues/271",
-      "widths": [1440, 390],
-      "step": "当前页码蓝底下沿位于白色卡片内",
-      "checkpoint": "pager-inside-card",
-      "subject": "首屏筛选展开时，当前页码下沿不应超出表格父容器白卡下沿",
-      "recheck": "双屏核对只读权限和完整页码，确认蓝底下沿位于白卡内且保留内边距",
-      "observed": false,
-      "expected": true
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/271",
+        "checkpoint": "pager-inside-card",
+        "subject": "首屏筛选展开时，当前页码下沿不应超出表格父容器白卡下沿",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 当前页码蓝底下沿位于白色卡片内，核对 pager。"
+      }
     },
     {
       "id": "search",

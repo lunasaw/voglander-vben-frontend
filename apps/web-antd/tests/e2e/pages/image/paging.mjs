@@ -37,7 +37,7 @@ async function recordClipping(active, measure) {
 }
 
 export async function checkBounds(
-  { expect, step, capture, defect, width, scenario, measure },
+  { expect, step, capture, width, scenario, measure },
   target,
   filter,
   snapshot,
@@ -88,8 +88,8 @@ export async function checkBounds(
     await expect(filter).toBeVisible();
     await capture(snapshot);
   });
-  await step(scenario.step, async () => {
-    await defect(scenario.checkpoint, box.width <= width, true);
+  await step(scenario.steps.at(-1), async () => {
+    expect(box.width <= width).toBe(true);
   });
 }
 

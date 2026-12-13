@@ -265,7 +265,7 @@ export async function run(ctx) {
     });
     return next(4, async () => {
       expect(contrast).toBeGreaterThanOrEqual(1);
-      await ctx.defect(scenario.checkpoint, contrast >= 4.5, true);
+      expect(contrast >= 4.5).toBe(true);
     });
   }
   if (['format-contrast', 'toolbar-focus'].includes(scenario.id)) {
@@ -323,7 +323,7 @@ export async function run(ctx) {
         ctx.measure('detail-right', clipped.edge);
         ctx.measure('visible-fraction', clipped.visible);
         expect(clipped.visible).toBeGreaterThan(0);
-        await ctx.defect(scenario.checkpoint, clipped.visible >= 0.99, true);
+        expect(clipped.visible >= 0.99).toBe(true);
       });
     }
     return next(1, async () => {
@@ -367,7 +367,7 @@ export async function run(ctx) {
       ctx.measure('format-background-rgb', paper);
       ctx.measure('format-contrast', contrast);
       expect(contrast).toBeGreaterThanOrEqual(1);
-      await ctx.defect(scenario.checkpoint, contrast >= 4.5, true);
+      expect(contrast >= 4.5).toBe(true);
     });
   }
   const open = async (k, shot) => {

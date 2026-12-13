@@ -75,7 +75,7 @@
     {
       "id": "selection",
       "title": "已打开证据后切区清理选中态",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "caps",
         "map",
@@ -101,14 +101,13 @@
         "核对新目录及旧详情状态",
         "核对切区后旧详情清理"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/253",
-      "step": "核对切区后旧详情清理",
-      "checkpoint": "old-evidence",
-      "expected": false,
-      "observed": true,
-      "widths": [1440, 390],
-      "subject": "已点击南门并切换至北园区后，旧标题和原图是否残留",
-      "recheck": "切区后旧证据消失，再点北门时只见新证据"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/253",
+        "checkpoint": "old-evidence",
+        "subject": "已点击南门并切换至北园区后，旧标题和原图是否残留",
+        "expected": false,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对切区后旧详情清理，核对 before、after、current。"
+      }
     }
   ]
 }

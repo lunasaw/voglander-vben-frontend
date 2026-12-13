@@ -139,7 +139,7 @@ export async function run(ctx) {
   if (id === 'preview') {
     await step('播放器不覆盖停止模拟预览按钮', async () => {
       expect(Number.isFinite(clearance)).toBe(true);
-      await ctx.defect('preview-clearance', clearance >= 0, true);
+      expect(clearance >= 0).toBe(true);
     });
   }
 }

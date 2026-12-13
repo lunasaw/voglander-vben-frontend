@@ -34,7 +34,7 @@ pnpm test:pages:report
 | 单页 | `pnpm test:pages BusinessSettings` |
 | 业务域 | `pnpm test:pages --module settings` |
 | 全部常规场景 | `pnpm test:pages:all` |
-| 已知缺陷 | `pnpm test:pages:bugs BusinessSettings`，也可用 `--module settings` 或省略过滤条件 |
+| 已知缺陷（有登记时） | `pnpm test:pages:bugs`，也可用 `--module settings` 或省略过滤条件 |
 | 页面、操作、场景、缺图和摘要 | `pnpm test:pages:list --json` |
 | 强制独立构建 | `pnpm test:pages:build` |
 | 查看已保存的报告位置 | `pnpm test:pages:report .page-reports/<运行目录>`，默认最近一次 |
@@ -49,7 +49,7 @@ pnpm test:pages:report
 
 ## 逐页登记与防漏
 
-[来源快照](page-routes.json)记录内置管理员菜单和后端动态路由。初始范围有 21 个菜单业务入口、10 个动态业务入口，其中 2 个隐藏详情。核心路由取自 [core.ts](../../src/router/routes/core.ts)，另含 5 个认证入口和 404。403 归入权限场景。禁用项、外链、重定向、别名、开发占位和未解析的 `/about` 单列。后端新增菜单或动态路由时同步核实并更新快照。离线清单无法发现未同步的远端配置。
+[来源快照](page-routes.json)记录内置管理员菜单和后端动态路由。初始范围有 21 个菜单业务入口、10 个动态业务入口，其中 2 个隐藏详情。核心路由取自 [core.ts](../../src/router/routes/core.ts)，另含 5 个认证入口和 404。403 归入权限场景。禁用项、外链、重定向、别名、开发占位和由 NotFound/about-menu 覆盖的 `/about` 别名 单列。后端新增菜单或动态路由时同步核实并更新快照。离线清单无法发现未同步的远端配置。
 
 `test:pages:check --base` 和增量回放核对相对基准新增的 `src/views/**/*.vue` 与 `src/router/routes/modules/**/*.ts`。已登记依赖、可从登记页追溯的 Vue 子组件和组件清单中的源文件可明确归属。路由模块显式导入的视图优先按页面核对。新增页面需同步来源和登记表。开发占位、重定向等例外在来源快照的 `excluded` 用精确的应用相对文件路径和具体理由记录。代码分析限于静态可识别的导入，拼接路由和后端配置仍需人工核对。
 
@@ -74,7 +74,7 @@ pnpm test:pages:report
 - 两个级联页的 `read-only` 场景在拒绝操作前核对首屏未滚动，页码完整可见。权限提示截图后立即复查分页位置。外框以浏览器像素高度和底界核对，分页控件按原始矩形判断，任何整像素滚动都报错。继续跟踪级联通道 [#270](https://github.com/lunasaw/voglander/issues/270) 和上级平台 [#272](https://github.com/lunasaw/voglander/issues/272)。
 - `ImageCollection/paging` 在筛选字段、字体和页面入场动画就绪后点击下一页，保留浏览器自动横滚、页码在屏及宽度断言，追踪 [#244](https://github.com/lunasaw/voglander/issues/244)。
 - `DeviceList` 与 `DeviceChannelList` 的 `pager-edge` 复验 [#271](https://github.com/lunasaw/voglander/issues/271)。沿用只读账户与初始请求，在滚动前保存完整首屏，以初始页码下沿是否超出白卡父容器作为缺陷判断。截图后收起和恢复筛选，分别记录位置并核对只读权限及请求次数。
-- 用 `pnpm test:pages MediaStreamProxy --case save` 复验常规纠错，等待必填提示完成入场，再次确认前保持零写入。用 `pnpm test:pages:bugs MediaStreamProxy --case quick-correct` 在提交校验重新报错时立即粘贴。核对首次确认次数、再次确认前的写入次数、实际地址及列表读回。两者共用合成数据，分别报告。
+- 用 `pnpm test:pages MediaStreamProxy --case save` 复验常规纠错，等待必填提示完成入场，再次确认前保持零写入。用 `pnpm test:pages MediaStreamProxy --case quick-correct` 在提交校验重新报错时立即粘贴。核对首次确认次数、再次确认前的写入次数、实际地址及列表读回。两者共用合成数据，分别报告。
 
 ## 视觉与缺陷
 
@@ -111,3 +111,7 @@ pnpm test:pages:report
 `rendering.version` 来自运行中的 Chrome，`playwrightVersion` 取自 `@playwright/test` 使用的包。参数仅记录 11 个固定渲染选项，保留启动顺序。复算时去掉 `rendering.sha256`，将其余属性按键排序，按紧凑 JSON 序列化 `[键, 值]` 数组后计算 SHA-256。
 
 私有目录 `.page-reports/<运行目录>/` 保存 `run.json`、可直接打开的 `index.html`、候选图、全视口证据、差异及缺陷实图。展开「步骤与断言」可复制该场景的双视口复跑命令，缺陷自动使用 `test:pages:bugs`。已知缺陷和未选页面单列。失败时核对当前步骤、匹配器状态、未到达步骤与截图、脱敏原因和请求路径模板。保留此前已命名且确认安全的图。任意失败瞬间可能存在敏感输入，不额外拍摄未审查的失败画面。核对完整提交、`dirty=false`、构建、浏览器环境、`inputSha256`、应跑清单、每个视口的步骤、请求及交互与视觉结论。输入摘要覆盖 `pages/` 下的登记表、共享输入及所有页面的契约和场景。每个文件对原始字节计算 SHA-256，再对按相对路径排序的 `[路径, 摘要]` 数组执行紧凑 `JSON.stringify` 和 SHA-256。开发和 QA 需独立核对同一摘要。缺失必验项暂停对应签收，公开回执只写脱敏摘要。
+
+### 会话交叠
+
+设置与页面回归相同的 Apifox 快照后，在仓库根目录运行 `node apps/web-antd/tests/e2e/auth-session.mjs`。使用两个不同的登录规则，分别验证正常刷新、刷新被撤销，以及刷新与退出挂起时的重新登录。核对各请求凭据归属、菜单重新加载次数及旧响应返回后的工作台。两个视口都执行，日志仅记录路径和结果。

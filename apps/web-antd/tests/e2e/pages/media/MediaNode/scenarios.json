@@ -66,19 +66,18 @@
     {
       "id": "escape",
       "title": "空闲新增抽屉支持 Escape",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["list"],
       "snapshots": ["escape"],
       "steps": ["打开节点新增确认焦点", "核对 Escape 关闭"],
       "codes": ["Media:Node:Create"],
-      "issue": "https://github.com/lunasaw/voglander/issues/256",
-      "step": "核对 Escape 关闭",
-      "checkpoint": "escape-effective",
-      "subject": "节点名称框聚焦时 Escape 关闭空闲抽屉",
-      "observed": false,
-      "expected": true,
-      "widths": [1440, 390],
-      "recheck": "双屏检查节点名称框聚焦时 Escape 关闭空闲抽屉"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-effective",
+        "subject": "节点名称框聚焦时 Escape 关闭空闲抽屉",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对 Escape 关闭，核对 escape。"
+      }
     }
   ],
   "dependencies": [

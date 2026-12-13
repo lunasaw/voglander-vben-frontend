@@ -20,7 +20,7 @@
     {
       "id": "append",
       "title": "从部门父行新增下级",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["list", "list", "reject", "save", "updated"],
       "snapshots": ["tree", "rejected", "updated"],
       "steps": [
@@ -28,50 +28,43 @@
         "失败保稿，重试只增加一个同级子项",
         "保存失败不应产生未处理拒绝"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/241",
-      "step": "保存失败不应产生未处理拒绝",
-      "subject": "保存失败不应产生未处理拒绝",
-      "checkpoint": "unhandled-save",
-      "widths": [1440, 390],
-      "expected": 0,
-      "observed": 1,
-      "rejection": {
-        "id": "reject",
-        "step": "失败保稿，重试只增加一个同级子项"
-      },
-      "recheck": "提交被拒一次，错误处理保稿并重试成功，无未处理拒绝"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "unhandled-save",
+        "subject": "保存失败不应产生未处理拒绝",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 保存失败不应产生未处理拒绝，核对 tree、rejected、updated。"
+      }
     },
     {
       "id": "dismiss",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "放弃草稿后恢复焦点，重开无残留",
       "steps": ["放弃草稿后恢复焦点，重开无残留"],
       "responses": ["list", "list", "list"],
       "snapshots": ["first-close", "reopened", "closed"],
-      "issue": "https://github.com/lunasaw/voglander/issues/248",
-      "step": "放弃草稿后恢复焦点，重开无残留",
-      "subject": "放弃草稿后恢复焦点，重开无残留",
-      "checkpoint": "mask-return",
-      "observed": false,
-      "expected": true,
-      "widths": [1440],
-      "recheck": "桌面遮罩关闭与窄屏取消关闭均应归还新增按钮焦点，重开无残留，取消也应恢复焦点"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "mask-return",
+        "subject": "放弃草稿后恢复焦点，重开无残留",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 放弃草稿后恢复焦点，重开无残留，核对 first-close、reopened、closed。"
+      }
     },
     {
       "id": "escape",
       "title": "输入草稿后 Escape 关闭空闲表单",
-      "kind": "defect",
-      "issue": "https://github.com/lunasaw/voglander/issues/256",
-      "step": "输入草稿后 Escape 关闭空闲表单",
-      "checkpoint": "escape-close",
-      "observed": "open",
-      "expected": "closed",
-      "subject": "输入草稿后 Escape 关闭空闲表单",
-      "widths": [1440, 390],
-      "recheck": "焦点位于新增表单文本框，按 Escape 应关闭且无写入",
+      "kind": "interaction",
       "responses": ["list", "list"],
       "snapshots": ["before", "after"],
-      "steps": ["输入草稿后 Escape 关闭空闲表单"]
+      "steps": ["输入草稿后 Escape 关闭空闲表单"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-close",
+        "subject": "输入草稿后 Escape 关闭空闲表单",
+        "expected": "closed",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 输入草稿后 Escape 关闭空闲表单，核对 before、after。"
+      }
     }
   ],
   "dependencies": [

@@ -25,8 +25,8 @@ export async function run(ctx) {
     await expect(box('设备查询')).toBeVisible();
     await expect(box('设备审核')).not.toBeChecked();
   }
-  if (scenario.kind === 'defect') {
-    return step(scenario.subject, async () => {
+  if (scenario.resolvedDefect) {
+    return step(scenario.resolvedDefect.subject, async () => {
       await edit.click();
       await expect(name).toHaveValue('巡检专员');
       await settled();
@@ -50,7 +50,7 @@ export async function run(ctx) {
           'aria-checked',
           String(checked),
         );
-        await ctx.defect(scenario.checkpoint, checked, true);
+        expect(checked).toBe(true);
       } else {
         await expect(box('设备导出')).not.toBeChecked();
         await box('设备导出').click();
@@ -70,11 +70,7 @@ export async function run(ctx) {
           .permissions;
         expect(Array.isArray(ids)).toBe(true);
         if (ids.length > 0) expect(ids).toEqual(['12']);
-        await ctx.defect(
-          scenario.checkpoint,
-          ids.length > 0 ? 'export' : 'empty',
-          'export',
-        );
+        expect(ids.length > 0 ? 'export' : 'empty').toBe('export');
       }
     });
   }

@@ -42,66 +42,62 @@
     {
       "id": "readback",
       "title": "已授设备查询在权限树回填为选中",
-      "kind": "defect",
-      "checkpoint": "permission-readback",
-      "subject": "已授设备查询在权限树回填为选中",
-      "step": "已授设备查询在权限树回填为选中",
-      "issue": "https://github.com/lunasaw/voglander/issues/251",
-      "widths": [1440, 390],
-      "observed": false,
-      "expected": true,
-      "recheck": "双屏核对角色权限回填和保存请求集合，重开后仍一致",
+      "kind": "interaction",
       "responses": ["list", "menus", "menus"],
       "snapshots": ["readback"],
-      "steps": ["核对两条不同记录", "已授设备查询在权限树回填为选中"]
+      "steps": ["核对两条不同记录", "已授设备查询在权限树回填为选中"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/251",
+        "checkpoint": "permission-readback",
+        "subject": "已授设备查询在权限树回填为选中",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 已授设备查询在权限树回填为选中，核对 readback。"
+      }
     },
     {
       "id": "write",
       "title": "勾选导出后写请求包含导出权限",
-      "kind": "defect",
-      "checkpoint": "permission-write",
-      "subject": "勾选导出后写请求包含导出权限",
-      "step": "勾选导出后写请求包含导出权限",
-      "issue": "https://github.com/lunasaw/voglander/issues/251",
-      "widths": [1440, 390],
-      "observed": "empty",
-      "expected": "export",
-      "recheck": "双屏核对角色权限回填和保存请求集合，重开后仍一致",
+      "kind": "interaction",
       "responses": ["unassigned", "menus", "menus", "selectionError"],
       "snapshots": ["write"],
-      "steps": ["核对两条不同记录", "勾选导出后写请求包含导出权限"]
+      "steps": ["核对两条不同记录", "勾选导出后写请求包含导出权限"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/251",
+        "checkpoint": "permission-write",
+        "subject": "勾选导出后写请求包含导出权限",
+        "expected": "export",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 勾选导出后写请求包含导出权限，核对 write。"
+      }
     },
     {
       "id": "dismiss",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "放弃草稿后恢复焦点，重开无残留",
       "steps": ["核对两条不同记录", "放弃草稿后恢复焦点，重开无残留"],
       "responses": ["unassigned", "menus", "menus", "menus", "menus"],
       "snapshots": ["reopened", "closed"],
-      "subject": "放弃草稿后恢复焦点，重开无残留",
-      "step": "放弃草稿后恢复焦点，重开无残留",
-      "issue": "https://github.com/lunasaw/voglander/issues/248",
-      "checkpoint": "focus-return",
-      "observed": "body",
-      "expected": "trigger",
-      "widths": [1440, 390],
-      "recheck": "重新打开新增无旧稿，取消后应聚焦新增按钮"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "focus-return",
+        "subject": "放弃草稿后恢复焦点，重开无残留",
+        "expected": "trigger",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 放弃草稿后恢复焦点，重开无残留，核对 reopened、closed。"
+      }
     },
     {
       "id": "escape",
       "title": "输入草稿后 Escape 关闭空闲表单",
-      "kind": "defect",
-      "issue": "https://github.com/lunasaw/voglander/issues/256",
-      "step": "输入草稿后 Escape 关闭空闲表单",
-      "checkpoint": "escape-close",
-      "observed": "open",
-      "expected": "closed",
-      "subject": "输入草稿后 Escape 关闭空闲表单",
-      "widths": [1440, 390],
-      "recheck": "焦点位于新增表单文本框，按 Escape 应关闭且无写入",
+      "kind": "interaction",
       "responses": ["unassigned", "menus", "menus"],
       "snapshots": ["before", "after"],
-      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"]
+      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-close",
+        "subject": "输入草稿后 Escape 关闭空闲表单",
+        "expected": "closed",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 输入草稿后 Escape 关闭空闲表单，核对 before、after。"
+      }
     }
   ],
   "dependencies": [

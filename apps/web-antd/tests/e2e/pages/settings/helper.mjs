@@ -3,7 +3,6 @@ export function controls({
   expect,
   calls,
   scenario,
-  defect,
   measure,
   release,
   step,
@@ -82,7 +81,7 @@ export function controls({
           await expect(dialog).toHaveAttribute('data-state', 'open');
           await expect(field).toHaveValue('临时草稿');
         }
-        await defect('escape-close', visible ? 'open' : 'closed', 'closed');
+        expect(visible ? 'open' : 'closed').toBe('closed');
         return;
       }
       const bounds = await dialog.boundingBox();
@@ -95,7 +94,7 @@ export function controls({
         'pointer-events',
         'none',
       );
-      const checkMask = scenario.checkpoint === 'mask-return';
+      const checkMask = scenario.resolvedDefect?.checkpoint === 'mask-return';
       if (checkMask) {
         expect(bounds.x > 15).toBe(page.viewportSize().width === 1440);
         await capture('first-close', grid);
@@ -121,9 +120,9 @@ export function controls({
       measure('cancel-restored', focus === 'trigger');
       if (checkMask) {
         await expect(trigger).toBeFocused();
-        await defect('mask-return', first, true);
+        expect(first).toBe(true);
       } else {
-        await defect('focus-return', focus, 'trigger');
+        expect(focus).toBe('trigger');
       }
     });
   }

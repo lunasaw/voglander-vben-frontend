@@ -17,7 +17,7 @@
     {
       "id": "retry",
       "title": "绑定被拒后保稿重试",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["options", "initial", "reject", "bind", "list"],
       "snapshots": ["draft", "retry", "bound"],
       "steps": [
@@ -28,17 +28,12 @@
         "核对未处理的请求异常次数"
       ],
       "codes": ["Cascade:Channel:Create"],
-      "issue": "https://github.com/lunasaw/voglander/issues/241",
-      "checkpoint": "bind-rejection",
-      "widths": [1440, 390],
-      "step": "核对未处理的请求异常次数",
-      "subject": "批量绑定返回 HTTP 403 后与指定失败响应完全一致的未处理拒绝次数",
-      "recheck": "相同合成输入下提示错误、解锁保稿、重试成功读回且无未处理异常",
-      "expected": 0,
-      "observed": 1,
-      "rejection": {
-        "id": "reject",
-        "step": "拒绝后保留选择和内容"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "bind-rejection",
+        "subject": "批量绑定返回 HTTP 403 后与指定失败响应完全一致的未处理拒绝次数",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对未处理的请求异常次数，核对 draft、retry、bound。"
       }
     },
     {

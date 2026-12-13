@@ -87,7 +87,7 @@ export async function run(ctx) {
             ? 'grid'
             : document.activeElement.tagName,
         );
-        await ctx.defect('focus-target', restored, 'grid');
+        expect(restored).toBe('grid');
       });
     }
     await step('空闲取消、Esc、可见遮罩关闭均不提交', async () => {
@@ -175,7 +175,7 @@ export async function run(ctx) {
   });
   if (retry) {
     await step('核对未处理的请求异常次数', async () => {
-      await ctx.defect(scenario.checkpoint, ctx.rejections.length, 0);
+      expect(ctx.rejections.length).toBe(0);
     });
   }
   return undefined;
