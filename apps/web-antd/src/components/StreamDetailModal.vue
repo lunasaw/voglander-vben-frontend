@@ -1253,6 +1253,8 @@ strong {
 
 .player-action-buttons {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: calc(100% - 16px);
   gap: 8px;
   align-items: center;
   margin-left: 16px;
@@ -1267,12 +1269,22 @@ strong {
 .player-action-buttons .ant-btn {
   height: 20px;
   padding: 2px 4px;
-  background: transparent;
-  border: none;
 }
 
-.player-action-buttons .ant-btn:hover {
-  background: #e6f7ff;
-  border-color: #40a9ff;
+.player-action-buttons .ant-btn-primary {
+  color: white;
+  background: #0958d9;
+}
+
+.player-action-buttons .ant-btn-primary:hover {
+  background: #003eb3;
+}
+
+@media (max-width: 640px) {
+  .player-action-buttons {
+    display: flex;
+    max-width: 100%;
+    margin: 8px 0 0;
+  }
 }
 </style>

@@ -375,7 +375,7 @@ async function onStatusChange(
       :placeholder="$t('media.node.selector.placeholder')"
       @node-switch="onNodeSwitch"
       @node-list-loaded="onNodeListLoaded"
-      style="min-width: 300px"
+      :style="{ width: '100%', minWidth: 'min(300px, 100%)' }"
     />
 
     <FormDrawer @success="onRefresh" />

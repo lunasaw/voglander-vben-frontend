@@ -778,7 +778,8 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 .fleet-grid :deep(.vxe-grid--form-wrapper) {
   position: relative;
   padding: 16px 18px 14px;
-  margin-bottom: 12px;
+  /* VXE 按表单高度分配表体和分页空间，不计外边距。 */
+  margin-bottom: 0;
   background: linear-gradient(
     135deg,
     hsl(var(--card)) 0%,
@@ -874,6 +875,25 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 .fleet-grid :deep(.vxe-grid--form-wrapper .ant-btn-primary) {
   font-weight: 600;
   box-shadow: 0 8px 22px -12px hsl(var(--primary) / 80%);
+}
+
+@media (max-width: 640px) {
+  .band-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .stat {
+    min-width: 0;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-val {
+    font-size: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

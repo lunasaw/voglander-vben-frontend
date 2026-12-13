@@ -103,11 +103,15 @@ const [Grid, gridApi] = useVbenVxeGrid({
           if (!hasDevice.value) {
             return { total: 0, items: [] };
           }
-          const resp = await getDeviceChannelPage(
-            { page: page.currentPage, size: page.pageSize },
-            buildChannelPageBody(formValues ?? {}, deviceId.value),
-          );
-          return resp;
+          try {
+            return await getDeviceChannelPage(
+              { page: page.currentPage, size: page.pageSize },
+              buildChannelPageBody(formValues ?? {}, deviceId.value),
+            );
+          } catch (error) {
+            message.error($t('device.channel.loadFailed'));
+            throw error;
+          }
         },
       },
     },
@@ -804,7 +808,8 @@ function goBack() {
 .fleet-grid :deep(.vxe-grid--form-wrapper) {
   position: relative;
   padding: 16px 18px 14px;
-  margin-bottom: 12px;
+  /* VXE 按表单高度分配表体和分页空间，不计外边距。 */
+  margin-bottom: 0;
   background: linear-gradient(
     135deg,
     hsl(var(--card)) 0%,

@@ -4,6 +4,7 @@ import type { PushProxyApi } from '#/api/media/push-proxy';
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { isEqual } from '@vben/utils';
 
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
@@ -47,6 +48,7 @@ const [Form, formApi] = useVbenForm({
 
 const [Drawer, drawerApi] = useVbenDrawer<PushProxyApi.PushProxyVO | undefined>(
   {
+    closeOnPressEscape: true,
     onConfirm: onSubmit,
     onOpenChange(isOpen: boolean) {
       if (isOpen) {
@@ -139,83 +141,93 @@ const [Drawer, drawerApi] = useVbenDrawer<PushProxyApi.PushProxyVO | undefined>(
 );
 
 async function onSubmit() {
-  const { valid } = await formApi.validate();
-  if (valid) {
-    drawerApi.lock();
-    try {
-      const formValues = await formApi.getValues();
-
-      // 构建提交数据
-      const data: Record<string, any> = {
-        ...formValues,
-        // 如果是编辑模式且高级选项被展开，将扩展配置序列化到pushProxyExtendReq字段
-        ...(localFormData.value?.id
-          ? {
-              id: localFormData.value.id as number,
-              ...(formValues.showAdvanced
-                ? {
-                    pushProxyExtendReq: {
-                      vhost: formValues.vhost,
-                      retryCount: formValues.retryCount,
-                      rtpType: formValues.rtpType,
-                      timeoutSec: formValues.timeoutSec,
-                      autoReconnect: formValues.autoReconnect,
-                      retryInterval: formValues.retryInterval,
-                      enableMonitor: formValues.enableMonitor,
-                      qualityThreshold: formValues.qualityThreshold,
-                      maxBitrate: formValues.maxBitrate,
-                      minBitrate: formValues.minBitrate,
-                      enableAuth: formValues.enableAuth,
-                      authUser: formValues.authUser,
-                      authPassword: formValues.authPassword,
-                      autoStop: formValues.autoStop,
-                      autoStopDelay: formValues.autoStopDelay,
-                      priority: formValues.priority,
-                      enableEncrypt: formValues.enableEncrypt,
-                      encryptKey: formValues.encryptKey,
-                    },
-                  }
-                : {}),
-            }
-          : {
-              ...(formValues.showAdvanced
-                ? {
-                    pushProxyExtendReq: {
-                      vhost: formValues.vhost,
-                      retryCount: formValues.retryCount,
-                      rtpType: formValues.rtpType,
-                      timeoutSec: formValues.timeoutSec,
-                      autoReconnect: formValues.autoReconnect,
-                      retryInterval: formValues.retryInterval,
-                      enableMonitor: formValues.enableMonitor,
-                      qualityThreshold: formValues.qualityThreshold,
-                      maxBitrate: formValues.maxBitrate,
-                      minBitrate: formValues.minBitrate,
-                      enableAuth: formValues.enableAuth,
-                      authUser: formValues.authUser,
-                      authPassword: formValues.authPassword,
-                      autoStop: formValues.autoStop,
-                      autoStopDelay: formValues.autoStopDelay,
-                      priority: formValues.priority,
-                      enableEncrypt: formValues.enableEncrypt,
-                      encryptKey: formValues.encryptKey,
-                    },
-                  }
-                : {}),
-            }),
-      };
-
-      await (localFormData.value?.id
-        ? updatePushProxyBusiness(
-            data as PushProxyApi.PushProxyUpdateReq,
-            '更新推流代理',
-          )
-        : createPushProxyWithNode(data as PushProxyApi.PushProxyCreateReq));
-      drawerApi.close();
-      emit('success');
-    } finally {
-      drawerApi.unlock();
+  if (drawerApi.store.state.submitting) return;
+  drawerApi.lock();
+  try {
+    // 本次确认仅适用于点击时的草稿。异步校验中补填的值需要重新确认。
+    const { rawValues, values: formValues } = await formApi.getValueSnapshot();
+    const { errors, valid } = await formApi.validate();
+    if (!valid) {
+      const first = Object.keys(errors)[0];
+      if (first) {
+        formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
+      }
+      return;
     }
+    if (!isEqual(rawValues, await formApi.getRawValues())) return;
+
+    // 构建提交数据
+    const data: Record<string, any> = {
+      ...formValues,
+      // 如果是编辑模式且高级选项被展开，将扩展配置序列化到pushProxyExtendReq字段
+      ...(localFormData.value?.id
+        ? {
+            id: localFormData.value.id as number,
+            ...(formValues.showAdvanced
+              ? {
+                  pushProxyExtendReq: {
+                    vhost: formValues.vhost,
+                    retryCount: formValues.retryCount,
+                    rtpType: formValues.rtpType,
+                    timeoutSec: formValues.timeoutSec,
+                    autoReconnect: formValues.autoReconnect,
+                    retryInterval: formValues.retryInterval,
+                    enableMonitor: formValues.enableMonitor,
+                    qualityThreshold: formValues.qualityThreshold,
+                    maxBitrate: formValues.maxBitrate,
+                    minBitrate: formValues.minBitrate,
+                    enableAuth: formValues.enableAuth,
+                    authUser: formValues.authUser,
+                    authPassword: formValues.authPassword,
+                    autoStop: formValues.autoStop,
+                    autoStopDelay: formValues.autoStopDelay,
+                    priority: formValues.priority,
+                    enableEncrypt: formValues.enableEncrypt,
+                    encryptKey: formValues.encryptKey,
+                  },
+                }
+              : {}),
+          }
+        : {
+            ...(formValues.showAdvanced
+              ? {
+                  pushProxyExtendReq: {
+                    vhost: formValues.vhost,
+                    retryCount: formValues.retryCount,
+                    rtpType: formValues.rtpType,
+                    timeoutSec: formValues.timeoutSec,
+                    autoReconnect: formValues.autoReconnect,
+                    retryInterval: formValues.retryInterval,
+                    enableMonitor: formValues.enableMonitor,
+                    qualityThreshold: formValues.qualityThreshold,
+                    maxBitrate: formValues.maxBitrate,
+                    minBitrate: formValues.minBitrate,
+                    enableAuth: formValues.enableAuth,
+                    authUser: formValues.authUser,
+                    authPassword: formValues.authPassword,
+                    autoStop: formValues.autoStop,
+                    autoStopDelay: formValues.autoStopDelay,
+                    priority: formValues.priority,
+                    enableEncrypt: formValues.enableEncrypt,
+                    encryptKey: formValues.encryptKey,
+                  },
+                }
+              : {}),
+          }),
+    };
+
+    await (localFormData.value?.id
+      ? updatePushProxyBusiness(
+          data as PushProxyApi.PushProxyUpdateReq,
+          '更新推流代理',
+        )
+      : createPushProxyWithNode(data as PushProxyApi.PushProxyCreateReq));
+    drawerApi.close();
+    emit('success');
+  } catch {
+    // 请求层已提示保存错误，保留草稿供用户重试。
+  } finally {
+    drawerApi.unlock();
   }
 }
 

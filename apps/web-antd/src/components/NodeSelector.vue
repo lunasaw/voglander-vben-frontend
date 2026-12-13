@@ -269,13 +269,15 @@ onUnmounted(() => {
 <template>
   <!-- 带容器的完整组件 -->
   <div v-if="showContainer" class="mb-4 rounded-lg bg-white p-4 shadow-sm">
-    <div class="flex items-center justify-between">
+    <div
+      class="flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:justify-between"
+    >
       <div class="flex items-center gap-3">
         <span class="text-lg font-semibold">{{
           title || $t('media.node.selector.title')
         }}</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 flex-col gap-2 md:flex-row md:items-center">
         <span class="shrink-0 text-sm font-medium text-gray-700">
           {{ $t('media.node.query.selectNode') }}:
         </span>

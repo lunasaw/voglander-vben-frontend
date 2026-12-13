@@ -2,6 +2,7 @@
   "menu": "设备管理",
   "title": "GB28181设备列表",
   "channel": {
+    "loadFailed": "通道列表加载失败，请重新查询",
     "title": "通道列表",
     "subtitle": "GB28181 通道实时态势",
     "back": "返回设备列表",

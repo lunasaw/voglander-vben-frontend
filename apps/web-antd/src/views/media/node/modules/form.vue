@@ -23,6 +23,7 @@ const [Form, formApi] = useVbenForm({
 
 const id = ref<number>();
 const [Drawer, drawerApi] = useVbenDrawer<MediaNodeApi.MediaNodeVO>({
+  closeOnPressEscape: true,
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (!valid) return;
