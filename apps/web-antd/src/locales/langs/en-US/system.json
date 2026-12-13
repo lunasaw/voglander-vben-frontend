@@ -88,6 +88,7 @@
     "delete": "Delete Menu"
   },
   "role": {
+    "missingPermissions": "Could not read the existing permissions. Refresh the role list and try again.",
     "title": "Role Management",
     "list": "Role List",
     "name": "Role",

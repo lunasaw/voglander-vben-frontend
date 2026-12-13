@@ -104,6 +104,7 @@ async function onStatusChange(
   newStatus: number,
   row: SystemRoleApi.SystemRole,
 ) {
+  if (!hasGrants(row)) return false;
   const status: Recordable<string> = {
     0: '禁用',
     1: '启用',
@@ -113,14 +114,27 @@ async function onStatusChange(
       `你要将${row.name}的状态切换为 【${status[newStatus.toString()]}】 吗？`,
       `切换状态`,
     );
-    await updateRole(row.id, { name: row.name, status: newStatus });
+    // Role updates replace the permission set, even when only status changed.
+    await updateRole(row.id, {
+      name: row.name,
+      permissions: row.permissions,
+      remark: row.remark,
+      status: newStatus,
+    });
     return true;
   } catch {
     return false;
   }
 }
 
+function hasGrants(row: SystemRoleApi.SystemRole) {
+  if (Array.isArray(row.permissions)) return true;
+  message.error($t('system.role.missingPermissions'));
+  return false;
+}
+
 function onEdit(row: SystemRoleApi.SystemRole) {
+  if (!hasGrants(row)) return;
   formDrawerApi.setData(row).open();
 }
 

@@ -89,6 +89,7 @@
     "delete": "删除菜单"
   },
   "role": {
+    "missingPermissions": "未能读取原有权限，请刷新角色列表后重试。",
     "title": "角色管理",
     "list": "角色列表",
     "name": "角色",
