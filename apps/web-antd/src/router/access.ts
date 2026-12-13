@@ -17,6 +17,9 @@ const forbiddenComponent = () => import('#/views/_core/fallback/forbidden.vue');
 async function generateAccess(options: GenerateMenuAndRoutesOptions) {
   const pageMap: ComponentRecordType = import.meta.glob('../views/**/*.vue');
 
+  // The built-in administrator menu uses /about/index.
+  pageMap['/about/index.vue'] = () => import('#/views/_core/about/index.vue');
+
   const layoutMap: ComponentRecordType = {
     BasicLayout,
     IFrameView,

@@ -13,8 +13,8 @@ export namespace AuthApi {
   }
 
   export interface RefreshTokenResult {
-    data: string;
-    status: number;
+    code: number;
+    data?: { data?: string };
   }
 }
 
@@ -28,21 +28,26 @@ export async function loginApi(data: AuthApi.LoginParams) {
 /**
  * 刷新accessToken
  */
-export async function refreshTokenApi() {
-  return baseRequestClient.post<AuthApi.RefreshTokenResult>(
-    '/auth/refresh',
-    undefined,
-    {
-      withCredentials: true,
-    },
-  );
+export async function refreshTokenApi(token: string) {
+  const response = await baseRequestClient.post<{
+    data: AuthApi.RefreshTokenResult;
+  }>('/auth/refresh', undefined, {
+    headers: { Authorization: `Bearer ${token}` },
+    withCredentials: true,
+  });
+  const next = response.data?.data?.data;
+  if (response.data?.code !== 0 || typeof next !== 'string' || !next.trim()) {
+    throw new Error('Token refresh rejected');
+  }
+  return next.trim();
 }
 
 /**
  * 退出登录
  */
-export async function logoutApi() {
+export async function logoutApi(token: string) {
   return baseRequestClient.post('/auth/logout', undefined, {
+    headers: { Authorization: `Bearer ${token}` },
     withCredentials: true,
   });
 }

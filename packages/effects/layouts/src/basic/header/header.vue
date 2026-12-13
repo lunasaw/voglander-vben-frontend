@@ -65,6 +65,7 @@ const {
   globalLogoutShortcutKey,
   globalSearchShortcutKey,
   preferencesButtonPosition,
+  widgetPosition,
 } = usePreferences();
 const slots = useSlots();
 const { refresh } = useRefresh();
@@ -72,7 +73,7 @@ const { refresh } = useRefresh();
 const showLockInHeader = computed(
   () =>
     preferences.widget.lockScreen &&
-    preferences.widget.lockScreenButtonPosition === 'header',
+    widgetPosition.value.lockScreenButtonPosition === 'header',
 );
 
 const showLogoutInHeader = computed(
@@ -160,25 +161,25 @@ const rightSlots = computed(() => {
     themeToggle: {
       visible:
         preferences.widget.themeToggle &&
-        preferences.widget.themeToggleButtonPosition === 'header',
+        widgetPosition.value.themeToggleButtonPosition === 'header',
       slotName: 'theme-toggle',
     },
     languageToggle: {
       visible:
         preferences.widget.languageToggle &&
-        preferences.widget.languageToggleButtonPosition === 'header',
+        widgetPosition.value.languageToggleButtonPosition === 'header',
       slotName: 'language-toggle',
     },
     timezone: {
       visible:
         preferences.widget.timezone &&
-        preferences.widget.timezoneButtonPosition === 'header',
+        widgetPosition.value.timezoneButtonPosition === 'header',
       slotName: 'timezone',
     },
     fullscreen: {
       visible:
         preferences.widget.fullscreen &&
-        preferences.widget.fullscreenButtonPosition === 'header',
+        widgetPosition.value.fullscreenButtonPosition === 'header',
       slotName: 'fullscreen',
     },
     refresh: {
@@ -196,7 +197,7 @@ const rightSlots = computed(() => {
     lockScreenBtn: {
       visible:
         preferences.widget.lockScreen &&
-        preferences.widget.lockScreenButtonPosition === 'header',
+        widgetPosition.value.lockScreenButtonPosition === 'header',
       slotName: 'lock-screen-btn',
     },
     logoutBtn: {

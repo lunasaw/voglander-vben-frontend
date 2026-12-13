@@ -11,6 +11,7 @@ import { notification } from 'ant-design-vue';
 import { defineStore } from 'pinia';
 
 import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
+import { changeSession, currentSession } from '#/api/session';
 import { $t } from '#/locales';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -33,18 +34,20 @@ export const useAuthStore = defineStore('auth', () => {
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
+      const session = changeSession();
       const { accessToken } = await loginApi(params);
 
       // 如果成功获取到 accessToken
-      if (accessToken) {
+      if (accessToken && session === currentSession()) {
         accessStore.setAccessToken(accessToken);
 
         // 获取用户信息并存储到 accessStore 中
         const [fetchUserInfoResult, accessCodes] = await Promise.all([
-          fetchUserInfo(),
+          getUserInfoApi(),
           getAccessCodesApi(),
         ]);
 
+        if (session !== currentSession()) return { userInfo };
         userInfo = fetchUserInfoResult;
 
         userStore.setUserInfo(userInfo);
@@ -78,11 +81,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(redirect: boolean = true) {
+    const token = accessStore.accessToken;
+    const session = changeSession();
+    accessStore.setAccessToken(null);
     try {
-      await logoutApi();
+      if (token) await logoutApi(token);
     } catch {
       // 不做任何处理
     }
+    if (session !== currentSession()) return;
     resetAllStores();
     accessStore.setLoginExpired(false);
 
@@ -105,7 +112,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
+    const session = currentSession();
     const userInfo = await getUserInfoApi();
+    if (session !== currentSession()) throw new Error('Session changed');
     userStore.setUserInfo(userInfo);
     return userInfo;
   }

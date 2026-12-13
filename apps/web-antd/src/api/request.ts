@@ -7,7 +7,6 @@ import { useAppConfig } from '@vben/hooks';
 import { i18n } from '@vben/locales';
 import { preferences } from '@vben/preferences';
 import {
-  authenticateResponseInterceptor,
   defaultResponseInterceptor,
   errorMessageResponseInterceptor,
   RequestClient,
@@ -20,6 +19,7 @@ import { useAuthStore } from '#/store';
 import { getCurrentNodeKey } from '#/utils/node-state';
 
 import { refreshTokenApi } from './core';
+import { changeSession, currentSession, refreshOnce } from './session';
 
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
@@ -37,26 +37,16 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     console.warn('Access token or refresh token is invalid or expired. ');
     const accessStore = useAccessStore();
     const authStore = useAuthStore();
-    accessStore.setAccessToken(null);
     if (
       preferences.app.loginExpiredMode === 'modal' &&
       accessStore.isAccessChecked
     ) {
+      changeSession();
+      accessStore.setAccessToken(null);
       accessStore.setLoginExpired(true);
     } else {
       await authStore.logout();
     }
-  }
-
-  /**
-   * 刷新token逻辑
-   */
-  async function doRefreshToken() {
-    const accessStore = useAccessStore();
-    const resp = await refreshTokenApi();
-    const newToken = resp.data;
-    accessStore.setAccessToken(newToken);
-    return newToken;
   }
 
   function formatToken(token: null | string) {
@@ -68,6 +58,14 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     fulfilled: async (config) => {
       const accessStore = useAccessStore();
 
+      const request = config as typeof config & { sessionId?: number };
+      if (
+        request.sessionId !== undefined &&
+        request.sessionId !== currentSession()
+      ) {
+        throw new Error('Session changed before retry');
+      }
+      request.sessionId = currentSession();
       config.headers.Authorization = formatToken(accessStore.accessToken);
       config.headers['Accept-Language'] =
         i18n.global.locale.value || preferences.app.locale;
@@ -95,16 +93,49 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     }),
   );
 
-  // token过期的处理
-  client.addResponseInterceptor(
-    authenticateResponseInterceptor({
-      client,
-      doReAuthenticate,
-      doRefreshToken,
-      enableRefreshToken: preferences.app.enableRefreshToken,
-      formatToken,
-    }),
-  );
+  // Keep one refresh per session. A late 401 or refresh must never replay an
+  // old request with a new user's credentials or sign out the new user.
+  client.addResponseInterceptor({
+    rejected: async (error) => {
+      const { config, response } = error;
+      if (response?.status !== 401 || config?.sessionId !== currentSession()) {
+        throw error;
+      }
+      const store = useAccessStore();
+      const token = store.accessToken;
+      if (!token || config.url === '/auth/login') throw error;
+      if (!preferences.app.enableRefreshToken || config.__isRetryRequest) {
+        await doReAuthenticate();
+        throw error;
+      }
+      // Another 401 may already have refreshed this generation.
+      if (config.headers.Authorization === formatToken(token)) {
+        try {
+          await refreshOnce(async () => {
+            const next = await refreshTokenApi(token);
+            if (
+              config.sessionId === currentSession() &&
+              store.accessToken === token
+            ) {
+              store.setAccessToken(next);
+            }
+            return next;
+          });
+        } catch (error_) {
+          if (
+            config.sessionId === currentSession() &&
+            store.accessToken === token
+          ) {
+            await doReAuthenticate();
+          }
+          throw error_;
+        }
+      }
+      if (config.sessionId !== currentSession() || !store.accessToken)
+        throw error;
+      return client.instance.request({ ...config, __isRetryRequest: true });
+    },
+  });
 
   // 通用的错误处理,如果没有进入上面的错误处理逻辑，就会进入这里
   client.addResponseInterceptor(
