@@ -573,6 +573,7 @@ export function inspectPages(
         }
     return {
       route,
+      ...menuInfo(route, shared),
       flow,
       contract,
       cases,
@@ -629,6 +630,8 @@ export function inspectPages(
 
 export function describePage({
   route,
+  menuId,
+  menuPath,
   cases,
   declaredDependencies: dependencies,
   contractSha256,
@@ -648,6 +651,8 @@ export function describePage({
   return {
     id: pageId,
     domain,
+    menuId,
+    menuPath,
     path,
     title: pageTitle,
     kind: pageKind,
@@ -752,10 +757,17 @@ export function selectPages(pages, filters, changed) {
     selected = pages.filter((p) => p.route.id === filters[0]);
   } else if (filters.length === 2 && filters[0] === '--module') {
     selected = pages.filter((p) => p.route.domain === filters[1]);
-  } else assert.equal(filters.length, 0, 'Use a page ID or --module <domain>');
+  } else if (filters.length === 2 && filters[0] === '--menu') {
+    selected = pages.filter((p) => p.menuId === filters[1]);
+  } else
+    assert.equal(
+      filters.length,
+      0,
+      'Use a page ID, --menu <id> or --module <domain>',
+    );
   assert.ok(
     selected.length > 0 || changed?.length === 0,
-    'Unknown page or domain',
+    'Unknown page, menu or domain',
   );
   return { selected, unmapped };
 }
@@ -780,8 +792,78 @@ export function planJobs(pages, bugs, caseId) {
   return jobs;
 }
 
+// Resolve explicit case IDs before filtering. A deferred case is registered
+// but deliberately has no jobs, unlike an unknown or mistyped case.
+export function selectJobs(pages, bugs, caseId, deferredPages = {}) {
+  const deferred = new Map();
+  const jobs = planJobs(pages, bugs, caseId).filter(({ p, scenario }) => {
+    if (bugs) return true;
+    const page = p.route.id;
+    const deferredPage = [page, ...(scenario.extraPages ?? [])].find((id) =>
+      Object.hasOwn(deferredPages, id),
+    );
+    if (!deferredPage) return true;
+    deferred.set(`${page}/${scenario.id}`, {
+      page,
+      caseId: scenario.id,
+      deferredPage,
+      reason: deferredPages[deferredPage],
+    });
+    return false;
+  });
+  const active = new Set(jobs.map((j) => j.p));
+  return {
+    jobs,
+    selected: pages.filter((p) => active.has(p)),
+    deferredCases: [...deferred.values()],
+  };
+}
+
+const publicMenus = {
+  auth: { id: 'Auth', title: '认证入口' },
+  fallback: { id: 'Fallback', title: '兜底页' },
+};
+
+function menuInfo(route, shared) {
+  const parent = publicMenus[route.kind];
+  if (parent)
+    return { menuId: parent.id, menuPath: [parent.title, route.title] };
+  return {
+    menuId: route.groups[0] ?? route.id,
+    menuPath: [
+      ...route.groups.map((key) => shared.groups[key].title),
+      route.title,
+    ],
+  };
+}
+
+export function menuSuites(pages, jobs) {
+  const planned = jobs && new Set(jobs.map((j) => j.scenario));
+  return [...Map.groupBy(pages, (p) => p.menuId)].map(([id, members]) => ({
+    id,
+    title: members[0].menuPath[0],
+    pages: members.map((p) => p.route.id),
+    caseCount: members
+      .flatMap((p) => p.cases)
+      .filter((c) => !planned || planned.has(c)).length,
+  }));
+}
+
 export function checkMenu(registry, shared) {
   assert.ok(object(shared.groups), 'Missing shared menu groups');
+  const { deferredPages = {} } = registry;
+  assert.ok(object(deferredPages), 'Invalid deferredPages');
+  for (const [id, reason] of Object.entries(deferredPages))
+    assert.ok(
+      registry.pages.some((page) => page.id === id) && nonempty(reason),
+      `Invalid deferred page or reason: ${id}`,
+    );
+  for (const { id } of Object.values(publicMenus))
+    assert.ok(
+      !Object.hasOwn(shared.groups, id) &&
+        !registry.pages.some((page) => page.id === id),
+      `Reserved menu ID ${id}`,
+    );
   const paths = new Set(registry.pages.map((r) => r.path));
   for (const [key, group] of Object.entries(shared.groups)) {
     assert.ok(
@@ -796,13 +878,33 @@ export function checkMenu(registry, shared) {
     );
     paths.add(group.path);
   }
-  for (const route of registry.pages.filter((r) => r.kind === 'business')) {
+  const parents = new Map();
+  for (const route of registry.pages) {
     const { groups, menu, id, path, hidden, direct } = route;
+    if (route.kind !== 'business') {
+      assert.ok(
+        groups === undefined || (Array.isArray(groups) && groups.length === 0),
+        `${id} unexpected public group chain`,
+      );
+      continue;
+    }
     assert.ok(
-      list(groups, (key) => Object.hasOwn(shared.groups, key)) &&
+      list(
+        groups,
+        (key) => identifier(key) && Object.hasOwn(shared.groups, key),
+      ) &&
+        (!hidden || groups.length > 0) &&
         new Set(groups).size === groups.length,
       `${id} invalid group chain`,
     );
+    for (const [index, group] of groups.entries()) {
+      const parent = groups[index - 1];
+      assert.ok(
+        !parents.has(group) || parents.get(group) === parent,
+        `Conflicting parent for menu ${group}`,
+      );
+      parents.set(group, parent);
+    }
     if (hidden) {
       const parts = direct?.split('/') ?? [];
       const pattern = path.split('/');
