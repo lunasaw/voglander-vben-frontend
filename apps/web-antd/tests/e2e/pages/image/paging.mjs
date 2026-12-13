@@ -41,7 +41,7 @@ export async function checkBounds(
   target,
   filter,
   snapshot,
-  focusPager = false,
+  checkHorizontalBounds = false,
 ) {
   const inspect = (locator) =>
     locator.evaluate((node) => {
@@ -87,13 +87,11 @@ export async function checkBounds(
     expect(field.width).toBeGreaterThan(0);
     await expect(target).toBeVisible();
     await expect(filter).toBeVisible();
-    // Preserve the viewport as evidence and compare the pager itself when
-    // variable-height task rows above it can reflow on the second page.
-    await capture(snapshot, focusPager ? target : undefined);
+    await capture(snapshot);
   });
   await step(scenario.steps.at(-1), async () => {
     expect(box.width <= width).toBe(true);
-    if (focusPager) {
+    if (checkHorizontalBounds) {
       for (const rect of [box, field]) {
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(width);
@@ -103,7 +101,7 @@ export async function checkBounds(
   });
 }
 
-export async function paging(context, kind) {
+export async function paging(context, kind, checkRow) {
   const { page, expect, step, capture } = context;
   const asset = kind === 'asset';
   const pager = page.locator(asset ? '.asset-page__pagination' : '.vxe-pager');
@@ -145,6 +143,7 @@ export async function paging(context, kind) {
       await expect(active).toBeInViewport({ ratio: 1 });
     }
     if (kind === 'collection') await readyGrid(context, active, 3, 2);
+    await checkRow?.();
     if (!kind) await capture('next', pager);
   });
   if (kind)

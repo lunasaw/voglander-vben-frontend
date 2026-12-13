@@ -31,11 +31,11 @@ export async function run({
     expect(remaining).toBeGreaterThanOrEqual(0);
   }
   if (scenario.id === 'paging') {
-    await paging(
+    return paging(
       { page, expect, step, capture, width, measure, scenario },
       'collection',
+      checkRegionAction,
     );
-    return checkRegionAction();
   }
   const list = page.locator('.collection-page').last();
   const drawer = page.getByRole('dialog');
