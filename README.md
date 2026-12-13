@@ -75,12 +75,11 @@ vue-vben-admin/
 
 ## 快速开始
 
-环境要求：**Node.js >= 20.10.0**、**pnpm >= 9.12.0**。
+使用 `package.json` 指定的 Node.js（`^22.18.0 || ^24.12.0`）和 pnpm 11.16.0。项目使用 pnpm 工作区的 `catalog:`，用 `npm install` 会触发 `EUNSUPPORTEDPROTOCOL`。如已安装 Corepack，可用 `corepack enable pnpm` 启用 pnpm，确保安装和构建的子进程也能找到它。运行 `corepack pnpm --version` 可核对项目锁定版本。
 
 ```bash
 # 1. 安装依赖
-npm i -g corepack
-pnpm install
+pnpm install --frozen-lockfile
 
 # 2. 启动开发服务（主目标 web-antd，默认端口 5666）
 pnpm dev:antd
@@ -90,6 +89,16 @@ pnpm build:antd
 ```
 
 开发态接口走 `/api` 前缀，由 Vite 代理转发至 voglander 后端（默认 `http://0.0.0.0:8081`）。如需对接本地后端，请参考各仓库构建顺序（见根目录 `CLAUDE.md`）。
+
+## 页面回归
+
+安装依赖和本机 Google Chrome 后即可运行。仓库已包含锁定的 Apifox 前端快照，无需设置本机 Mock 路径或启动后端。页面登记、临时使用其他导出和按需批量更新见[页面回归说明](apps/web-antd/tests/e2e/PAGES.md)。
+
+```bash
+pnpm test:pages SystemDept  # 部门管理，覆盖桌面和窄屏
+```
+
+日常小改动和合入 `dev` 只验目标页。仅在获准合入前端主分支 `main` 时，合并前执行[全量页面回归](apps/web-antd/tests/e2e/PAGES.md#主分支合并前)。
 
 ## 代码质量
 

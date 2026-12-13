@@ -25,6 +25,7 @@ export default defineConfig({
     '.npmrc',
     '*-lock.yaml',
     'skills-lock.json',
+    'apps/web-antd/tests/e2e/apifox/*.json',
     '.playwright-mcp',
     'doc',
   ],

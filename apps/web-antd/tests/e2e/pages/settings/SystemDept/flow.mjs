@@ -1,24 +1,31 @@
 import { controls } from '../helper.mjs';
 export async function run(ctx) {
   const { page, expect, step, capture, scenario } = ctx;
-  await controls(ctx).ready();
+  const ui = controls(ctx);
+  await ui.ready();
   const { dialog, grid, rows, action, button, expand, reject, retry, empty } =
-    controls(ctx);
+    ui;
   if (scenario.id === 'empty')
     return step('空树仍可新增部门', async () => {
       await expect(button(page, /新增部门|新建部门|创建部门/)).toBeEnabled();
       await empty();
     });
   const name = dialog.getByRole('textbox', { name: '部门名称' });
-  if (['dismiss', 'escape'].includes(ctx.scenario.id))
-    return controls(ctx).dismiss(button(page, /新增部门/), name);
+  if (['dismiss', 'escape'].includes(scenario.id)) {
+    const trigger = button(page, /新增部门/);
+    await ui.dismiss(trigger, name);
+    if (scenario.id === 'escape')
+      await expect(trigger.and(page.locator(':focus-visible'))).toBeFocused();
+    return undefined;
+  }
+  const addChild = action('新增下级');
   await step('展开父部门并从父项新增下级', async () => {
     await expect(rows.first()).toContainText('研发中心');
     await expand('平台组');
     await expect(rows.last()).toContainText('运营中心');
     await expect(action(/删\s*除/)).toBeDisabled();
     await capture('tree', grid);
-    await action('新增下级').click();
+    await addChild.click();
     await expect(dialog.locator('.ant-select-selection-item')).toHaveText(
       '研发中心',
     );
@@ -30,11 +37,12 @@ export async function run(ctx) {
     async () => {
       await name.fill('测试组');
       if (scenario.resolvedDefect) {
-        await reject();
+        await reject({ requireMask: true });
         await expect(name).toHaveValue('测试组');
         await capture('rejected', dialog);
       }
       await retry();
+      await expect(addChild).toBeFocused();
       for (const call of ctx.calls.filter((c) => c.method === 'POST')) {
         expect(call.body.parentId).toBe(String(ctx.readFixture('list')[0].id));
         expect(Object.hasOwn(call.body, 'pid')).toBe(false);

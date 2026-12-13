@@ -26,7 +26,7 @@ export function controls({
       await grid.locator('.vxe-cell--tree-btn:visible').first().click();
     await expect(target).toHaveCount(1);
   }
-  async function reject() {
+  async function reject({ requireMask = false } = {}) {
     const key = scenario.responses.find((k) =>
       ['nameError', 'reject', 'selectionError'].includes(k),
     );
@@ -38,11 +38,25 @@ export function controls({
     const box = await submit.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.keyboard.press('Escape');
+    const expectLocked = async () => {
+      await expect(dialog).toBeVisible();
+      await expect(cancel).toBeDisabled();
+      expect(writes()).toEqual([key]);
+    };
     const bounds = await dialog.boundingBox();
-    if (bounds.x > 15) await page.mouse.click(8, 350);
-    await expect(dialog).toBeVisible();
-    await expect(cancel).toBeDisabled();
-    expect(writes()).toEqual([key]);
+    if (requireMask) {
+      await expectLocked();
+      // 窄屏左右仅留 10px。点击弹窗下方的真实遮罩，单独核对 Escape 和指针操作。
+      await page.locator('[data-dismissable-modal]:visible').click({
+        position: {
+          x: bounds.x + bounds.width / 2,
+          y: (bounds.y + bounds.height + page.viewportSize().height) / 2,
+        },
+      });
+    } else if (bounds.x > 15) {
+      await page.mouse.click(8, 350);
+    }
+    await expectLocked();
     await release(key);
     await expect(
       page.getByText('内部服务器错误，请稍后再试。', { exact: true }).first(),

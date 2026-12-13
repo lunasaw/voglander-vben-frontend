@@ -37,13 +37,51 @@ export function loadApifox(
   file = process.env.VOG_APIFOX_CONTRACT,
   expected = process.env.VOG_APIFOX_SHA256,
 ) {
-  assert.ok(file, 'Set VOG_APIFOX_CONTRACT to the frozen Voglander export');
+  if (file === undefined) return loadBundledApifox(undefined, expected);
+  assert.ok(file, 'VOG_APIFOX_CONTRACT must name a frozen Voglander export');
+  return readSnapshot(file, expected);
+}
+
+export function loadBundledApifox(
+  directory = new URL('apifox/', import.meta.url),
+  expected,
+) {
+  const lock = parseInput(
+    readFileSync(new URL('lock.json', directory)),
+    'Apifox lock',
+  );
+  assert.ok(lock && typeof lock === 'object', 'Missing Apifox lock');
+  return readSnapshot(new URL('contract.json', directory), expected, lock);
+}
+
+function readSnapshot(file, expected, lock) {
   const bytes = readFileSync(file);
   const sha256 = digest(bytes);
+  if (lock) assert.equal(sha256, lock.sha256, 'Apifox lock SHA-256 mismatch');
   if (expected !== undefined)
     assert.equal(sha256, expected, 'Apifox SHA-256 mismatch');
-  const { projectId, branchId, version, bindings, endpoints, mocks, preview } =
-    parseInput(bytes, 'Apifox export');
+  const {
+    projectId,
+    branchId,
+    version,
+    bindings,
+    endpoints,
+    mocks,
+    preview,
+    exportSha256,
+  } = parseInput(bytes, 'Apifox export');
+  if (lock) {
+    assert.match(
+      exportSha256,
+      /^[a-f0-9]{64}$/,
+      'Invalid Apifox export SHA-256',
+    );
+    assert.deepEqual(
+      lock,
+      { projectId, branchId, version, exportSha256, sha256 },
+      'Apifox lock metadata mismatch',
+    );
+  }
   assert.equal(projectId, 6_629_203);
   assert.equal(branchId, 6_336_767);
   assert.ok(
@@ -97,7 +135,14 @@ export function loadApifox(
     return { ...meta, body: parseInput(r.bodyData, key) };
   }
   return {
-    source: { projectId, branchId, version, sha256 },
+    source: {
+      projectId,
+      branchId,
+      version,
+      sha256,
+      origin: lock ? 'bundled' : 'external',
+      exportSha256: lock ? exportSha256 : sha256,
+    },
     response,
     preview,
     endpoints,

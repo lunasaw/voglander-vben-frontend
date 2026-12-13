@@ -21,7 +21,7 @@ Please delete options that are not relevant.
 > ℹ️ Check all checkboxes - this will indicate that you have done everything in accordance with the rules in [CONTRIBUTING](contributing.md).
 
 - [ ] If you introduce new functionality, document it. You can run documentation with `pnpm run docs:dev` command.
-- [ ] Run the tests with `pnpm test`.
+- [ ] Run the tests for the agreed scope. For a single-page change targeting `dev`, run `pnpm test:pages <PageId>`.
 - [ ] Changes in changelog are generated from PR name. Please, make sure that it explains your changes in an understandable manner. Please, prefix changeset messages with `feat:`, `fix:`, `perf:`, `docs:`, or `chore:`.
 - [ ] My code follows the style guidelines of this project
 - [ ] I have performed a self-review of my own code
@@ -43,7 +43,7 @@ Please delete options that are not relevant.
 | 组件           |         |          |          |          |          |
 | 整页及分类切换 |         |          |          |          |          |
 
-- [页面回归](../apps/web-antd/tests/e2e/PAGES.md)范围与结果，注明增量、全量或缺陷复验
+- [页面回归](../apps/web-antd/tests/e2e/PAGES.md)范围与结果。日常小改动和合入 `dev` 只填目标页面 ID 及结果，仅在合入主分支 `main` 前填写全量回归结果。
 - 候选 SHA、JSON 版本与 SHA-256、构建摘要和 Chrome、Playwright、Node 版本
 - 整页回归的 `rendering.sha256` 与独立 QA 核对结果
 - 同页参照与预期差异

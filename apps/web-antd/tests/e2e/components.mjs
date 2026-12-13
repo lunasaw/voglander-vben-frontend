@@ -100,7 +100,8 @@ function run(mode, selected, context) {
     ),
   );
   const apifox = loadApifox().source;
-  process.env.VOG_APIFOX_CONTRACT = resolve(process.env.VOG_APIFOX_CONTRACT);
+  if (process.env.VOG_APIFOX_CONTRACT !== undefined)
+    process.env.VOG_APIFOX_CONTRACT = resolve(process.env.VOG_APIFOX_CONTRACT);
   process.env.VOG_APIFOX_SHA256 = apifox.sha256;
   const run = {
     apifox,
