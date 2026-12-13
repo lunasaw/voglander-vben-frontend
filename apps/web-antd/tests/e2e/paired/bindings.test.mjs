@@ -6,7 +6,7 @@ import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { loadApifox, validatePromotions } from '../apifox.mjs';
+import { bindPage, loadApifox, validatePromotions } from '../apifox.mjs';
 import {
   describePage,
   inspectPages,
@@ -21,6 +21,7 @@ import {
   receipt,
 } from '../request-cases.mjs';
 import { fromApifox } from './bindings.mjs';
+import { projection } from './projections.mjs';
 import { pairedSuite } from './suite.mjs';
 
 const snapshot = loadApifox();
@@ -237,4 +238,48 @@ await test('a missing request definition blocks paired registration before launc
     () => pairedSuite(suite, incomplete),
     /Missing Apifox request definition/,
   );
+});
+
+await test('only projected cases enforce the new role and department formats', () => {
+  const current = loadApifox(undefined, undefined, { promote: true });
+  const originalRun = () => undefined;
+  function select(source, name, id) {
+    const page = suite.pages.find((p) => p.route.id === name);
+    const scenario = page.cases.find((item) => item.id === id);
+    const bound = bindPage(source, name, scenario, page.contract);
+    const run = projection(source, name, scenario, bound, originalRun);
+    return { run, inputs: bound.contract.responses };
+  }
+  for (const id of ['readback', 'write']) {
+    const historical = select(snapshot, 'SystemRole', id);
+    const projected = select(current, 'SystemRole', id);
+    assert.equal(historical.run, originalRun);
+    assert.notEqual(projected.run, originalRun);
+    const source = id === 'readback' ? 'list' : 'unassigned';
+    const role = (inputs) => inputs[source].body.data.items[0];
+    assert.equal(typeof role(historical.inputs).id, 'string');
+    assert.equal(typeof role(projected.inputs).id, 'number');
+    assert.equal(
+      role(projected.inputs).permissions.every(Number.isSafeInteger),
+      true,
+    );
+  }
+  assert.equal(select(current, 'SystemRole', 'paging').run, originalRun);
+  for (const id of ['create', 'append']) {
+    const historical = select(snapshot, 'SystemDept', id);
+    const projected = select(current, 'SystemDept', id);
+    assert.equal(historical.run, originalRun);
+    assert.notEqual(projected.run, originalRun);
+    const parent = projected.inputs.list.body.data[0];
+    for (const key of id === 'create' ? ['save'] : ['save', 'reject']) {
+      const legacy = historical.inputs[key].request;
+      const request = projected.inputs[key].request;
+      assert.ok(Number.isSafeInteger(legacy.pid));
+      assert.equal(request.parentId, parent.id);
+      assert.equal(typeof request.parentId, 'string');
+      assert.ok(!Object.hasOwn(request, 'pid'));
+      assert.equal(request.name, legacy.name);
+      assert.equal(request.status, legacy.status);
+    }
+  }
 });

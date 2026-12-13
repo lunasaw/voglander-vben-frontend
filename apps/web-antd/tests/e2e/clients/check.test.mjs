@@ -191,3 +191,117 @@ await test('every exported variable is sourced from a Mock field and used by a c
     /Invalid variable source/,
   );
 });
+
+await test('literal request cases cannot shadow dynamic preview identifiers', () => {
+  const source = snapshot();
+  const operations = new Set(
+    source.requestCases.map((item) => item.endpointId),
+  );
+  const dynamic = catalog({ ...source, requestCases: [] }).filter(
+    (row) =>
+      operations.has(row.id) &&
+      row.input.variables?.length &&
+      !row.input.symbolic,
+  );
+  assert.ok(dynamic.length > 0);
+  const all = catalog(source);
+  for (const row of dynamic) {
+    const preview = all.find((entry) => entry.id === row.id && !entry.caseId);
+    assert.deepEqual(preview.input.variables, row.input.variables);
+    assert.equal(preview.input.pathname, row.input.pathname);
+    assert.equal(
+      all.filter((entry) => entry.id === row.id && entry.caseId).length,
+      source.requestCases.filter((item) => item.endpointId === row.id).length,
+    );
+  }
+});
+
+await test('case authorization, entire query and absence of a payload survive client argument selection', () => {
+  const source = snapshot();
+  const rows = catalog(source).filter((row) => row.caseId);
+  const byId = new Map(
+    source.requestCases.map((item) => [item.id, item.customHttpRequest]),
+  );
+  for (const row of rows) {
+    const original = byId.get(row.caseId);
+    assert.equal(row.requestContract.auth, original.auth.type);
+    assert.deepEqual(row.requestContract.query, [
+      ...new URL(original.path, origin).searchParams,
+    ]);
+    assert.equal(row.requestContract.body, original.requestBody.type);
+  }
+  const secured = rows.find(
+    (row) =>
+      row.method === 'GET' &&
+      row.requestContract.auth === 'bearer' &&
+      row.requestContract.query.length > 0 &&
+      row.requestContract.body === 'none' &&
+      !row.input.lastEvent &&
+      !row.input.key,
+  );
+  const anonymous = rows.find(
+    (row) => row.method === 'GET' && row.requestContract.auth === 'noauth',
+  );
+  assert.ok(secured && anonymous);
+  const credential = `Bearer ${secured.input.token}`;
+  function check(row, auth, query = row.requestContract.query, payload = null) {
+    const url = new URL(`/api${row.input.pathname}`, origin);
+    url.search = new URLSearchParams(query).toString();
+    return verifyRequest(row, {
+      method: () => row.method,
+      url: () => url.href,
+      headers: () =>
+        auth === undefined ? Object.create(null) : { authorization: auth },
+      postDataBuffer: () => payload,
+    }).issues;
+  }
+  assert.deepEqual(check(secured, credential), []);
+  assert.deepEqual(check(anonymous), []);
+  assert.ok(check(secured).includes('Authorization:missing'));
+  assert.ok(
+    check(secured, credential.slice(0, -1)).includes('Authorization:changed'),
+  );
+  assert.ok(check(anonymous, credential).includes('Authorization:unexpected'));
+  const pairs = secured.requestContract.query;
+  assert.deepEqual(check(secured, credential, pairs.toReversed()), []);
+  for (const extra of [
+    pairs[0],
+    [pairs[0][0], `${pairs[0][1]}x`],
+    ['unexpected', pairs[0][1]],
+  ]) {
+    assert.ok(
+      check(secured, credential, [...pairs, extra]).includes(
+        'query:exact-mismatch',
+      ),
+    );
+  }
+  assert.ok(
+    check(secured, credential, pairs.slice(1)).includes('query:exact-mismatch'),
+  );
+  const extraBody = rows.find(
+    (row) => row.requestContract.body === 'application/json',
+  );
+  assert.ok(
+    check(secured, credential, pairs, responseBytes(extraBody)).includes(
+      'body:unexpected',
+    ),
+  );
+});
+
+await test('an execution failure cannot stand in for an expected business rejection', () => {
+  const errors = catalog(snapshot()).filter(
+    (row) => row.caseId && row.response.status >= 400,
+  );
+  assert.ok(errors.length);
+  for (const rejected of errors)
+    for (const category of [
+      'TypeError',
+      'ReferenceError',
+      'SyntaxError',
+      'RangeError',
+      'AbortError',
+    ])
+      assert.deepEqual(verifyResult(rejected, { rejected: true, category }), [
+        'error:execution',
+      ]);
+});

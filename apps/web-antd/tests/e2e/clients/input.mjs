@@ -5,7 +5,7 @@ import process from 'node:process';
 
 import { loadApifox } from '../apifox.mjs';
 import { digest } from '../page-suite.mjs';
-import { verifyType } from './check.mjs';
+import { origin, verifyType } from './check.mjs';
 import { registry } from './registry.mjs';
 
 export function snapshot(sha = process.env.VOG_APIFOX_SHA256) {
@@ -215,6 +215,21 @@ function requestCase(row, item, source, mocks) {
     row.method,
     `Wrong request case method ${caseId}`,
   );
+  assert.ok(
+    ['bearer', 'noauth'].includes(q.auth?.type),
+    'Unsupported case authorization',
+  );
+  assert.ok(
+    ['application/json', 'none'].includes(q.requestBody?.type),
+    'Unsupported case payload',
+  );
+  // Keep the case oracle separate from the client inputs. Object conversion
+  // and parameter adaptation lose multiplicity and cannot define the check.
+  const requestContract = {
+    auth: q.auth.type,
+    query: [...new URL(q.path, origin).searchParams],
+    body: q.requestBody.type,
+  };
   const response = source.response(key, row.method, q.path.split('?')[0]);
   mediaHeaders(response, mock);
   const input = choose(
@@ -233,6 +248,7 @@ function requestCase(row, item, source, mocks) {
   return {
     ...row,
     caseId,
+    requestContract,
     key,
     response,
     input,
@@ -298,6 +314,7 @@ export function catalog(source) {
     registryIndex.size,
     'Missing Apifox preview operations',
   );
+  const resolve = resolver(source.requestVariables, mocks);
   const explicit = [];
   const seen = new Set();
   for (const item of source.requestCases) {
@@ -307,14 +324,18 @@ export function catalog(source) {
     seen.add(item.id);
     const sample = requestCase(route, item, source, mocks);
     explicit.push(sample);
-    // An additional exact binding never replaces the default preview response.
-    // Prefer a concrete case over a step containing unresolved scenario variables.
-    if (!route.input.caseSource) {
-      route.input = {
-        ...structuredClone(sample.input),
-        caseSource: sample.caseId,
-      };
-    }
+    // Concrete requests and scenario-backed previews have independent jobs.
+    // Keep a scenario URL when its variables resolve against this snapshot.
+    // Replacing it with the first literal case would silently drop the test
+    // of the dynamic identifier, even when both URLs resolve to the same ID.
+    if (route.input.caseSource) continue;
+    const probe = structuredClone(route.input);
+    resolve(probe);
+    if (probe.variables?.length && !hasSymbolicInput(probe)) continue;
+    route.input = {
+      ...structuredClone(sample.input),
+      caseSource: sample.caseId,
+    };
   }
   const projected = new Map(
     explicit.map((item) => [item.id, item.response.body]),
@@ -328,7 +349,6 @@ export function catalog(source) {
     typeof token === 'string' && token.length > 0,
     'Missing Apifox login sample',
   );
-  const resolve = resolver(source.requestVariables, mocks);
   for (const row of [...byId.values(), ...explicit]) {
     fillInputs(row, data, byId, projected, explicit, resolve);
     row.input.token = row.fn === 'loginApi' ? undefined : token;
@@ -494,13 +514,13 @@ function fillInputs(row, data, byId, projected, explicit, resolve) {
   x.pathname = path.replaceAll(/\{(\w+)\}/g, (whole, k) =>
     x.fields[k] ? encodeURIComponent(x.fields[k]) : whole,
   );
-  x.symbolic = JSON.stringify([
-    x.fields,
-    x.query,
-    x.body,
-    x.key,
-    x.node,
-  ]).includes('{{');
+  x.symbolic = hasSymbolicInput(x);
+}
+
+function hasSymbolicInput(x) {
+  return JSON.stringify([x.fields, x.query, x.body, x.key, x.node]).includes(
+    '{{',
+  );
 }
 
 // Accept field selectors, the two declared time conversions and literal

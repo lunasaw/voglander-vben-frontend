@@ -68,7 +68,6 @@ function evidence(job, dir, row) {
   let pending;
   return {
     async onFailure(page) {
-      if (!scenario.paired) return;
       const buffer = await page.screenshot({
         animations: 'disabled',
         caret: 'hide',

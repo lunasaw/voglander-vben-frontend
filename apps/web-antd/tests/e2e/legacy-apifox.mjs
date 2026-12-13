@@ -5,6 +5,7 @@ import { basename, resolve, sep } from 'node:path';
 import process from 'node:process';
 
 import { loadApifox } from './apifox.mjs';
+import { receipt } from './request-cases.mjs';
 
 export const origin = 'http://127.0.0.1:39807';
 
@@ -12,9 +13,25 @@ export const origin = 'http://127.0.0.1:39807';
 // frontend resolve locally. There is no HTTP listener, proxy or route.continue.
 export function legacyReplay(script) {
   const name = basename(new URL(script).pathname, '.mjs');
-  const snapshot = loadApifox();
+  const promote = process.argv.slice(2).includes('--promoted');
+  const snapshot = loadApifox(undefined, undefined, { promote });
+  const { promotions, ...apifox } = snapshot.source;
   const errors = [];
   const calls = [];
+  let finished = false;
+  const report = (status) =>
+    log(
+      JSON.stringify({
+        apifox,
+        script: name,
+        mode: promotions ? 'promoted' : 'historical',
+        status,
+        calls,
+      }),
+    );
+  process.once('exit', () => {
+    if (!finished) report('incomplete');
+  });
   const bootstrap = new Map([
     ['/auth/codes', 'codes'],
     ['/auth/login', 'login'],
@@ -68,17 +85,24 @@ export function legacyReplay(script) {
         const key = selected.includes(':')
           ? selected
           : `legacy:${name}:${selected}`;
-        const { status, body, text, contentType, apifox } = snapshot.response(
-          key,
-          method,
-          path,
-        );
+        const item = snapshot.response(key, method, path);
+        const { status, body, text, contentType } = item;
+        const payload =
+          request.postData() === null ? undefined : request.postDataJSON();
         await route.fulfill({
           status,
           contentType,
           ...(text === undefined ? { json: body } : { body: text }),
         });
-        calls.push(apifox);
+        calls.push(
+          receipt(
+            item,
+            method,
+            new URL(request.url()),
+            payload,
+            request.headers(),
+          ),
+        );
         return undefined;
       } catch (error) {
         const message = `${method} ${pathname} ${error.message.split('\n')[0]}`;
@@ -91,7 +115,8 @@ export function legacyReplay(script) {
   function verify() {
     assert.deepEqual(errors, []);
     assert.ok(calls.length, 'No Apifox calls');
-    log(JSON.stringify({ apifox: snapshot.source, calls }));
+    report('passed');
+    finished = true;
   }
   return { install, verify };
 }

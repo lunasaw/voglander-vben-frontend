@@ -71,6 +71,8 @@
     "test:pages:promoted": "node apps/web-antd/tests/e2e/pages.mjs promoted",
     "test:pages:compatibility": "node apps/web-antd/tests/e2e/pages.mjs compatibility",
     "test:pages:paired": "node apps/web-antd/tests/e2e/pages.mjs paired",
+    "test:legacy": "node apps/web-antd/tests/e2e/legacy-suite.mjs",
+    "test:legacy:promoted": "node apps/web-antd/tests/e2e/legacy-suite.mjs --promoted",
     "test:clients": "node apps/web-antd/tests/e2e/clients/run.mjs",
     "test:clients:unit": "node --test apps/web-antd/tests/e2e/clients/check.test.mjs",
     "test:paired:unit": "node --test apps/web-antd/tests/e2e/paired/*.test.mjs",

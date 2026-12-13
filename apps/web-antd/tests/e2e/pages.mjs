@@ -199,6 +199,10 @@ async function run(
         'Browser session timed out',
       );
     const { shared } = suite;
+    const projections =
+      context.mode === 'promoted'
+        ? await import('./paired/projections.mjs')
+        : undefined;
     report.rendering = renderingInfo(browser, launchOptions, shared);
     saveReport(dir, report);
     write(`Rendering SHA-256: ${report.rendering.sha256}`);
@@ -210,17 +214,28 @@ async function run(
         const flow = scenario.access
           ? access
           : await import(pathToFileURL(p.flow).href);
+        const bound =
+          p.bound?.get(scenario.id) ??
+          bindPage(snapshot, p.route.id, scenario, p.contract);
+        const runFlow = projections
+          ? projections.projection(
+              snapshot,
+              p.route.id,
+              scenario,
+              bound,
+              flow.run,
+            )
+          : flow.run;
         return runCase({
           browser,
           expect,
           ...structuredClone({
             shared,
             route: p.route,
-            ...(p.bound?.get(scenario.id) ??
-              bindPage(snapshot, p.route.id, scenario, p.contract)),
+            ...bound,
             scenario,
           }),
-          run: flow.run,
+          run: runFlow,
           width,
           height,
           dist,

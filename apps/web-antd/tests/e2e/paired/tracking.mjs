@@ -56,6 +56,7 @@ export function registerTracking(
   add(
     {
       id: 'tracking-evidence',
+      fixedTime: true,
       title: '跟踪任务从最新机位回看前一条证据',
       steps: [
         '读取两条观测及路线不可用结果，区分参考线与实际命中',

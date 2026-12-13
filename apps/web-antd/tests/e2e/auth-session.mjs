@@ -306,7 +306,6 @@ async function exercise(browser, viewport, mode) {
       count('/system/menu/permissions'),
       late ? 2 : Number(!revoked),
     );
-    broker.finish();
     assert.deepEqual(result.errors, []);
     assert.equal(count('/auth/login'), late ? 2 : 1);
     await expect.poll(() => delivered).toBe(calls.length);
@@ -332,6 +331,10 @@ async function exercise(browser, viewport, mode) {
         .locator('.ant-notification-notice,.ant-message-notice')
         .first()
         .waitFor({ state: 'hidden' });
+      // The workspace can paint labels before its offline icon requests
+      // finish. Keep the broker active until static assets have settled.
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
       await page.mouse.move(0, 0);
       const options = { animations: 'disabled', caret: 'hide' };
       const name = `${mode}-${viewport.width}x${viewport.height}`;
@@ -362,6 +365,9 @@ async function exercise(browser, viewport, mode) {
       });
       if (!matched) process.exitCode = 1;
     }
+    await broker.drain();
+    broker.finish();
+    assert.deepEqual(result.errors, []);
     row.status = row.images.every((image) => image.matched)
       ? 'passed'
       : 'visual-failed';

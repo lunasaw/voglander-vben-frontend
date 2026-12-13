@@ -85,6 +85,15 @@ export function verifyType(value, schema, field = '$') {
 
 function checkParameters(url, row) {
   const issues = [];
+  if (row.caseId) {
+    const expected = new URLSearchParams(row.requestContract.query);
+    const actual = new URLSearchParams(url.search);
+    // Sorting by key preserves the order and count of repeated values.
+    expected.sort();
+    actual.sort();
+    if (expected.toString() !== actual.toString())
+      issues.push('query:exact-mismatch');
+  }
   for (const definition of row.endpoint.parameters.query) {
     const { name, required, schema } = definition;
     const values = url.searchParams.getAll(name);
@@ -132,6 +141,14 @@ export function verifyRequest(row, request) {
       issues.push(`header.${name}:missing`);
   }
   const bearer = `Bearer ${input.token}`;
+  if (row.caseId) {
+    const { auth, body } = row.requestContract;
+    if (auth === 'bearer' && !headers.authorization)
+      issues.push('Authorization:missing');
+    if (auth === 'noauth' && Object.hasOwn(headers, 'authorization'))
+      issues.push('Authorization:unexpected');
+    if (body === 'none' && bodyBytes?.length) issues.push('body:unexpected');
+  }
   if (headers.authorization && headers.authorization !== bearer)
     issues.push('Authorization:changed');
   if (
@@ -201,6 +218,27 @@ export function verifyRequest(row, request) {
   return {
     issues,
     type,
+    ...(row.caseId && {
+      expectedBodyType: row.requestContract.body,
+      transmittedBytes: bodyBytes?.length ?? 0,
+      emptyJsonObject:
+        type === 'application/json' &&
+        bodyBytes?.length === 2 &&
+        json !== null &&
+        typeof json === 'object' &&
+        !Array.isArray(json) &&
+        Object.keys(json).length === 0,
+      endpointBodyType: spec.type,
+      endpointBodyRequired: spec.required === true,
+      ...(row.requestContract.body === 'none' &&
+        bodyBytes?.length && {
+          endpointAcceptsEmptyObject:
+            spec.type === 'application/json' &&
+            !spec.required &&
+            spec.jsonSchema?.type === 'object' &&
+            verifyType(Object.create(null), spec.jsonSchema).length === 0,
+        }),
+    }),
     method: request.method(),
     authorized: headers.authorization === bearer,
     query: [...url.searchParams.keys()].toSorted(),
@@ -223,6 +261,17 @@ export function verifyResult(row, result) {
   const { response, kind, fn } = row;
   const { body, status } = response;
   if (result.missingExport) return ['export:missing'];
+  if (
+    result.rejected &&
+    [
+      'AbortError',
+      'RangeError',
+      'ReferenceError',
+      'SyntaxError',
+      'TypeError',
+    ].includes(result.category)
+  )
+    return ['error:execution'];
   const wrapped = body !== undefined && Object.hasOwn(body ?? {}, 'code');
   if (row.id === 547_546_914) {
     return result.value?.status === status &&

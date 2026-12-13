@@ -129,10 +129,13 @@ export async function run(ctx) {
     await expect.poll(() => calls.some((c) => c.id === 'empty')).toBe(true);
     expect(readFixture('empty').items).toHaveLength(0);
     await button('+ 新建任务').click();
+    await expect(button(/在线快照/)).toBeFocused();
     await expect(button(/在线快照/)).toHaveAttribute('aria-pressed', 'true');
     await expect(drawer).toContainText('全部授权合成机位');
     const detector = drawer.getByLabel('检测类型');
     await detector.press('ArrowDown');
+    await expect(detector).toBeFocused();
+    await expect(detector).toHaveAttribute('aria-expanded', 'true');
     await expect(
       page.locator(
         '.ant-select-dropdown:visible .ant-select-item-option-active',

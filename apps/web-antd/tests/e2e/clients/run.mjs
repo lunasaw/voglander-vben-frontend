@@ -177,7 +177,22 @@ async function replay(page, row) {
     record.issues.push(...verifyResult(row, result));
     if (record.level === 'export') record.declared = compareReturn(row, result);
     record.outcome = 'resolved';
-    if (result.rejected) record.outcome = 'rejected';
+    if (result.rejected) {
+      record.outcome = 'rejected';
+      const statusChecked = result.status !== undefined;
+      const codeChecked =
+        result.code !== undefined && record.code !== undefined;
+      record.rejection = {
+        statusChecked,
+        codeChecked,
+        ...(statusChecked && {
+          statusMatched: result.status === response.status,
+        }),
+        ...(codeChecked && {
+          codeMatched: String(result.code) === String(record.code),
+        }),
+      };
+    }
     if (
       result.rejected &&
       result.category &&

@@ -103,6 +103,7 @@ export function register({ from, getCase, add, original }) {
         'nextHeld',
         'reset',
         'restart',
+        'resumed',
         ...reads,
       ],
       steps: [
@@ -118,6 +119,7 @@ export function register({ from, getCase, add, original }) {
       nextHeld: { ...next, repeat: false, hold: true },
       reset,
       restart: { ...initial, after: 'reset' },
+      resumed: { ...next, after: 'restart' },
     },
   );
 }
@@ -234,16 +236,29 @@ export async function run(ctx) {
     await wait('restart');
     await expect(event).toHaveCount(1);
     await expect(event).toContainText('设备注册');
-    expect(polls().map((c) => c.query.after)).toEqual(['0', '1', '1', '0']);
+    expect(
+      polls()
+        .slice(0, 4)
+        .map((c) => c.query.after),
+    ).toEqual(['0', '1', '1', '0']);
+    // A live page keeps polling even while Chrome composites its screenshot.
+    // Verify the next cursor after restart and every repeat before teardown.
+    await wait('resumed');
+    await expect(event).toHaveCount(1);
     await capture('registered', event);
   });
   await step(s.steps[2], async () => {
     await page.goBack();
     await expect(page).toHaveURL(/#\/business-settings$/);
     await expect(lab).toBeHidden();
+    const count = polls().length;
+    expect(count).toBeGreaterThanOrEqual(5);
+    for (const call of polls().slice(4)) {
+      expect(call.id).toBe('resumed');
+      expect(call.query.after).toBe(String(readFixture('restart').nextAfter));
+    }
     await tab.click();
     await expect(button(group, '打开协议验证台')).toBeEnabled();
-    const count = polls().length;
     await page.clock.runFor(3100);
     expect(polls()).toHaveLength(count);
     expect(posts()).toEqual([]);
