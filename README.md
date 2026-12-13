@@ -98,7 +98,7 @@ pnpm build:antd
 pnpm test:pages SystemDept  # 部门管理，覆盖桌面和窄屏
 ```
 
-日常小改动和合入 `dev` 只验目标页。仅在获准合入前端主分支 `main` 时，合并前执行[全量页面回归](apps/web-antd/tests/e2e/PAGES.md#主分支合并前)。
+日常页面 PR 在正文单独写一行 `Page-ID: SystemDept`（替换为对应页面 ID），合入 `dev` 只验目标页。前端主分支 `main`（兼容 `master`）的 PR 和每次推送由 [GitHub Actions](apps/web-antd/tests/e2e/PAGES.md#github-actions-在线回归) 在线读取 Apifox 并运行全量页面回归。
 
 ## 代码质量
 
