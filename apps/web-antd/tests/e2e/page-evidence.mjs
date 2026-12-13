@@ -60,12 +60,22 @@ function save(dir, file, data) {
   return file;
 }
 
-function evidence(job, dir, images) {
+function evidence(job, dir, row) {
+  const { images } = row;
   const { p, scenario, width, height } = job;
   const area = scenario.kind === 'defect' ? 'defects' : 'candidates';
   const target = (name) => p.folder + fileName(scenario, name, width, height);
   let pending;
   return {
+    async onFailure(page) {
+      const buffer = await page.screenshot({
+        animations: 'disabled',
+        caret: 'hide',
+      });
+      checkPng(buffer, 'failed viewport');
+      row.failureViewport = save(dir, `failed/${target('failure')}`, buffer);
+      row.failureViewportSha256 = digest(buffer);
+    },
     onViewport({ name, buffer }) {
       assert.ok(
         !pending && scenario.snapshots[images.length] === name,
@@ -120,7 +130,9 @@ export async function compareApproved(job, dir, image, compare) {
     image.status = 'missing';
     return;
   }
-  const baseline = readFileSync(join(dirname(p.flow), 'snapshots', file));
+  const baseline = readFileSync(
+    p.references?.[file] ?? join(dirname(p.flow), 'snapshots', file),
+  );
   assert.equal(
     digest(baseline),
     image.baselineSha256,
@@ -160,7 +172,9 @@ function requestEvidence({ p, scenario }, requests) {
   let error;
   const evidence = requests.map((request) => {
     const { id, method, path, pollElapsedMs } = request ?? {};
-    const item = p.contract.responses[id];
+    const item = (p.bound?.get(scenario.id)?.contract ?? p.contract).responses[
+      id
+    ];
     if (
       !scenario.responses.includes(id) ||
       item?.method !== method ||
@@ -169,7 +183,12 @@ function requestEvidence({ p, scenario }, requests) {
       error ??= 'Unexpected request';
       return { id: '[unexpected]' };
     }
-    const entry = { id, method, path };
+    const entry = {
+      id,
+      method,
+      path,
+      ...(item.hold === 'stream' && { heldUntilClose: true }),
+    };
     const index = queue.indexOf(id);
     if (index !== -1) queue.splice(index, 1);
     else if (item.repeat !== true || method !== 'GET') {
@@ -303,7 +322,7 @@ function errorCategory(message) {
   const request = requestFailure(text);
   if (request) return request;
   const reason = text.match(
-    /^(?:Page error|Reset did not restore the initial request|Unauthorized event subscription|Unexpected (?:WebSocket|request|poll request)|Repeated request|Missing required poll|Unused responses|Unreleased responses|Route handler failed|Different (?:defect|assertion|checkpoint|failure)|New failure on control viewport|Missing (?:screenshots|captures|evidence)|No business steps executed|Missing login request|Incorrect synthetic login payload|Unexpected event stream parameters|Rejected or pending assertion|Executed steps differ from the scenario|Duplicate business step|Incomplete or reordered steps|Missing, failed or pending business assertion|Missing or duplicate steps|Incomplete snapshot sequence|Missing screenshot evidence|Locator capture hidden or outside viewport|Unexpected step|Unfinished step|No business matcher|Browser session timed out|Unexpected (?:login|bootstrap|SSE)|Unfinished assertion)/i,
+    /^(?:Page error|Missing or incorrect Apifox binding|Unexpected session authorization|Reset did not restore the initial request|Unauthorized event subscription|Unexpected Apifox request variant|Unexpected (?:WebSocket|request|poll request)|Repeated request|Missing required poll|Unused responses|Unreleased responses|Route handler failed|Different (?:defect|assertion|checkpoint|failure)|New failure on control viewport|Missing (?:screenshots|captures|evidence)|No business steps executed|Missing login request|Incorrect synthetic login payload|Unexpected event stream parameters|Rejected or pending assertion|Executed steps differ from the scenario|Duplicate business step|Incomplete or reordered steps|Missing, failed or pending business assertion|Missing or duplicate steps|Incomplete snapshot sequence|Missing screenshot evidence|Locator capture hidden or outside viewport|Unexpected step|Unfinished step|No business matcher|Browser session timed out|Unexpected (?:login|bootstrap|SSE)|Unfinished assertion)/i,
   );
   if (reason) return reason[0];
   const matcher = text.match(/\bto[A-Z]\w+\b/);
@@ -318,6 +337,10 @@ export function jobDescription({ p, scenario, width, height }) {
     page: p.route.id,
     path: p.route.path,
     caseId: scenario.id,
+    ...(scenario.paired && {
+      scope:
+        scenario.scope ?? (scenario.compatibility ? 'compatibility' : 'paired'),
+    }),
     title: scenario.title,
     kind: scenario.kind,
     width,
@@ -340,7 +363,7 @@ export async function executeJob(job, dir, play, compare) {
   let result;
   let phase = 'interaction';
   try {
-    result = await play(evidence(job, dir, row.images));
+    result = await play(evidence(job, dir, row));
     phase = 'verification';
     checkOutcome(job, result, row.images);
     row.interaction = result.status;

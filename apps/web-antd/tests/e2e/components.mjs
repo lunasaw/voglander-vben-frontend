@@ -99,7 +99,9 @@ function run(mode, selected, context) {
       viewports.map(({ width, height }) => `${id} ${name} ${width}x${height}`),
     ),
   );
-  const apifox = loadApifox().source;
+  const apifox = loadApifox(undefined, undefined, {
+    promote: mode === 'promoted',
+  }).source;
   process.env.VOG_APIFOX_CONTRACT = resolve(process.env.VOG_APIFOX_CONTRACT);
   process.env.VOG_APIFOX_SHA256 = apifox.sha256;
   const run = {
@@ -122,6 +124,7 @@ function run(mode, selected, context) {
   write(`Report: ${dir}`);
   save('running');
   try {
+    process.env.COMPONENT_PROMOTED = mode === 'promoted' ? '1' : '0';
     process.env.COMPONENT_IDS = selected.map((entry) => entry.id).join(',');
     process.env.COMPONENT_REPORT_DIR = dir;
     process.env.COMPONENT_REPRODUCE_DEFECTS = reproduce ? '1' : '0';
@@ -189,6 +192,7 @@ function main([mode, ...args]) {
       'changed',
       'components',
       'frontend-ui',
+      'promoted',
       'unit',
       'visual',
     ].includes(mode),
