@@ -6,6 +6,8 @@ import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
+import { receipt, uuidV4 } from '../request-cases.mjs';
+
 export const launchOptions = {
   args: [
     '--disable-background-networking',
@@ -163,6 +165,18 @@ function remoteAsset(url, shared, root) {
   return undefined;
 }
 
+// A concurrent response may finish out of order. Every request must still
+// contribute its own binding (including repeated reads and sign-in).
+export function sameBindings(expected, actual) {
+  const ids = (items) =>
+    items
+      .map(({ key, mockId, apiDetailId, originalKey, originalMockId }) =>
+        JSON.stringify([key, mockId, apiDetailId, originalKey, originalMockId]),
+      )
+      .toSorted();
+  return isDeepStrictEqual(ids(expected), ids(actual));
+}
+
 export function createBroker({
   contract,
   scenario,
@@ -203,6 +217,7 @@ export function createBroker({
   const topics = (!scenario.denied && shared.eventTopics?.[route?.id]) || [];
   const held = new Map();
   const repeats = [];
+  const idempotencyKeys = [];
   const streams = new Set();
   const served = new Set();
   const completed = new Set();
@@ -215,6 +230,19 @@ export function createBroker({
     pending.map(({ item }) => `${item.method} ${item.path}`),
   );
   let closing = false;
+  // A final poll can begin just before the last screenshot. Wait for HTTP
+  // deliveries already started before comparing receipts, excluding holds
+  // and subscriptions that intentionally have no completed HTTP response.
+  const inFlight = new Set();
+  async function fulfill(intercept, response) {
+    const delivery = intercept.fulfill(response);
+    inFlight.add(delivery);
+    try {
+      await delivery;
+    } finally {
+      inFlight.delete(delivery);
+    }
+  }
   async function deliver(intercept) {
     const request = intercept.request();
     const url = new URL(request.url());
@@ -312,6 +340,25 @@ export function createBroker({
             };
           repeats.push(match);
         }
+        if (scenario.paired && item.apifox && path !== '/api/auth/login') {
+          const token =
+            globalResponses['POST /api/auth/login']?.body?.data?.accessToken;
+          const ticket = path.startsWith('/api/tianyan/v1/media/');
+          if (
+            !token ||
+            (ticket
+              ? request.headers().authorization !== undefined ||
+                request.headers().referer !== undefined
+              : request.headers().authorization !== `Bearer ${token}`)
+          )
+            errors.push('Unexpected session authorization');
+          if (item.idempotent) {
+            const key = request.headers()['idempotency-key'];
+            call.uuid = uuidV4.test(key);
+            if (!idempotencyKeys.includes(key)) idempotencyKeys.push(key);
+            call.keyIndex = idempotencyKeys.indexOf(key);
+          }
+        }
         calls.push({ id, ...call, ...timing });
         result.requests.push({ id, method, path, ...timing });
         if (item.hold === 'stream') {
@@ -328,13 +375,28 @@ export function createBroker({
           data = { body: Buffer.from(item.base64, 'base64') };
         else if (Object.hasOwn(item, 'text')) data = { body: item.text };
         else data = { json: item.body };
-        await intercept.fulfill({
+        await fulfill(intercept, {
           status: item.status ?? 200,
           ...data,
           ...(item.contentType && { contentType: item.contentType }),
           headers,
         });
-        if (item.apifox) result.apifox.push(item.apifox);
+        if (item.apifox) {
+          const record = receipt(
+            item,
+            method,
+            url,
+            call.body,
+            request.headers(),
+          );
+          result.apifox.push({ ...record, id });
+          if (
+            item.requireRequest &&
+            record.matchingSteps.length === 0 &&
+            record.requestCaseIds.length === 0
+          )
+            errors.push('Unexpected Apifox request variant');
+        }
         completed.add(id);
         return undefined;
       }
@@ -357,9 +419,17 @@ export function createBroker({
         }
         served.add(key);
         result.bootstrap.push(key);
-        const { status, body, contentType, apifox } = globalResponses[key];
-        await intercept.fulfill({ status, json: body, contentType, headers });
-        result.apifox.push(apifox);
+        const { status, body, contentType } = globalResponses[key];
+        await fulfill(intercept, { status, json: body, contentType, headers });
+        result.apifox.push(
+          receipt(
+            globalResponses[key],
+            method,
+            url,
+            call.body,
+            request.headers(),
+          ),
+        );
         return undefined;
       }
       // The browser may reconnect a closed EventSource. A declared stream
@@ -412,7 +482,15 @@ export function createBroker({
     get lastNonPollId() {
       return calls.findLast((call) => call.pollElapsedMs === undefined)?.id;
     },
+    async drain() {
+      closing = true;
+      await Promise.allSettled([...inFlight]);
+    },
     async handle(intercept) {
+      if (closing) {
+        await intercept.abort().catch(() => {});
+        return;
+      }
       try {
         await deliver(intercept);
       } catch (error) {
@@ -442,6 +520,16 @@ export function createBroker({
         )
       ) {
         errors.push(`Missing required poll ${scenario.requirePoll}`);
+      }
+      if (result.apifox && result.bootstrap) {
+        const expected = [
+          ...result.bootstrap.map((key) => globalResponses[key]?.apifox),
+          ...calls
+            .filter((call) => contract.responses[call.id].hold !== 'stream')
+            .map((call) => contract.responses[call.id].apifox),
+        ].filter(Boolean);
+        if (!sameBindings(expected, result.apifox))
+          errors.push('Missing or incorrect Apifox binding');
       }
       if (held.size > 0)
         errors.push(`Unreleased responses ${[...held.keys()].join(', ')}`);
@@ -848,9 +936,12 @@ async function execute({
     // bubbled key timestamps to listener attachment times. Freezing Date.now()
     // can discard real Enter and Escape events in nested controls.
     assert.ok(validTimerMode(scenario), 'unsupported timer mode');
-    await (scenario.timers === 'native'
-      ? page.addInitScript(setDateOrigin, Date.parse(shared.now))
-      : page.clock.install({ time: new Date(shared.now) }));
+    if (scenario.paired && scenario.fixedTime)
+      await page.clock.setFixedTime(new Date(shared.now));
+    else
+      await (scenario.timers === 'native'
+        ? page.addInitScript(setDateOrigin, Date.parse(shared.now))
+        : page.clock.install({ time: new Date(shared.now) }));
     await page.goto(`${origin}/#${entry}`, { waitUntil: 'domcontentloaded' });
     const anonymous = scenario.anonymous ?? route.kind === 'auth';
     if (!anonymous) {
@@ -995,6 +1086,7 @@ async function execute({
     if (onFailure) await onFailure(page, result).catch(() => {});
   } finally {
     clearTimeout(end);
+    await broker.drain();
     broker.finish();
     await context.close();
   }

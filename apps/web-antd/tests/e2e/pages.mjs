@@ -146,8 +146,13 @@ function plan(mode, argv, suite) {
   };
 }
 
-async function run(suite, access, { jobs, selected, context }, source) {
-  const snapshot = loadApifox();
+async function run(
+  suite,
+  access,
+  { jobs, selected, context },
+  source,
+  snapshot = loadApifox(),
+) {
   const report = createReport(
     suite,
     { ...source, ...context, apifox: snapshot.source },
@@ -211,7 +216,8 @@ async function run(suite, access, { jobs, selected, context }, source) {
           ...structuredClone({
             shared,
             route: p.route,
-            ...bindPage(snapshot, p.route.id, scenario, p.contract),
+            ...(p.bound?.get(scenario.id) ??
+              bindPage(snapshot, p.route.id, scenario, p.contract)),
             scenario,
           }),
           run: flow.run,
@@ -280,6 +286,9 @@ async function main([mode, ...args]) {
 pnpm test:pages:bugs [<PageId> [--case <id>] | --module <domain>]
 pnpm test:pages:changed [--base <frontend-ref>]
 pnpm test:pages:all
+pnpm test:pages:paired [<PageId> [--case <id>]]
+pnpm test:pages:promoted [<PageId> [--case <id>]]
+pnpm test:pages:compatibility [<PageId> [--case <id>]]
 上述浏览器入口支持 --dry-run 与 --workers 1|2，默认串行。
 pnpm test:pages:list [--json]
 pnpm test:pages:check [--base <frontend-ref>]
@@ -328,14 +337,26 @@ pnpm test:pages:report [directory]
     );
     return;
   }
-  const selection = plan(mode, args, suite);
+  const paired = mode === 'paired' || mode === 'compatibility';
+  const promote = mode === 'promoted';
+  const snapshot =
+    paired || promote
+      ? loadApifox(undefined, undefined, { promote })
+      : undefined;
+  let target = suite;
+  if (paired) {
+    const { pairedSuite } = await import('./paired/suite.mjs');
+    target = pairedSuite(suite, snapshot, mode === 'compatibility');
+  }
+  const selection = plan(paired || promote ? 'pages' : mode, args, target);
+  selection.context.mode = mode;
   if (selection.dry || selection.jobs.length === 0) {
     if (selection.jobs.length === 0) process.exitCode = 2;
     write('No browser tests executed.');
     return;
   }
   mkdirSync(reports, { recursive: true });
-  await run(suite, access, selection, source);
+  await run(target, access, selection, source, snapshot);
 }
 
 try {

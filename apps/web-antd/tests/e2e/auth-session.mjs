@@ -1,23 +1,47 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import { chromium, expect } from '@playwright/test';
 
 import { loadApifox } from './apifox.mjs';
 import { currentSource, distHash, prepareBuild } from './page-build.mjs';
-import { viewports } from './page-suite.mjs';
+import { digest, viewports } from './page-suite.mjs';
 import { createBroker, launchOptions } from './pages/runtime.mjs';
+import { receipt } from './request-cases.mjs';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
+process.umask(0o077);
+const paired = process.argv.includes('--paired');
+const snapshot = loadApifox();
+if (paired)
+  assert.equal(
+    process.env.VOG_APIFOX_SHA256,
+    snapshot.source.sha256,
+    'Set VOG_APIFOX_SHA256 for paired sessions',
+  );
 const source = currentSource(root);
 const { dist, distSha256 } = prepareBuild(
   root,
   join(root, '.page-reports'),
   source,
 );
-const snapshot = loadApifox();
+const directory = mkdtempSync(join(root, '.page-reports', 'sessions-'));
+const report = {
+  ...source,
+  mode: paired ? 'paired' : 'historical',
+  apifox: snapshot.source,
+  distSha256,
+  results: [],
+  status: 'running',
+};
+const save = () =>
+  writeFileSync(join(directory, 'run.json'), JSON.stringify(report, null, 2));
+console.warn('Report:', directory);
+save();
 const read = (path) =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const shared = read('./pages/shared.json');
@@ -56,6 +80,20 @@ async function exercise(browser, viewport, mode) {
     colorScheme: 'light',
   });
   const result = { blocked: [], errors: [] };
+  const row = {
+    mode,
+    ...viewport,
+    status: 'running',
+    trace: [],
+    steps: [],
+    images: [],
+  };
+  report.results.push(row);
+  const checkpoint = (step) => {
+    row.steps.push(step);
+    save();
+  };
+  let delivered = 0;
   const broker = createBroker({
     scenario: { responses: [] },
     dist,
@@ -109,13 +147,14 @@ async function exercise(browser, viewport, mode) {
         rule = info;
         if (late && n === 0) hold = firstInfo;
         else if (n === (late ? 1 : 0)) {
-          rule = 'auth:info:expired';
+          rule = paired ? 'pair:login:expired' : 'auth:info:expired';
           if (late) hold = expiredInfo;
         } else if (!late) expected = refreshed;
         break;
       }
       case '/auth/refresh': {
-        rule = revoked ? 'auth:refresh:revoked' : 'preview:468952855';
+        const failed = paired ? 'pair:login:revoked' : 'auth:refresh:revoked';
+        rule = revoked ? failed : 'preview:468952855';
         if (late) hold = pendingRefresh;
         break;
       }
@@ -129,7 +168,8 @@ async function exercise(browser, viewport, mode) {
         return route.abort();
       }
     }
-    const { authorization: header } = await request.allHeaders();
+    const headers = await request.allHeaders();
+    const { authorization: header } = headers;
     if (
       url.search ||
       n >= 3 ||
@@ -138,10 +178,46 @@ async function exercise(browser, viewport, mode) {
       result.errors.push(`Unexpected credentials or request at ${path}`);
       return route.abort();
     }
-    const { status, body } = snapshot.response(rule, request.method(), path);
+    if (
+      path === '/auth/login'
+        ? !isDeepStrictEqual(
+            request.postDataJSON(),
+            n === 0 ? credentials : nextCredentials,
+          )
+        : request.postData() !== null
+    ) {
+      result.errors.push(`Unexpected request body ${path}`);
+      return route.abort();
+    }
+    const record = snapshot.response(rule, request.method(), path);
+    const { status, body } = record;
+    const apifox = receipt(
+      record,
+      request.method(),
+      url,
+      request.postData() === null ? undefined : request.postDataJSON(),
+      headers,
+    );
+    if (rule.startsWith('pair:login:') && apifox.matchingSteps.length === 0)
+      result.errors.push('Unexpected session request variant');
+    let owner = 'anonymous';
+    if (expected === first) owner = 'first';
+    else if (expected === refreshed) owner = 'refreshed';
+    else if (expected === second) owner = 'second';
+    const event = {
+      ...apifox,
+      method: request.method(),
+      path,
+      status,
+      code: body.code,
+      session: owner,
+    };
+    row.trace.push(event);
     calls.push(path);
     if (hold) await hold.promise;
-    return route.fulfill({ status, json: body });
+    await route.fulfill({ status, json: body });
+    event.completed = ++delivered;
+    return undefined;
   });
   const account = page.getByPlaceholder('请输入用户名');
   const ready = page.getByText('快捷导航', { exact: true });
@@ -166,6 +242,7 @@ async function exercise(browser, viewport, mode) {
     });
     await page.reload();
     await signIn(credentials);
+    checkpoint('使用第一组契约凭据登录');
     if (late) {
       // One profile request completes the login. The concurrent navigation
       // encounters a 401 only after the workspace becomes operable.
@@ -190,6 +267,7 @@ async function exercise(browser, viewport, mode) {
         page.getByText('是否退出登录？', { exact: true }),
       ).toBeHidden();
       assert.equal(count('/auth/logout'), 0);
+      checkpoint('刷新挂起时取消退出，不发送退出请求');
       await logout.click();
       await page.getByRole('button', { name: /^确\s*认$/ }).click();
       await received('/auth/logout');
@@ -197,6 +275,7 @@ async function exercise(browser, viewport, mode) {
       await ready.waitFor();
       await received('/system/menu/permissions', 2);
       const before = calls.length;
+      checkpoint('确认退出且第二次登录完成，旧刷新与退出仍挂起');
       const done = Promise.all(
         ['/auth/logout', '/auth/refresh'].map((suffix) =>
           page
@@ -210,11 +289,14 @@ async function exercise(browser, viewport, mode) {
       await page.waitForLoadState('networkidle');
       await expect(ready).toBeVisible();
       assert.equal(calls.length, before);
+      checkpoint('迟到响应不覆盖新会话，也不重放旧请求');
     } else if (revoked) {
       await received('/auth/logout');
       await expect(account).toBeVisible();
+      checkpoint('已撤销刷新触发退出并返回登录页');
     } else {
       await ready.waitFor();
+      checkpoint('更新令牌后重试身份请求并进入工作台');
     }
     assert.equal(count('/auth/refresh'), 1);
     assert.equal(count('/auth/logout'), Number(late || revoked));
@@ -226,8 +308,68 @@ async function exercise(browser, viewport, mode) {
     );
     broker.finish();
     assert.deepEqual(result.errors, []);
-    console.warn(mode, viewport.width, 'passed');
+    assert.equal(count('/auth/login'), late ? 2 : 1);
+    await expect.poll(() => delivered).toBe(calls.length);
+    const expired = row.trace.find((e) => e.status === 401);
+    const refresh = row.trace.find((e) => e.path === '/auth/refresh');
+    assert.ok(expired?.path === '/user/info' && expired.code === 600_104);
+    assert.equal(refresh.code, revoked ? 500 : 0);
+    assert.ok(refresh.completed > expired.completed);
+    if (late) {
+      const signInAgain = row.trace.findLast((e) => e.path === '/auth/login');
+      assert.ok(refresh.completed > signInAgain.completed);
+      assert.ok(
+        row.trace.find((e) => e.path === '/auth/logout').completed >
+          signInAgain.completed,
+      );
+    }
+    checkpoint('核对请求体、凭据归属、刷新与退出次数及响应顺序');
+    if (paired) {
+      const state = revoked && !late ? 'signed-out' : 'signed-in';
+      const target = state === 'signed-out' ? account : ready;
+      await expect(target).toBeVisible();
+      await page
+        .locator('.ant-notification-notice,.ant-message-notice')
+        .first()
+        .waitFor({ state: 'hidden' });
+      await page.mouse.move(0, 0);
+      const options = { animations: 'disabled', caret: 'hide' };
+      const name = `${mode}-${viewport.width}x${viewport.height}`;
+      const actual = `${name}-target.png`;
+      const full = `${name}.png`;
+      const targetSha256 = digest(
+        await target.screenshot({ ...options, path: join(directory, actual) }),
+      );
+      const fullSha256 = digest(
+        await page.screenshot({ ...options, path: join(directory, full) }),
+      );
+      const reference = `session-${state}-${viewport.width}x${
+        viewport.height
+      }.png`;
+      const file = new URL(`paired/snapshots/${reference}`, import.meta.url);
+      const expectedSha256 = existsSync(file)
+        ? digest(readFileSync(file))
+        : null;
+      const matched = fullSha256 === expectedSha256;
+      row.images.push({
+        actual,
+        full,
+        targetSha256,
+        fullSha256,
+        reference,
+        expectedSha256,
+        matched,
+      });
+      if (!matched) process.exitCode = 1;
+    }
+    row.status = row.images.every((image) => image.matched)
+      ? 'passed'
+      : 'visual-failed';
+    save();
+    console.warn(mode, viewport.width, row.status);
   } catch (error) {
+    row.status = 'failed';
+    save();
     console.warn({ mode, calls, errors: result.errors });
     throw error;
   } finally {
@@ -245,6 +387,11 @@ try {
   }
   assert.equal(distHash(dist), distSha256);
   assert.deepEqual(currentSource(root), source);
+  report.status = report.results.every((row) => row.status === 'passed')
+    ? 'passed'
+    : 'failed';
 } finally {
   await browser.close();
+  if (report.status === 'running') report.status = 'incomplete';
+  save();
 }

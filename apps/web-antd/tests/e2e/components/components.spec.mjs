@@ -5,6 +5,7 @@ import process from 'node:process';
 import { expect, test } from '@playwright/test';
 
 import { bindComponent, loadApifox } from '../apifox.mjs';
+import { receipt } from '../request-cases.mjs';
 import { buildFixture } from './bundle.mjs';
 import { createReplay, origin } from './replay.mjs';
 
@@ -15,7 +16,9 @@ const html = `<!doctype html>
 <meta charset="UTF-8"><link rel="stylesheet" href="/fixture.css">
 <style>main { max-width: 1024px; padding: 16px; margin: auto; }</style>
 </head><body><main id="app"></main><script type="module" src="/fixture.js"></script></body></html>`;
-const snapshot = loadApifox();
+const snapshot = loadApifox(undefined, undefined, {
+  promote: process.env.COMPONENT_PROMOTED === '1',
+});
 const reproduce = process.env.COMPONENT_REPRODUCE_DEFECTS === '1';
 let bundle;
 test.beforeAll(async () => {
@@ -60,7 +63,8 @@ async function mount(page, scenario, replay, holds) {
       const body =
         request.postData() === null ? undefined : request.postDataJSON();
       const response = replay.consume({ method, url, body });
-      const hold = holds.get(replay.calls.at(-1).id);
+      const call = replay.calls.at(-1);
+      const hold = holds.get(call.id);
       if (hold) {
         hold.pending = true;
         await hold.promise;
@@ -70,6 +74,12 @@ async function mount(page, scenario, replay, holds) {
         json: response.body,
         contentType: response.contentType,
       });
+      assert.ok(response.apifox);
+      Object.assign(
+        call,
+        receipt(response, method, new URL(url), body, request.headers(), ''),
+        { delivered: true },
+      );
     } catch (error) {
       errors.push(error.message);
       await route.abort();
@@ -208,6 +218,10 @@ for (const component of process.env.COMPONENT_IDS.split(',')) {
               .toBeLessThanOrEqual(viewport.width);
             assert.equal(holds.size, 0);
             replay.verify();
+            assert.ok(
+              replay.calls.every((c) => c.delivered),
+              'Undelivered Apifox response',
+            );
             await page.close();
             assert.deepEqual(errors, []);
           } finally {

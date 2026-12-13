@@ -11,7 +11,10 @@ const fromConfig = createRequire(
   path(`${repo}internal/vite-config/package.json`),
 );
 
-export async function buildFixture() {
+export async function buildFixture({
+  entry = path('./fixture.mjs'),
+  context = path('./context.mjs'),
+} = {}) {
   const { default: tailwind } = await import(
     fromConfig.resolve('@tailwindcss/vite')
   );
@@ -36,7 +39,7 @@ export async function buildFixture() {
         { find: /^#\/locales$/, replacement: '@vben/locales' },
         {
           find: /^(?:@vben\/(?:hooks|stores)|#\/store)$/,
-          replacement: path('./context.mjs'),
+          replacement: context,
         },
         { find: '#', replacement: path('../../../src') },
       ],
@@ -44,7 +47,7 @@ export async function buildFixture() {
     build: {
       write: false,
       lib: {
-        entry: path('./fixture.mjs'),
+        entry,
         formats: ['es'],
         fileName: 'fixture',
       },

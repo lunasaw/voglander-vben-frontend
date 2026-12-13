@@ -204,13 +204,16 @@ function overview(report, rows, groups) {
       <p>未选页面 · ${escape(report.notSelected.join('、') || '无')}</p><p>所选页面未安排场景 · ${escape(report.notRunCases.join('、') || '无')}</p></details>`;
 }
 
-function rerun({ page, caseId, kind }) {
+function rerun({ page, caseId, kind }, mode) {
   if (!identifier(page) || !identifier(caseId)) return '';
-  const command = kind === 'defect' ? 'test:pages:bugs' : 'test:pages';
+  const original = kind === 'defect' ? 'test:pages:bugs' : 'test:pages';
+  const command = ['compatibility', 'paired', 'promoted'].includes(mode)
+    ? `test:pages:${mode}`
+    : original;
   return `<p>双视口复跑 <code>pnpm ${command} ${escape(page)} --case ${escape(caseId)}</code></p>`;
 }
 
-function renderRow({ row, n }) {
+function renderRow({ row, n }, mode) {
   const details = [...(row.steps ?? [])];
   for (const a of row.assertions ?? [])
     details.push(`${a.step ?? '步骤外'} · ${a.matcher} · ${a.status}`);
@@ -238,7 +241,7 @@ function renderRow({ row, n }) {
     row.height,
   )}</td><td>${escape(
     row.interaction,
-  )}<details${attention.includes(row.status) ? ' open' : ''}><summary>步骤与断言</summary>${rerun(row)}${details
+  )}<details${attention.includes(row.status) ? ' open' : ''}><summary>步骤与断言</summary>${rerun(row, mode)}${details
     .map((d) => `<p>${escape(d)}</p>`)
     .join('')}</details></td><td>${escape(row.visual)}${row.images
     .map((image) => evidenceLinks(image))
@@ -261,7 +264,7 @@ export function render(report) {
     <a href="#overview">返回概览</a> · ${items.length} 条
     <p>${escape(page.id)} ${escape(page.notes)}</p>
     <table><thead><tr><th>操作与结论</th><th>视口</th><th>交互</th><th>视觉与证据</th></tr></thead>
-    <tbody>${items.map((item) => renderRow(item)).join('')}</tbody></table></section>`,
+    <tbody>${items.map((item) => renderRow(item, report.mode)).join('')}</tbody></table></section>`,
     )
     .join('');
   const failures = report.startupFailures

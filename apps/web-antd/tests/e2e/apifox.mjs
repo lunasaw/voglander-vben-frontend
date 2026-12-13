@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 import { digest, parseInput } from './page-suite.mjs';
+import { indexRequestCases, indexScenarioSteps } from './request-cases.mjs';
 
 function indexById(rows, label) {
   const map = new Map();
@@ -33,17 +34,57 @@ function matchesPath(template, path) {
   );
 }
 
+// Promotions are an opt-in projection over a frozen export. Do not mutate
+// legacy bindings, fall back to a similarly named rule, or follow chains.
+export function validatePromotions(bindings, promotions, rules) {
+  assert.ok(
+    promotions &&
+      typeof promotions === 'object' &&
+      !Array.isArray(promotions) &&
+      Object.keys(promotions).length > 0,
+    'Missing Apifox promotions',
+  );
+  for (const [from, to] of Object.entries(promotions)) {
+    assert.ok(
+      typeof to === 'string' &&
+        Object.hasOwn(bindings, from) &&
+        Object.hasOwn(bindings, to),
+      `Unknown Apifox promotion ${from}`,
+    );
+    assert.ok(
+      !Object.hasOwn(promotions, to) && bindings[from] !== bindings[to],
+      `Chained or self promotion ${from}`,
+    );
+    assert.equal(
+      rules.get(bindings[from]).apiDetailId,
+      rules.get(bindings[to]).apiDetailId,
+      `Promotion changed operation ${from}`,
+    );
+  }
+}
+
 export function loadApifox(
   file = process.env.VOG_APIFOX_CONTRACT,
   expected = process.env.VOG_APIFOX_SHA256,
+  { promote = false } = {},
 ) {
   assert.ok(file, 'Set VOG_APIFOX_CONTRACT to the frozen Voglander export');
   const bytes = readFileSync(file);
   const sha256 = digest(bytes);
   if (expected !== undefined)
     assert.equal(sha256, expected, 'Apifox SHA-256 mismatch');
-  const { projectId, branchId, version, bindings, endpoints, mocks, preview } =
-    parseInput(bytes, 'Apifox export');
+  const {
+    projectId,
+    branchId,
+    version,
+    bindings,
+    endpoints,
+    mocks,
+    preview,
+    promotions,
+    requestCases = [],
+    pairedScenarios = [],
+  } = parseInput(bytes, 'Apifox export');
   assert.equal(projectId, 6_629_203);
   assert.equal(branchId, 6_336_767);
   assert.ok(
@@ -65,7 +106,15 @@ export function loadApifox(
       `Missing Mock or endpoint for ${key}`,
     );
   }
-  function response(key, method, path) {
+  const cases = indexRequestCases(requestCases, bindings, rules);
+  const steps = indexScenarioSteps(pairedScenarios, bindings, rules);
+  if (promote) {
+    assert.equal(expected, sha256, 'Set VOG_APIFOX_SHA256 for promotions');
+    validatePromotions(bindings, promotions, rules);
+  }
+  function response(originalKey, method, path) {
+    const mapped = promote && Object.hasOwn(promotions, originalKey);
+    const key = mapped ? promotions[originalKey] : originalKey;
     assert.ok(Object.hasOwn(bindings, key), `Missing Apifox binding ${key}`);
     const mockId = bindings[key];
     const { apiDetailId, response: r } = rules.get(mockId);
@@ -91,18 +140,37 @@ export function loadApifox(
     const contentType = r.headers?.find(
       (h) => h.key.toLowerCase() === 'content-type',
     )?.value;
-    const meta = { status: r.code, contentType, apifox: { key, mockId } };
+    const apifox = {
+      key,
+      mockId,
+      apiDetailId,
+      ...(mapped && { originalKey, originalMockId: bindings[originalKey] }),
+    };
+    const meta = {
+      status: r.code,
+      contentType,
+      apifox,
+      ...(steps.has(mockId) && { scenarioSteps: steps.get(mockId) }),
+      ...(cases.has(key) && { requestCases: cases.get(key) }),
+    };
     if (r.bodyType === 'raw') return { ...meta, text: r.bodyData };
     assert.equal(r.bodyType, 'json', `Unsupported Apifox body ${key}`);
     return { ...meta, body: parseInput(r.bodyData, key) };
   }
   return {
-    source: { projectId, branchId, version, sha256 },
+    source: {
+      projectId,
+      branchId,
+      version,
+      sha256,
+      ...(promote && { promotions }),
+    },
     response,
     preview,
     endpoints,
     mocks,
     bindings,
+    requestCases,
   };
 }
 
