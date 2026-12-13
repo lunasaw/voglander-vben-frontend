@@ -63,7 +63,6 @@ export async function run(ctx) {
       const tag = card.getByText('已锁定', { exact: true });
       await expect(tag).toBeVisible();
       writes('retry');
-      await capture('evidence', card);
       const right = await card.evaluate(
         (node) => node.getBoundingClientRect().right,
       );
@@ -74,6 +73,28 @@ export async function run(ctx) {
       ctx.measure('tagRight', tagRight);
       expect(tagRight).toBeLessThanOrEqual(right);
       expect(right <= ctx.width).toBe(true);
+      if (ctx.width === 390) {
+        await card.evaluate((el) =>
+          el.scrollIntoView({
+            block: 'center',
+            inline: 'nearest',
+            behavior: 'instant',
+          }),
+        );
+        const image = card.locator('.snapshot');
+        await expect(image).toBeInViewport({ ratio: 1 });
+        await expect
+          .poll(() =>
+            image.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              return el.contains(
+                document.elementFromPoint(box.right - 10, box.bottom - 10),
+              );
+            }),
+          )
+          .toBe(true);
+      }
+      await capture('evidence', card);
     });
   await step('只有南门命中，切回北门不残留抓拍', async () => {
     await scan.click();

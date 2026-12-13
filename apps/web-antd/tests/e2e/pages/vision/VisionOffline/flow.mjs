@@ -22,13 +22,17 @@ export async function run(ctx) {
     if (id === 'disabled') {
       await expect(create).toBeDisabled();
       await visible('请先在左侧「插件管理」启用分析插件');
-      await capture(
-        'disabled',
-        page
-          .locator('.ant-card-body')
-          .filter({ hasText: '使用已有录像时间' })
-          .locator('.form'),
-      );
+      const form = page
+        .locator('.ant-card-body')
+        .filter({ hasText: '使用已有录像时间' })
+        .locator('.form');
+      if (ctx.width === 390) {
+        await form.evaluate((el) =>
+          el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+        );
+        await expect(form).toBeInViewport({ ratio: 1 });
+      }
+      await capture('disabled', form);
     }
     writes();
   });

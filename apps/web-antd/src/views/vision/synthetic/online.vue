@@ -185,6 +185,6 @@ onBeforeUnmount(() => {
 .detection{position:absolute;border:2px solid #ff4962}.detection span{position:absolute;bottom:100%;left:-2px;background:#bd2946;color:white;font-size:12px;padding:1px 5px}
 @keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(620%)}}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #ff586f33}}
-@media(max-width:960px){.columns{grid-template-columns:minmax(0,1fr)}.deck{width:100%;min-height:260px}}
+@media(max-width:960px){.layout{padding-bottom:60px}.columns{grid-template-columns:minmax(0,1fr)}.deck{width:100%;min-height:260px}}
 @media(prefers-reduced-motion:reduce){.pin.hit i,.sweep{animation:none}.map-world{transition:none}}
 </style>

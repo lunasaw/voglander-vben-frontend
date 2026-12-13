@@ -134,6 +134,7 @@ export async function paging(context, kind) {
       );
       await expect(active).toBeInViewport({ ratio: 1 });
     }
+    if (kind === 'collection') await readyGrid(context, active, 3, 2);
     if (!kind) await capture('next', pager);
   });
   if (kind)
