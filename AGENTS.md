@@ -21,5 +21,7 @@
 ## 前端整页回归
 
 - 新增业务页先确定菜单位置，按[页面回归说明](apps/web-antd/tests/e2e/PAGES.md)登记从一级菜单开始的 `groups`、页面、依赖、合成 JSON、交互断言和已审图。每页自动归入一个菜单集合，独立顶级页面显式填写空数组。
-- 单次功能迭代只跑目标页 `pnpm test:pages <PageId>` 的桌面和窄屏场景。菜单集合、增量和全量回归另按需执行。登记完整性用 `pnpm test:pages:check --base origin/dev` 核对。常规回归按登记表的 `deferredPages` 跳过暂缓页及进入暂缓页的跨页场景。已知缺陷另用 `pnpm test:pages:bugs <PageId>` 复验。
+- 日常小改动和单页迭代只验目标页。开发与独立 QA 各运行一次 `pnpm test:pages <PageId>`，覆盖桌面和窄屏。提交、提 PR 和合入 `dev` 都不自动追加菜单、目录、依赖页、增量、组件或全站回归，也不要求用 `--workers 2` 再跑一轮。
+- 仅在获准合入主分支时，合并前对候选版本运行 `pnpm test:pages:all`。前端主分支为 `main`，后端为 `master`。保留 GitHub 必需检查。
+- 登记完整性用 `pnpm test:pages:check --base origin/dev` 核对。常规回归按登记表的 `deferredPages` 跳过暂缓页及进入暂缓页的跨页场景。已知缺陷另用 `pnpm test:pages:bugs <PageId>` 复验。
 - 独立 QA 用干净候选复跑，核对两份报告的 `rendering.sha256`。在原 PR 交代候选提交、输入摘要、构建和实际渲染环境。页面和组件分别列双视口交互与视觉结论，区分局部比图与完整视口留证。首次建图或调整布局要记录同页对照和人工复核范围。空选、漏测、未审图和已知问题逐项说明，保留原用例和预期。

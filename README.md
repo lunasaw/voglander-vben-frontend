@@ -95,9 +95,10 @@ pnpm build:antd
 安装依赖和本机 Google Chrome 后即可运行。仓库已包含锁定的 Apifox 前端快照，无需设置本机 Mock 路径或启动后端。页面登记、临时使用其他导出和按需批量更新见[页面回归说明](apps/web-antd/tests/e2e/PAGES.md)。
 
 ```bash
-pnpm test:pages SystemDept  # 日常迭代只验对应页面
-pnpm test:pages:all         # 按需运行全部未暂缓的常规场景
+pnpm test:pages SystemDept  # 部门管理，覆盖桌面和窄屏
 ```
+
+日常小改动和合入 `dev` 只验目标页。仅在获准合入前端主分支 `main` 时，合并前执行[全量页面回归](apps/web-antd/tests/e2e/PAGES.md#主分支合并前)。
 
 ## 代码质量
 
