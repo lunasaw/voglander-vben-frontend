@@ -309,6 +309,18 @@ export const useVbenVxeGrid = <
     ...rest,
   );
 
+// Legacy responses only contain items. Keep those rows visible without
+// letting VXE present a missing total as zero or inventing a next page.
+export function pageForGrid<T extends { items: unknown[]; total: number }>(
+  result: T,
+  grid: { setGridOptions: (options: VxeTableGridOptions) => void },
+) {
+  const known =
+    Number.isSafeInteger(result.total) && result.total >= result.items.length;
+  grid.setGridOptions({ pagerConfig: { autoHidden: !known } });
+  return known ? result : { items: result.items };
+}
+
 export type OnActionClickParams<T = Recordable<any>> = {
   code: string;
   row: T;

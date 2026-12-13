@@ -16,6 +16,10 @@ node --test apps/web-antd/tests/e2e/apifox.test.mjs
 
 页面和组件的 `run.json` 均记录 `apifox.sha256` 及来源版本。页面 `results[].apifox` 和组件附件 `replay.json` 记录命中的绑定键及 Mock ID。页面的 `inputSha256` 继续用于本地操作和输入变动核对，不能代替导出摘要。
 
+## 管理端契约回归
+
+用含 `fix296`、`fix297`、`fix302` 和对应 `pair` 绑定的冻结导出运行 `pnpm test:pages:management`。沿用页面入口、隔离请求、生产构建与浏览器设置，按桌面和窄屏检查登录拒绝与恢复、角色授权加载、部门父级与横向操作、角色及用户和媒体节点的列表翻页。每项检查精确请求次数与顺序。操作、断言及整屏截图摘要保存在 `.page-reports/management-*/run.json`，同目录的截图用于双视口人工对照。原有页面的自动像素比对仍由 `pnpm test:pages <页面 ID>` 执行。
+
 ## 一次迭代
 
 ```sh

@@ -63,6 +63,7 @@
     "reinstall": "pnpm run clean -- --del-lock && pnpm install",
     "test:benchmark": "vitest bench --run",
     "test:pages": "node apps/web-antd/tests/e2e/pages.mjs pages",
+    "test:pages:management": "node apps/web-antd/tests/e2e/management.mjs",
     "test:pages:list": "node apps/web-antd/tests/e2e/pages.mjs list",
     "test:pages:check": "node apps/web-antd/tests/e2e/pages.mjs check",
     "test:pages:build": "node apps/web-antd/tests/e2e/pages.mjs build",

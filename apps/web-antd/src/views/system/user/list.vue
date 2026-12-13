@@ -13,7 +13,7 @@ import { Plus } from '@vben/icons';
 
 import { Button, message, Modal, Tag } from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
+import { pageForGrid, useVbenVxeGrid } from '#/adapter/vxe-table';
 import { deleteUser, getUserList, updateUser } from '#/api';
 import { $t } from '#/locales';
 
@@ -40,11 +40,12 @@ const [Grid, gridApi] = useVbenVxeGrid({
     proxyConfig: {
       ajax: {
         query: async ({ page }, formValues) => {
-          return await getUserList({
+          const result = await getUserList({
             pageNum: page.currentPage,
             pageSize: page.pageSize,
             ...formValues,
           });
+          return pageForGrid(result, gridApi);
         },
       },
     },

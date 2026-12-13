@@ -1,5 +1,8 @@
 {
   "auth": {
+    "invalidCredentials": "Incorrect username or password. Please try again.",
+    "disabledAccount": "This account is disabled. Contact your administrator.",
+    "loginFailed": "Login failed. Check your credentials and try again.",
     "login": "Login",
     "register": "Register",
     "codeLogin": "Code Login",

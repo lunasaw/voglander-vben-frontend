@@ -25,11 +25,9 @@
       "responses": [
         "unassigned",
         "menus",
-        "menus",
         "nameError",
         "rename",
         "renamed",
-        "menus",
         "menus"
       ],
       "snapshots": ["rejected", "reopened"],
@@ -43,7 +41,7 @@
       "id": "readback",
       "title": "已授设备查询在权限树回填为选中",
       "kind": "interaction",
-      "responses": ["list", "menus", "menus"],
+      "responses": ["list", "menus"],
       "snapshots": ["readback"],
       "steps": ["核对两条不同记录", "已授设备查询在权限树回填为选中"],
       "resolvedDefect": {
@@ -58,7 +56,7 @@
       "id": "write",
       "title": "勾选导出后写请求包含导出权限",
       "kind": "interaction",
-      "responses": ["unassigned", "menus", "menus", "selectionError"],
+      "responses": ["unassigned", "menus", "selectionError"],
       "snapshots": ["write"],
       "steps": ["核对两条不同记录", "勾选导出后写请求包含导出权限"],
       "resolvedDefect": {
@@ -74,7 +72,7 @@
       "kind": "interaction",
       "title": "放弃草稿后恢复焦点，重开无残留",
       "steps": ["核对两条不同记录", "放弃草稿后恢复焦点，重开无残留"],
-      "responses": ["unassigned", "menus", "menus", "menus", "menus"],
+      "responses": ["unassigned", "menus", "menus"],
       "snapshots": ["reopened", "closed"],
       "resolvedDefect": {
         "issue": "https://github.com/lunasaw/voglander/issues/248",
@@ -88,7 +86,7 @@
       "id": "escape",
       "title": "输入草稿后 Escape 关闭空闲表单",
       "kind": "interaction",
-      "responses": ["unassigned", "menus", "menus"],
+      "responses": ["unassigned", "menus"],
       "snapshots": ["before", "after"],
       "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"],
       "resolvedDefect": {

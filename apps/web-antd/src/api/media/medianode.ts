@@ -25,8 +25,6 @@ export namespace MediaNodeApi {
   export interface MediaNodeListResp {
     items: MediaNodeVO[];
     total: number;
-    pageNum: number;
-    pageSize: number;
   }
 
   /** 流媒体节点创建请求 */
@@ -110,7 +108,7 @@ async function getMediaNodeByCondition(
  * 获取节点列表
  */
 async function getMediaNodeList(params?: MediaNodeApi.MediaNodeQueryParams) {
-  return requestClient.get<MediaNodeApi.MediaNodeListResp>(
+  return requestClient.get<MediaNodeApi.MediaNodeVO[]>(
     '/api/v1/mediaNode/list',
     { params },
   );
@@ -120,7 +118,7 @@ async function getMediaNodeList(params?: MediaNodeApi.MediaNodeQueryParams) {
  * 获取启用的节点列表
  */
 async function getEnabledMediaNodeList(signal?: AbortSignal) {
-  return requestClient.get<MediaNodeApi.MediaNodeListResp>(
+  return requestClient.get<MediaNodeApi.MediaNodeVO[]>(
     '/api/v1/mediaNode/listEnabled',
     signal ? { signal, suppressGlobalError: true } : undefined,
   );
@@ -130,7 +128,7 @@ async function getEnabledMediaNodeList(signal?: AbortSignal) {
  * 获取在线的节点列表
  */
 async function getOnlineMediaNodeList() {
-  return requestClient.get<MediaNodeApi.MediaNodeListResp>(
+  return requestClient.get<MediaNodeApi.MediaNodeVO[]>(
     '/api/v1/mediaNode/listOnline',
   );
 }
@@ -163,28 +161,28 @@ async function getSimpleMediaNodePageList(pageNum: number, pageSize: number) {
  * 创建节点
  */
 async function createMediaNode(data: MediaNodeApi.MediaNodeCreateReq) {
-  return requestClient.post<any>('/api/v1/mediaNode/insert', data);
+  return requestClient.post('/api/v1/mediaNode/insert', data);
 }
 
 /**
  * 批量创建节点
  */
 async function createMediaNodeBatch(data: MediaNodeApi.MediaNodeCreateReq[]) {
-  return requestClient.post<any>('/api/v1/mediaNode/insertBatch', data);
+  return requestClient.post('/api/v1/mediaNode/insertBatch', data);
 }
 
 /**
  * 更新节点
  */
 async function updateMediaNode(data: MediaNodeApi.MediaNodeUpdateReq) {
-  return requestClient.put<any>('/api/v1/mediaNode/update', data);
+  return requestClient.put('/api/v1/mediaNode/update', data);
 }
 
 /**
  * 批量更新节点
  */
 async function updateMediaNodeBatch(data: MediaNodeApi.MediaNodeUpdateReq[]) {
-  return requestClient.put<any>('/api/v1/mediaNode/updateBatch', data);
+  return requestClient.put('/api/v1/mediaNode/updateBatch', data);
 }
 
 /**
@@ -199,34 +197,30 @@ async function updateMediaNodeStatus(
   if (keepalive !== undefined) {
     params.keepalive = keepalive;
   }
-  return requestClient.put<any>(
-    `/api/v1/mediaNode/updateStatus/${serverId}`,
-    null,
-    { params },
-  );
+  return requestClient.put(`/api/v1/mediaNode/updateStatus/${serverId}`, null, {
+    params,
+  });
 }
 
 /**
  * 删除节点
  */
 async function deleteMediaNode(id: number) {
-  return requestClient.delete<any>(`/api/v1/mediaNode/delete/${id}`);
+  return requestClient.delete(`/api/v1/mediaNode/delete/${id}`);
 }
 
 /**
  * 根据节点ID删除
  */
 async function deleteMediaNodeByServerId(serverId: string) {
-  return requestClient.delete<any>(
-    `/api/v1/mediaNode/deleteByServerId/${serverId}`,
-  );
+  return requestClient.delete(`/api/v1/mediaNode/deleteByServerId/${serverId}`);
 }
 
 /**
  * 批量删除节点
  */
 async function deleteMediaNodeBatch(ids: number[]) {
-  return requestClient.delete<any>('/api/v1/mediaNode/deleteIds', {
+  return requestClient.delete('/api/v1/mediaNode/deleteIds', {
     data: ids,
   });
 }
@@ -235,7 +229,7 @@ async function deleteMediaNodeBatch(ids: number[]) {
  * 根据条件删除节点
  */
 async function deleteMediaNodeByCondition(condition: MediaNodeApi.MediaNodeVO) {
-  return requestClient.delete<any>('/api/v1/mediaNode/deleteByCondition', {
+  return requestClient.delete('/api/v1/mediaNode/deleteByCondition', {
     data: condition,
   });
 }
