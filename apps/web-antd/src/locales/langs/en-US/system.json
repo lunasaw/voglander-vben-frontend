@@ -88,6 +88,8 @@
     "delete": "Delete Menu"
   },
   "role": {
+    "menuUnavailable": "Menus are unavailable. Please try again.",
+    "retryMenu": "Reload",
     "missingPermissions": "Could not read the existing permissions. Refresh the role list and try again.",
     "title": "Role Management",
     "list": "Role List",

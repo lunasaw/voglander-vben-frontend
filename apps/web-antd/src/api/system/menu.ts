@@ -93,9 +93,10 @@ export namespace SystemMenuApi {
 /**
  * 获取菜单数据列表
  */
-async function getMenuList() {
+async function getMenuList(options?: { suppressGlobalError?: boolean }) {
   return requestClient.get<Array<SystemMenuApi.SystemMenu>>(
     '/system/menu/list',
+    { suppressGlobalError: options?.suppressGlobalError },
   );
 }
 

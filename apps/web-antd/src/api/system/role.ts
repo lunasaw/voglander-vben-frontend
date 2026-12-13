@@ -19,7 +19,7 @@ export namespace SystemRoleApi {
 async function getRoleList(params: Recordable<any>) {
   return requestClient.get<{
     items: SystemRoleApi.SystemRole[];
-    total?: number;
+    total: number;
   }>('/system/role/list', { params });
 }
 

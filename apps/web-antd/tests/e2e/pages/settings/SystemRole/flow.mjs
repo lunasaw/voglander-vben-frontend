@@ -20,7 +20,7 @@ export async function run(ctx) {
   async function settled() {
     await expect
       .poll(() => calls.filter((c) => c.id === 'menus').length)
-      .toBe(2);
+      .toBe(1);
     await expect(dialog.locator('.ant-spin-spinning')).toHaveCount(0);
     await expect(box('设备查询')).toBeVisible();
     await expect(box('设备审核')).not.toBeChecked();

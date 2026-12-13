@@ -3,7 +3,7 @@ import { renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { jobDescription } from './page-evidence.mjs';
-import { describePage, identifier } from './page-suite.mjs';
+import { describePage, identifier, menuSuites } from './page-suite.mjs';
 
 const escape = (value) =>
   String(value ?? '')
@@ -39,6 +39,7 @@ export function createReport(suite, context, selected, jobs) {
     inputSha256: suite.inputSha256,
     hashes: suite.hashes,
     trackedDependencies: suite.trackedDependencies,
+    menuSuites: menuSuites(selected, jobs),
     selected: selected.map((p) => describePage(p)),
     notRunCases: selected.flatMap((p) =>
       p.cases
@@ -196,7 +197,22 @@ function overview(report, rows, groups) {
     })
     .join('');
   const pending = rows.filter(({ row }) => row.status === 'not-run');
+  const menus = report.menuSuites
+    .map(
+      ({ id, title, pages, caseCount }) =>
+        `<li>${escape(title)} · ${escape(id)} · ${pages.length} 页 · ${caseCount} 个场景</li>`,
+    )
+    .join('');
+  const deferred = report.deferredCases ?? [];
+  const reasons = deferred
+    .map(
+      ({ page, caseId, deferredPage, reason }) =>
+        `<li>${escape(page)} / ${escape(caseId)} · ${escape(deferredPage)} · ${escape(reason)}</li>`,
+    )
+    .join('');
   return `<ul class="counts" aria-label="按视口统计">${counts}</ul>${urgent}
+    <details><summary>菜单集合 · ${report.menuSuites.length} 个</summary><ul>${menus}</ul></details>
+    <details><summary>暂缓 · ${deferred.length} 个场景，未计入计划</summary><ul>${reasons}</ul></details>
     <details><summary>按页面跳转 · ${groups.length} 页</summary><nav aria-label="页面索引"><ul class="index">${index}</ul></nav></details>
     <details><summary>已知缺陷 · ${report.knownDefects.length} 项</summary><ul>${defects}</ul></details>
     <details><summary>未执行 · ${pending.length} 条视口记录，未选 ${report.notSelected.length} 页，未安排 ${report.notRunCases.length} 个场景</summary>
@@ -259,7 +275,7 @@ export function render(report) {
         items,
       }) => `<section id="page-${n}" tabindex="-1"><h2>${escape(page.title)} · ${escape(page.path)}</h2>
     <a href="#overview">返回概览</a> · ${items.length} 条
-    <p>${escape(page.id)} ${escape(page.notes)}</p>
+    <p>${escape(page.menuPath.join(' / '))} · ${escape(page.id)} ${escape(page.notes)}</p>
     <table><thead><tr><th>操作与结论</th><th>视口</th><th>交互</th><th>视觉与证据</th></tr></thead>
     <tbody>${items.map((item) => renderRow(item)).join('')}</tbody></table></section>`,
     )

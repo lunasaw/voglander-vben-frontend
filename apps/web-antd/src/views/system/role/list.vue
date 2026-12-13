@@ -12,7 +12,7 @@ import { Plus } from '@vben/icons';
 
 import { Button, message, Modal } from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
+import { pageForGrid, useVbenVxeGrid } from '#/adapter/vxe-table';
 import { deleteRole, getRoleList, updateRole } from '#/api';
 import { $t } from '#/locales';
 
@@ -37,13 +37,14 @@ const [Grid, gridApi] = useVbenVxeGrid({
     proxyConfig: {
       ajax: {
         query: async ({ page }, formValues) => {
-          return await getRoleList({
+          const result = await getRoleList({
             // Keep page for legacy consumers while sending the RoleQueryReq field.
             page: page.currentPage,
             pageNum: page.currentPage,
             pageSize: page.pageSize,
             ...formValues,
           });
+          return pageForGrid(result, gridApi);
         },
       },
     },

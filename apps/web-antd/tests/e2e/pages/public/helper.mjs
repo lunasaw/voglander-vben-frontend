@@ -71,7 +71,7 @@ export async function credentials(ctx, failure) {
   if (failure) {
     await button(page, 'login').click();
     const msg =
-      failure === 'rejected' ? '样例凭据无效' : '样例用户信息读取失败';
+      failure === 'rejected' ? '登录失败，请检查登录信息后重试。' : '样例用户信息读取失败';
     await expect(page.getByText(msg, { exact: true })).toBeVisible();
     await expect(button(page, 'login')).toBeEnabled();
     await expect(account).toHaveValue(username);

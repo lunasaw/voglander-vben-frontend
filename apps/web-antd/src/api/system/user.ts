@@ -35,10 +35,8 @@ export namespace SystemUserApi {
 
   /** 用户列表响应 */
   export interface UserListResp {
-    list: UserVO[];
+    items: UserVO[];
     total: number;
-    pageNum: number;
-    pageSize: number;
   }
 
   /** 用户创建请求 */

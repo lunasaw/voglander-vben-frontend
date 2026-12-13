@@ -35,7 +35,7 @@ export function useSchema(): VbenFormSchema[] {
         valueField: 'id',
         childrenField: 'children',
       },
-      fieldName: 'pid',
+      fieldName: 'parentId',
       label: $t('system.dept.parentDept'),
     },
     {
@@ -75,13 +75,14 @@ export function useSchema(): VbenFormSchema[] {
  * @param onActionClick 表格操作按钮点击事件
  */
 export function useColumns(
-  onActionClick?: OnActionClickFn<SystemDeptApi.SystemDept>,
+  onActionClick: OnActionClickFn<SystemDeptApi.SystemDept>,
+  pinned: boolean,
 ): VxeTableGridOptions<SystemDeptApi.SystemDept>['columns'] {
   return [
     {
       align: 'left',
       field: 'name',
-      fixed: 'left',
+      fixed: pinned ? 'left' : undefined,
       title: $t('system.dept.deptName'),
       treeNode: true,
       width: 150,
@@ -125,7 +126,7 @@ export function useColumns(
         ],
       },
       field: 'operation',
-      fixed: 'right',
+      fixed: pinned ? 'right' : undefined,
       headerAlign: 'center',
       showOverflow: false,
       title: $t('system.dept.operation'),

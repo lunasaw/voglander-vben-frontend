@@ -31,15 +31,18 @@ import { fitsCascadeCard } from './page-grid.mjs';
 import { trackImports } from './page-imports.mjs';
 import { conclude, createReport, render } from './page-report.mjs';
 import {
+  checkMenu,
   checkPng,
   describePage,
   fingerprint,
   fixtures,
   inspectPages,
+  menuSuites,
   parseInput,
   parseOptions,
   planJobs,
   schedule,
+  selectJobs,
   selectPages,
 } from './page-suite.mjs';
 
@@ -245,6 +248,143 @@ test('selection is exact for a page, module or changed view, conservative elsewh
     select([], ['apps/web-antd/tests/e2e/pages/runtime.mjs']).length,
     3,
   );
+});
+
+test('one page belongs to a single root menu, even across domains and nested menus', (t) => {
+  const { input, inspect, registry } = synthetic(t);
+  const { pages: initial } = inspect();
+  assert.deepEqual(
+    menuSuites(initial).map((m) => m.id),
+    ['Books', 'Auth', 'Fallback'],
+  );
+  assert.deepEqual(initial[1].menuPath, ['认证入口', '读物']);
+  assert.deepEqual(initial[2].menuPath, ['兜底页', '读物']);
+  const groups = {
+    Library: {
+      name: 'Library',
+      title: '图书馆',
+      path: '/library',
+      component: '',
+    },
+    Catalog: {
+      name: 'Catalog',
+      title: '分类',
+      path: '/catalog',
+      component: '',
+    },
+  };
+  input('shared.json', { version: 1, groups });
+  const [books] = registry.pages;
+  books.groups = ['Library', 'Catalog'];
+  input('registry.json', registry);
+  const { pages } = inspect();
+  assert.deepEqual(describePage(pages[0]).menuPath, ['图书馆', '分类', '读物']);
+  const other = {
+    ...pages[0],
+    route: { ...books, domain: 'other', id: 'Shelf' },
+  };
+  const all = [...pages, other];
+  const select = (...filters) =>
+    selectPages(all, filters).selected.map((p) => p.route.id);
+  assert.deepEqual(select('--menu', 'Library'), ['Books', 'Shelf']);
+  assert.deepEqual(select('--module', 'books'), ['Books']);
+  assert.deepEqual(select('Books'), ['Books']);
+  assert.throws(() => select('--menu', 'Catalog'));
+  assert.throws(() => select('--menu', 'Unknown'));
+  assert.throws(() => select('--menu', 'Library', 'Books'));
+  const shelf = { ...other.route, groups: ['Catalog'] };
+  assert.throws(
+    () => checkMenu({ pages: [books, shelf] }, { groups }),
+    /parent/,
+  );
+  assert.throws(
+    () => checkMenu({ pages: [{ ...books, id: 'Auth' }] }, { groups }),
+    /Reserved menu/,
+  );
+  assert.throws(
+    () =>
+      checkMenu(
+        { pages: [{ ...books, groups: [], hidden: true }] },
+        { groups },
+      ),
+    /group chain/,
+  );
+  for (const chain of [
+    undefined,
+    ['Unknown'],
+    ['Library', 'Library'],
+    [['Library']],
+  ]) {
+    books.groups = chain;
+    input('registry.json', registry);
+    assert.throws(() => inspect(), /group chain/);
+  }
+});
+
+test('deferred pages and cross-page cases stay in inventory but out of regular viewport counts', (t) => {
+  const { input, inspect, registry } = synthetic(t);
+  for (const deferredPages of [null, [], { Unknown: '待定' }, { Books: ' ' }]) {
+    input('registry.json', { ...registry, deferredPages });
+    assert.throws(() => inspect(), /deferred/);
+  }
+  const deferredPages = { Books: '待确认 <书目>' };
+  input('registry.json', { ...registry, deferredPages });
+  const suite = inspect();
+  const [books, login, missing] = suite.pages;
+  login.cases.push({ ...main, id: 'jump', extraPages: ['Missing', 'Books'] });
+  const { jobs, selected, deferredCases } = selectJobs(
+    suite.pages,
+    false,
+    undefined,
+    deferredPages,
+  );
+  assert.deepEqual(selected, [login, missing]);
+  assert.equal(jobs.length, 4);
+  assert.deepEqual(
+    deferredCases
+      .map((c) => c.caseId)
+      .toSorted((a, b) => a.localeCompare(b, 'en')),
+    ['access-denied', 'access-menu', 'jump', 'main'],
+  );
+  assert.deepEqual(deferredCases.at(-1), {
+    page: 'Login',
+    caseId: 'jump',
+    deferredPage: 'Books',
+    reason: deferredPages.Books,
+  });
+  const report = createReport(
+    suite,
+    { mode: 'all', deferredCases },
+    selected,
+    jobs,
+  );
+  assert.deepEqual(report.notSelected, ['Books']);
+  assert.deepEqual(report.notRunCases, ['Login/jump']);
+  assert.deepEqual(report.menuSuites[0], {
+    id: 'Auth',
+    title: '认证入口',
+    pages: ['Login'],
+    caseCount: 1,
+  });
+  assert.match(render(report), /待确认 &lt;书目&gt;/);
+  assert.match(render(report), /认证入口/);
+  assert.equal(
+    selectJobs([books], false, undefined, deferredPages).jobs.length,
+    0,
+  );
+  assert.equal(
+    selectJobs([login], false, 'jump', deferredPages).jobs.length,
+    0,
+  );
+  assert.throws(
+    () => selectJobs([login], false, 'other', deferredPages),
+    /Unknown case/,
+  );
+  assert.equal(
+    selectJobs([books], true, 'toolbar', deferredPages).jobs.length,
+    2,
+  );
+  assert.equal(selectJobs(suite.pages, false).jobs.length, 12);
 });
 
 function play(job, status = 'passed') {

@@ -9,7 +9,7 @@ import { computed, ref } from 'vue';
 import { Tree, useVbenDrawer } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
-import { Spin } from 'ant-design-vue';
+import { Button, Spin } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import { getMenuList } from '#/api/system/menu';
@@ -28,13 +28,13 @@ const [Form, formApi] = useVbenForm({
 });
 
 const permissions = ref<SystemMenuApi.SystemMenu[]>([]);
-const loadingPermissions = ref(false);
+const menuState = ref<'error' | 'idle' | 'loading' | 'ready'>('idle');
 let menuRequest = 0;
 
 const [Drawer, drawerApi] = useVbenDrawer<SystemRoleApi.SystemRole>({
   closeOnPressEscape: true,
   async onConfirm() {
-    if (loadingPermissions.value || drawerApi.store.state.submitting) return;
+    if (menuState.value !== 'ready' || drawerApi.store.state.submitting) return;
     drawerApi.lock();
     try {
       const { valid } = await formApi.validate();
@@ -53,6 +53,8 @@ const [Drawer, drawerApi] = useVbenDrawer<SystemRoleApi.SystemRole>({
   onOpenChange(isOpen) {
     if (!isOpen) {
       menuRequest++;
+      menuState.value = 'idle';
+      permissions.value = [];
       return;
     }
     const data = drawerApi.getData();
@@ -67,23 +69,27 @@ const [Drawer, drawerApi] = useVbenDrawer<SystemRoleApi.SystemRole>({
         });
       }
       formApi.setFieldValue('permissions', data.permissions ?? []);
-      if (permissions.value.length === 0) void loadPermissions();
     }
-    if (permissions.value.length === 0) void loadPermissions();
+    void loadPermissions();
   },
 });
 
 async function loadPermissions() {
+  if (menuState.value === 'loading') return;
   const request = ++menuRequest;
-  loadingPermissions.value = true;
+  menuState.value = 'loading';
   try {
-    const menus = await getMenuList();
-    if (request === menuRequest) permissions.value = menus;
+    const menus = await getMenuList({ suppressGlobalError: true });
+    if (request !== menuRequest) return;
+    if (!Array.isArray(menus)) {
+      menuState.value = 'error';
+      return;
+    }
+    permissions.value = menus;
+    menuState.value = 'ready';
   } catch {
-    // Keep the role's original grants when the menu service is unavailable.
-    if (request === menuRequest) permissions.value = [];
-  } finally {
-    if (request === menuRequest) loadingPermissions.value = false;
+    // A late failure from another role must not surface in this drawer.
+    if (request === menuRequest) menuState.value = 'error';
   }
 }
 
@@ -133,11 +139,32 @@ function handlePermissionsChange(value: unknown) {
 }
 </script>
 <template>
-  <Drawer :title="getDrawerTitle">
+  <Drawer :title="getDrawerTitle" :show-confirm-button="menuState === 'ready'">
+    <template #center-footer>
+      <Button v-if="menuState !== 'ready'" type="primary" disabled>
+        {{ $t('common.confirm') }}
+      </Button>
+    </template>
     <Form>
       <template #permissions="{ modelValue }">
-        <Spin :spinning="loadingPermissions" wrapper-class-name="w-full">
+        <div
+          v-if="menuState === 'error'"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <span role="alert" class="text-destructive">
+            {{ $t('system.role.menuUnavailable') }}
+          </span>
+          <Button size="small" @click="loadPermissions">
+            {{ $t('system.role.retryMenu') }}
+          </Button>
+        </div>
+        <Spin
+          v-else
+          :spinning="menuState === 'loading'"
+          wrapper-class-name="w-full"
+        >
           <Tree
+            v-if="menuState === 'ready'"
             :tree-data="permissions"
             multiple
             bordered
@@ -154,6 +181,7 @@ function handlePermissionsChange(value: unknown) {
               {{ $t(value.meta.title) }}
             </template>
           </Tree>
+          <div v-else class="h-16"></div>
         </Spin>
       </template>
     </Form>
