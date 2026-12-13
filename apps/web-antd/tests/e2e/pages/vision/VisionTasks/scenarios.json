@@ -1,0 +1,113 @@
+{
+  "id": "VisionTasks",
+  "cases": [
+    {
+      "id": "create",
+      "title": "选择角色与授权机位后发起检测",
+      "kind": "main",
+      "responses": [
+        "cap",
+        "map",
+        "channels",
+        "list",
+        "channels",
+        "create",
+        "rows",
+        "detail",
+        "recent",
+        "shot",
+        "older",
+        "prior"
+      ],
+      "snapshots": ["draft", "history", "selected"],
+      "steps": [
+        "检查空工作台与模板默认值",
+        "切换检测类型后选择蓝衣角色与南厅",
+        "提交后读回活动任务与命中证据",
+        "按游标加载历史并切换证据"
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "创建失败保稿重试",
+      "kind": "recovery",
+      "responses": [
+        "cap",
+        "map",
+        "channels",
+        "list",
+        "channels",
+        "reject",
+        "create",
+        "rows",
+        "detail",
+        "recent",
+        "shot",
+        "older",
+        "prior"
+      ],
+      "snapshots": ["failed", "history", "selected"],
+      "steps": [
+        "检查空工作台与模板默认值",
+        "切换检测类型后选择蓝衣角色与南厅",
+        "请求失败保留角色与机位并解锁",
+        "提交后读回活动任务与命中证据",
+        "按游标加载历史并切换证据"
+      ]
+    },
+    {
+      "id": "validation",
+      "title": "录像校验和空闲关闭",
+      "kind": "validation",
+      "responses": ["cap", "map", "channels", "list"],
+      "snapshots": ["invalid"],
+      "steps": ["检查空工作台与模板默认值", "首错聚焦、空闲退出与重开"]
+    },
+    {
+      "id": "readonly",
+      "title": "计划读取被拒，恢复后仍为只读",
+      "kind": "defect",
+      "responses": [
+        "readonly",
+        "map",
+        "channels",
+        "list",
+        "readonly",
+        "denied",
+        "readonly",
+        "plans"
+      ],
+      "snapshots": ["denied", "readonly"],
+      "steps": ["切换计划模式，读取拒绝后恢复只读空态"],
+      "widths": [1440, 390],
+      "issue": "https://github.com/lunasaw/voglander/issues/239",
+      "observed": false,
+      "expected": true,
+      "subject": "刷新后计划可见区域未将只读和空态两行全部裁掉",
+      "recheck": "任务计划标题可见，刷新后两行说明均进入业务滚动区可见范围",
+      "checkpoint": "plan-feedback-visible",
+      "step": "切换计划模式，读取拒绝后恢复只读空态"
+    },
+    {
+      "id": "keyboard",
+      "title": "键盘选择检测类型不触发提交",
+      "kind": "interaction",
+      "responses": ["cap", "map", "channels", "list"],
+      "snapshots": ["person"],
+      "steps": ["检查空工作台与模板默认值", "键盘选择检测类型，确认不提交任务"]
+    }
+  ],
+  "notes": "合成任务未配置外部底图。Python 计划覆盖只读能力与拒绝恢复。",
+  "dependencies": [
+    "src/views/vision/synthetic/workspace.ts",
+    "src/views/vision/synthetic/LegacyVisionTasks.vue",
+    "src/views/vision/synthetic/VisionTaskCreateDrawer.vue",
+    "src/views/vision/synthetic/mission-state.ts",
+    "src/views/vision/synthetic/vision-task-create.ts",
+    "src/views/vision/synthetic/task-timeline.ts",
+    "src/views/vision/plugin-plans/plan-api.ts",
+    "src/views/vision/plugin-plans/PluginPlanWorkbench.vue",
+    "src/views/vision/plugin-plans/PluginVisionPlanningPane.vue",
+    "src/views/vision/synthetic/mission-console.css"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "Workspace",
+  "cases": [
+    {
+      "id": "quick",
+      "title": "快捷图表导航与返回",
+      "kind": "main",
+      "responses": [],
+      "snapshots": ["welcome", "shortcuts", "overview"],
+      "steps": ["欢迎与项目卡片", "图表打开站点概览", "返回工作台"],
+      "user": {
+        "realName": "样例运维员"
+      },
+      "extraPages": ["Analytics"]
+    },
+    {
+      "id": "profile",
+      "title": "首次获取用户失败后重试",
+      "kind": "recovery",
+      "responses": [
+        "accepted",
+        "unavailable",
+        "codes",
+        "accepted",
+        "restored",
+        "codes"
+      ],
+      "snapshots": ["failed", "restored"],
+      "steps": ["用户信息读取失败，重新登录恢复昵称"],
+      "entry": "/auth/login",
+      "anonymous": true,
+      "params": {
+        "username": "sample230",
+        "password": "Synthetic!230",
+        "invalid": "Invalid!230"
+      },
+      "user": {
+        "realName": "样例运维员"
+      },
+      "homePath": "/workspace"
+    },
+    {
+      "id": "toolbar",
+      "title": "顶栏窄屏边界",
+      "kind": "defect",
+      "responses": [],
+      "snapshots": ["toolbar"],
+      "steps": ["测量顶栏退出按钮右缘", "检查顶栏操作边界"],
+      "user": {
+        "realName": "样例运维员"
+      },
+      "step": "检查顶栏操作边界",
+      "issue": "https://github.com/lunasaw/voglander/issues/222",
+      "checkpoint": "toolbar-bounds",
+      "widths": [390],
+      "observed": false,
+      "expected": true,
+      "subject": "顶栏退出按钮右边界不超出视口",
+      "recheck": "同菜单双屏顶栏控件完整可见"
+    }
+  ],
+  "notes": "不打开外链。",
+  "dependencies": [
+    "src/views/dashboard/analytics/index.vue",
+    "src/store/auth.ts"
+  ]
+}

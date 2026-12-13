@@ -1,5 +1,7 @@
 # Voglander 组件独立回归
 
+端到端页面用例、菜单权限、分类切换、双视口截图及缺陷复验请看[页面回归说明](PAGES.md)。
+
 从前端仓库根运行。使用项目指定的 Node、pnpm 和 `pnpm install --frozen-lockfile`。浏览器使用本机 Google Chrome，也可通过 `COMPONENT_CHROME_PATH` 指定绝对路径。基线在 macOS 上生成，复验时保持 Chrome、系统字体和渲染环境一致。无需真实账号、设备或后端。
 
 ## 一次迭代怎么跑

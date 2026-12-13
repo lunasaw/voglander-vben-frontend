@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/1/20",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "name": "东区节点",
+              "serverId": "node-A",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-a.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            },
+            {
+              "id": 2,
+              "name": "西区节点",
+              "serverId": "node-B",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-b.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "empty": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/1/20",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "serverId": "missing"
+      }
+    },
+    "second": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/2/20",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 2,
+              "name": "西区节点",
+              "serverId": "node-B",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-b.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "first": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/1/20",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "name": "东区节点",
+              "serverId": "node-A",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-a.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "edited": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/1/20",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "name": "东区主节点",
+              "serverId": "node-A",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-a.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            },
+            {
+              "id": 2,
+              "name": "西区节点",
+              "serverId": "node-B",
+              "enabled": true,
+              "hookEnabled": false,
+              "weight": 10,
+              "host": "https://media-b.gateway.regional.example.invalid:8443",
+              "keepalive": 1768449599000
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "error": {
+      "path": "/api/api/v1/mediaNode/pageListByEntity/1/20",
+      "method": "GET",
+      "body": {
+        "code": 500,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      }
+    },
+    "write": {
+      "path": "/api/api/v1/mediaNode/update",
+      "method": "PUT",
+      "body": {
+        "code": 0,
+        "data": 1
+      },
+      "request": {
+        "id": 1,
+        "name": "东区主节点",
+        "host": "https://media-a.gateway.regional.example.invalid:8443"
+      }
+    },
+    "reject": {
+      "path": "/api/api/v1/mediaNode/update",
+      "method": "PUT",
+      "body": {
+        "code": 403,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      },
+      "request": {
+        "id": 1,
+        "name": "东区主节点",
+        "host": "https://media-a.gateway.regional.example.invalid:8443"
+      },
+      "hold": true
+    }
+  }
+}

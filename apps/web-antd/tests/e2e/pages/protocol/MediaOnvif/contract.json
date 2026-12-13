@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "responses": {
+    "state": {
+      "path": "/api/api/v1/onvif/state",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": true,
+          "discovery": false,
+          "credentialManagement": false,
+          "nativeUri": false
+        }
+      }
+    },
+    "admin": {
+      "path": "/api/api/v1/onvif/state",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": true,
+          "discovery": true,
+          "credentialManagement": true,
+          "nativeUri": false
+        }
+      }
+    },
+    "nodes": {
+      "path": "/api/api/v1/onvif/nodes",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "west",
+            "name": "西区节点"
+          }
+        ]
+      }
+    },
+    "list": {
+      "path": "/api/api/v1/onvif/devices",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "alpha",
+            "name": "北门相机",
+            "address": "http://192.0.2.11/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "beta",
+            "name": "南门相机",
+            "address": "http://192.0.2.12/onvif/device_service",
+            "node": "west"
+          }
+        ]
+      }
+    },
+    "paged": {
+      "path": "/api/api/v1/onvif/devices",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "alpha",
+            "name": "北门相机",
+            "address": "http://192.0.2.11/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "beta",
+            "name": "南门相机",
+            "address": "http://192.0.2.12/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c0",
+            "name": "仓库0",
+            "address": "http://192.0.2.20/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c1",
+            "name": "仓库1",
+            "address": "http://192.0.2.21/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c2",
+            "name": "仓库2",
+            "address": "http://192.0.2.22/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c3",
+            "name": "仓库3",
+            "address": "http://192.0.2.23/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c4",
+            "name": "仓库4",
+            "address": "http://192.0.2.24/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c5",
+            "name": "仓库5",
+            "address": "http://192.0.2.25/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c6",
+            "name": "仓库6",
+            "address": "http://192.0.2.26/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c7",
+            "name": "仓库7",
+            "address": "http://192.0.2.27/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "c8",
+            "name": "仓库8",
+            "address": "http://192.0.2.28/onvif/device_service",
+            "node": "west"
+          }
+        ]
+      }
+    },
+    "empty": {
+      "path": "/api/api/v1/onvif/devices",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": []
+      }
+    },
+    "rules": {
+      "path": "/api/api/v1/onvif/credential-discovery/rules",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "items": []
+        }
+      }
+    },
+    "alpha": {
+      "path": "/api/api/v1/onvif/devices/alpha/presence",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "state": "online",
+          "checkedAt": 1768449600000,
+          "failedProbes": 0,
+          "monitoring": true
+        }
+      }
+    },
+    "alphaEvents": {
+      "path": "/api/api/v1/onvif/devices/alpha/events",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "status": "IDLE",
+          "notices": [],
+          "expiresAt": 0,
+          "lastPulledAt": 0
+        }
+      }
+    },
+    "beta": {
+      "path": "/api/api/v1/onvif/devices/beta/presence",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "state": "offline",
+          "checkedAt": 1768449600000,
+          "failedProbes": 0,
+          "monitoring": true
+        }
+      }
+    },
+    "betaEvents": {
+      "path": "/api/api/v1/onvif/devices/beta/events",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "status": "IDLE",
+          "notices": [],
+          "expiresAt": 0,
+          "lastPulledAt": 0
+        }
+      }
+    },
+    "vision": {
+      "path": "/api/api/v1/synthetic-vision/tasks/onvif-person/state",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": false
+        }
+      }
+    },
+    "bad": {
+      "path": "/api/api/v1/onvif/devices/alpha/information",
+      "method": "POST",
+      "body": {
+        "code": 503,
+        "message": "模拟服务拒绝",
+        "data": null
+      },
+      "status": 503,
+      "exactRequest": {
+        "username": "",
+        "password": ""
+      }
+    },
+    "info": {
+      "path": "/api/api/v1/onvif/devices/alpha/information",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "manufacturer": "Atlas",
+          "model": "NX-10",
+          "firmware": "1.2",
+          "serial": "LAB-001",
+          "profiles": [
+            {
+              "token": "main",
+              "name": "主码流",
+              "codec": "H264",
+              "width": "1280",
+              "height": "720",
+              "fps": "25"
+            }
+          ]
+        }
+      },
+      "exactRequest": {
+        "username": "",
+        "password": ""
+      }
+    },
+    "late": {
+      "path": "/api/api/v1/onvif/devices/alpha/information",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "manufacturer": "Atlas",
+          "model": "NX-10",
+          "firmware": "1.2",
+          "serial": "LAB-001",
+          "profiles": [
+            {
+              "token": "main",
+              "name": "主码流",
+              "codec": "H264",
+              "width": "1280",
+              "height": "720",
+              "fps": "25"
+            }
+          ]
+        }
+      },
+      "exactRequest": {
+        "username": "",
+        "password": ""
+      },
+      "hold": true
+    },
+    "cloud": {
+      "path": "/api/api/v1/onvif/devices/alpha/cloud-recording",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "recording": false,
+          "available": true,
+          "reason": ""
+        }
+      },
+      "query": {
+        "profile": "main"
+      }
+    },
+    "reject": {
+      "path": "/api/api/v1/onvif/devices/alpha",
+      "method": "PUT",
+      "body": {
+        "code": 403,
+        "message": "模拟服务拒绝",
+        "data": null
+      },
+      "status": 403,
+      "hold": true,
+      "exactRequest": {
+        "name": "北门新机",
+        "address": "http://192.0.2.11/onvif/device_service",
+        "node": "west"
+      }
+    },
+    "save": {
+      "path": "/api/api/v1/onvif/devices/alpha",
+      "method": "PUT",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "alpha",
+          "name": "北门新机",
+          "address": "http://192.0.2.11/onvif/device_service",
+          "node": "west"
+        }
+      },
+      "exactRequest": {
+        "name": "北门新机",
+        "address": "http://192.0.2.11/onvif/device_service",
+        "node": "west"
+      }
+    },
+    "updated": {
+      "path": "/api/api/v1/onvif/devices",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "alpha",
+            "name": "北门新机",
+            "address": "http://192.0.2.11/onvif/device_service",
+            "node": "west"
+          },
+          {
+            "id": "beta",
+            "name": "南门相机",
+            "address": "http://192.0.2.12/onvif/device_service",
+            "node": "west"
+          }
+        ]
+      }
+    }
+  }
+}

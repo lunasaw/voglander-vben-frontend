@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "responses": {
+    "initial": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 1
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "create": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": 11
+      },
+      "request": {
+        "platformId": "34020000002000000001",
+        "platformIp": "192.0.2.21",
+        "platformPort": 5060,
+        "localClientId": "34020000002000000002",
+        "transport": "UDP",
+        "registerExpires": 3600,
+        "keepaliveInterval": 60
+      },
+      "hold": true
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000001",
+              "platformIp": "192.0.2.21",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 11,
+              "enabled": 1,
+              "registerStatus": 0
+            },
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "reject": {
+      "method": "PUT",
+      "path": "/api/api/v1/cascade/platform/11",
+      "body": {
+        "code": 500,
+        "msg": "内部服务器错误",
+        "data": null
+      },
+      "request": {
+        "id": 11,
+        "platformId": "34020000002000000001",
+        "platformIp": "192.0.2.31"
+      },
+      "status": 500
+    },
+    "update": {
+      "method": "PUT",
+      "path": "/api/api/v1/cascade/platform/11",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "request": {
+        "id": 11,
+        "platformId": "34020000002000000001",
+        "platformIp": "192.0.2.31"
+      }
+    },
+    "saved": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000001",
+              "platformIp": "192.0.2.31",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 11,
+              "enabled": 1,
+              "registerStatus": 0
+            },
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "paged": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000001",
+              "platformIp": "192.0.2.21",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 11,
+              "enabled": 1,
+              "registerStatus": 0
+            },
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "next": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "2",
+        "size": "20"
+      }
+    },
+    "empty": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "platformIp": "192.0.2.99"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    }
+  }
+}

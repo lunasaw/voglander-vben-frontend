@@ -1,0 +1,105 @@
+{
+  "id": "CascadePlatform",
+  "cases": [
+    {
+      "id": "create-edit",
+      "title": "创建并修改平台地址",
+      "kind": "main",
+      "responses": ["initial", "create", "list", "update", "saved"],
+      "snapshots": ["create", "edit", "saved"],
+      "steps": [
+        "新增平台并验证提交期间锁定",
+        "编辑回填和只读标识",
+        "保存成功并重新打开核对新地址"
+      ],
+      "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"]
+    },
+    {
+      "id": "retry",
+      "title": "保存失败后重试并读回",
+      "kind": "defect",
+      "responses": ["initial", "create", "list", "reject", "update", "saved"],
+      "snapshots": ["create", "edit", "retry", "saved"],
+      "steps": [
+        "新增平台并验证提交期间锁定",
+        "编辑回填和只读标识",
+        "保存拒绝后保稿并解锁",
+        "保存成功并重新打开核对新地址",
+        "核对未处理的请求异常次数"
+      ],
+      "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"],
+      "issue": "https://github.com/lunasaw/voglander/issues/241",
+      "checkpoint": "edit-rejection",
+      "widths": [1440, 390],
+      "step": "核对未处理的请求异常次数",
+      "subject": "修改平台返回 HTTP 500 后与指定失败响应完全一致的未处理拒绝次数",
+      "recheck": "相同合成输入下提示错误、解锁保稿、重试成功读回且无未处理异常",
+      "expected": 0,
+      "observed": 1,
+      "rejection": {
+        "id": "reject",
+        "step": "保存拒绝后保稿并解锁"
+      }
+    },
+    {
+      "id": "validate",
+      "title": "校验与空闲关闭",
+      "kind": "validation",
+      "responses": ["list"],
+      "snapshots": ["invalid", "advanced"],
+      "steps": [
+        "国标编码错误时聚焦首个错误",
+        "空闲取消、Esc、可见遮罩关闭均不提交"
+      ],
+      "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"]
+    },
+    {
+      "id": "read-only",
+      "title": "只读账户禁止写入",
+      "kind": "permission",
+      "responses": ["list"],
+      "snapshots": ["denied"],
+      "steps": ["撤销创建编辑权限，列表仍可读"],
+      "roles": ["viewer"],
+      "codes": [],
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/272"
+    },
+    {
+      "id": "search",
+      "title": "翻页筛选和重置",
+      "kind": "empty",
+      "responses": ["paged", "next", "empty", "paged"],
+      "snapshots": ["empty"],
+      "steps": [
+        "首屏两条，第二页仅余一条",
+        "筛选后回第一页且无匹配",
+        "重置清空条件并恢复首屏"
+      ],
+      "resetTo": "paged"
+    },
+    {
+      "id": "focus",
+      "title": "取消后焦点恢复",
+      "kind": "defect",
+      "responses": ["list"],
+      "snapshots": ["invalid", "closed"],
+      "steps": ["国标编码错误时聚焦首个错误", "取消后焦点回到新增入口或列表"],
+      "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"],
+      "issue": "https://github.com/lunasaw/voglander/issues/248",
+      "widths": [1440, 390],
+      "checkpoint": "focus-target",
+      "subject": "首错后取消，焦点回到新增入口或列表",
+      "step": "取消后焦点回到新增入口或列表",
+      "observed": "BODY",
+      "expected": "grid",
+      "recheck": "关闭后焦点落在列表或新增入口且无提交"
+    }
+  ],
+  "dependencies": [
+    "src/views/cascade/platform/data.ts",
+    "src/views/cascade/platform/modules/form.vue",
+    "src/api/cascade/platform.ts"
+  ],
+  "notes": "平台无名称字段，修改平台 IP 后重新打开核对。不连接上级服务。"
+}

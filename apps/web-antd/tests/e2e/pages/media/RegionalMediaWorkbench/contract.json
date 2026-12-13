@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "responses": {
+    "status": {
+      "path": "/api/api/v1/media-orchestration/status",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": true,
+          "readOnly": false
+        }
+      }
+    },
+    "disabled": {
+      "path": "/api/api/v1/media-orchestration/status",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": false
+        }
+      }
+    },
+    "readonly": {
+      "path": "/api/api/v1/media-orchestration/status",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": true,
+          "readOnly": true
+        }
+      }
+    },
+    "policy": {
+      "path": "/api/api/v1/media-orchestration/topology",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "revision": 14,
+          "dispatchEnabled": false,
+          "deviceRegions": {
+            "camera-1": "east"
+          },
+          "fallbacks": {},
+          "nodes": {
+            "node-A": {
+              "region": "east",
+              "capacity": 42,
+              "draining": false,
+              "operations": ["GB_RECEIVE"]
+            }
+          }
+        }
+      }
+    },
+    "options": {
+      "path": "/api/api/v1/media-orchestration/node-options",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "node-A",
+            "name": "东区节点"
+          }
+        ]
+      }
+    },
+    "save": {
+      "path": "/api/api/v1/media-orchestration/topology",
+      "method": "PUT",
+      "body": {
+        "code": 0,
+        "data": {
+          "revision": 15,
+          "dispatchEnabled": true,
+          "deviceRegions": {
+            "camera-1": "east"
+          },
+          "fallbacks": {},
+          "nodes": {
+            "node-A": {
+              "region": "east",
+              "capacity": 42,
+              "draining": false,
+              "operations": ["GB_RECEIVE"]
+            }
+          }
+        }
+      },
+      "request": {
+        "revision": 14,
+        "dispatchEnabled": true,
+        "deviceRegions": {
+          "camera-1": "east"
+        },
+        "fallbacks": {},
+        "nodes": {
+          "node-A": {
+            "region": "east",
+            "capacity": 42,
+            "draining": false,
+            "operations": ["GB_RECEIVE"]
+          }
+        }
+      }
+    },
+    "plan": {
+      "path": "/api/api/v1/media-orchestration/plan",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": {
+          "deviceId": "camera-1",
+          "homeRegion": "east",
+          "required": ["GB_RECEIVE"],
+          "decision": {
+            "nodeId": "node-A",
+            "reason": "LOCAL",
+            "exclusions": []
+          },
+          "candidates": [
+            {
+              "id": "node-A",
+              "region": "east",
+              "active": 2,
+              "capacity": 42,
+              "health": "READY"
+            }
+          ]
+        }
+      },
+      "query": {
+        "deviceId": "camera-1"
+      }
+    },
+    "reject": {
+      "path": "/api/api/v1/media-orchestration/topology",
+      "method": "PUT",
+      "body": {
+        "code": 500,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      },
+      "request": {
+        "revision": 14,
+        "dispatchEnabled": true,
+        "deviceRegions": {
+          "camera-1": "east"
+        },
+        "fallbacks": {},
+        "nodes": {
+          "node-A": {
+            "region": "east",
+            "capacity": 42,
+            "draining": false,
+            "operations": ["GB_RECEIVE"]
+          }
+        }
+      },
+      "hold": true
+    },
+    "forbidden": {
+      "path": "/api/api/v1/media-orchestration/plan",
+      "method": "GET",
+      "body": {
+        "code": 403,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      },
+      "query": {
+        "deviceId": "camera-1"
+      }
+    },
+    "audit": {
+      "path": "/api/api/v1/media-orchestration/audit",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": []
+      },
+      "query": {
+        "limit": "50"
+      }
+    },
+    "allocations": {
+      "path": "/api/api/v1/media-orchestration/allocations",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": []
+      },
+      "query": {
+        "limit": "50"
+      }
+    }
+  }
+}

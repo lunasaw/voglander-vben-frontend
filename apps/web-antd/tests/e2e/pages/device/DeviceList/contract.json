@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/device/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "deviceId": "device-A",
+              "name": "北站",
+              "channelCount": 2,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.11",
+              "port": 5060
+            },
+            {
+              "id": 2,
+              "deviceId": "device-B",
+              "name": "南站",
+              "channelCount": 1,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.12",
+              "port": 5060
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "detail": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            },
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "1",
+        "size": "200"
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/api/v1/device-cmd/query-catalog",
+      "body": {
+        "code": 500,
+        "msg": "目录查询失败",
+        "data": null
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      }
+    },
+    "command": {
+      "method": "POST",
+      "path": "/api/api/v1/device-cmd/query-catalog",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      }
+    },
+    "up": {
+      "method": "POST",
+      "path": "/api/api/v1/ptz/control",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000002",
+        "command": "UP",
+        "speed": 128
+      }
+    },
+    "stop": {
+      "method": "POST",
+      "path": "/api/api/v1/ptz/control",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": true
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000002",
+        "command": "STOP",
+        "speed": 128
+      }
+    },
+    "online": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "status": 1
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "offline": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "status": 0
+      },
+      "query": {
+        "page": "1",
+        "size": "1"
+      }
+    },
+    "a": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            },
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "paged": {
+      "method": "POST",
+      "path": "/api/api/v1/device/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "deviceId": "device-A",
+              "name": "北站",
+              "channelCount": 2,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.11",
+              "port": 5060
+            },
+            {
+              "id": 2,
+              "deviceId": "device-B",
+              "name": "南站",
+              "channelCount": 1,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.12",
+              "port": 5060
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "next": {
+      "method": "POST",
+      "path": "/api/api/v1/device/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 2,
+              "deviceId": "device-B",
+              "name": "南站",
+              "channelCount": 1,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.12",
+              "port": 5060
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "2",
+        "size": "20"
+      }
+    },
+    "empty": {
+      "method": "POST",
+      "path": "/api/api/v1/device/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-X"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    }
+  }
+}

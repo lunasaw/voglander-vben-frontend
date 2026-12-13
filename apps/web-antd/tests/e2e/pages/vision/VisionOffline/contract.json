@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "responses": {
+    "ws": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": true,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true
+    },
+    "off": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": false,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true
+    },
+    "list": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": []
+      },
+      "repeat": true
+    },
+    "create": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "found"
+        }
+      },
+      "exactRequest": {
+        "role": "atlas",
+        "begin": 1768447800,
+        "end": 1768448400
+      }
+    },
+    "none": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "none"
+        }
+      },
+      "exactRequest": {
+        "role": "atlas",
+        "begin": 1768447800,
+        "end": 1768448400
+      }
+    },
+    "fail": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "failed"
+        }
+      },
+      "exactRequest": {
+        "role": "atlas",
+        "begin": 1768447800,
+        "end": 1768448400
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "none",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 0,
+            "gaps": [],
+            "rows": [],
+            "state": "complete",
+            "error": ""
+          }
+        ]
+      },
+      "repeat": true,
+      "after": "none"
+    },
+    "error": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "failed",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 2,
+            "gaps": [],
+            "rows": [],
+            "state": "failed",
+            "error": "合成索引不可用"
+          }
+        ]
+      },
+      "repeat": true,
+      "after": "fail"
+    },
+    "found": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "found",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 0,
+            "gaps": [],
+            "rows": [
+              {
+                "id": "clip.mp4",
+                "camera": "B",
+                "offset": 2,
+                "score": 0.93,
+                "at": 1768447802,
+                "until": 1768447803
+              }
+            ],
+            "state": "complete",
+            "error": ""
+          },
+          {
+            "id": "none",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 0,
+            "gaps": [],
+            "rows": [],
+            "state": "complete",
+            "error": ""
+          }
+        ]
+      },
+      "repeat": true,
+      "after": "create"
+    },
+    "recovered": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/offline",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": "found",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 0,
+            "gaps": [],
+            "rows": [
+              {
+                "id": "clip.mp4",
+                "camera": "B",
+                "offset": 2,
+                "score": 0.93,
+                "at": 1768447802,
+                "until": 1768447803
+              }
+            ],
+            "state": "complete",
+            "error": ""
+          },
+          {
+            "id": "failed",
+            "role": "atlas",
+            "begin": 1768447800,
+            "end": 1768448400,
+            "created": 1768448400,
+            "done": 2,
+            "planned": 2,
+            "failed": 2,
+            "gaps": [],
+            "rows": [],
+            "state": "failed",
+            "error": "合成索引不可用"
+          }
+        ]
+      },
+      "repeat": true,
+      "after": "create"
+    },
+    "clip": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/clip.mp4",
+      "base64": "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAABXFtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTYgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTQgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAG0ZYiEABT//uzafgU10tvnrpp+tHUrcrqaemJnYub6SkcAQcZ67PWABH/B7+etAkyZZ7UCPgX3/2EMARj//Bd8CJuWo/RGGVmDa2yH300nC2U4gUnv9GjfTah3e/aK93OtAhdbD6dZbWzlgia6RH/c6AER78IewZteqhzi0plIWLh8k3W1RzbytA1Z+n4iS+SAEsh8yO+biOLV9d/g8a6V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",
+      "contentType": "video/mp4"
+    }
+  }
+}

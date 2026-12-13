@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "responses": {
+    "accepted": {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "exactRequest": {
+        "username": "sample230",
+        "password": "Synthetic!230"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "accessToken": "synthetic-session"
+        }
+      }
+    },
+    "rejected": {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "exactRequest": {
+        "username": "sample230",
+        "password": "Invalid!230"
+      },
+      "body": {
+        "code": 1,
+        "message": "样例凭据无效",
+        "data": null
+      }
+    },
+    "delayed": {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "exactRequest": {
+        "username": "sample230",
+        "password": "Synthetic!230"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "accessToken": "synthetic-session"
+        }
+      },
+      "hold": true
+    }
+  }
+}

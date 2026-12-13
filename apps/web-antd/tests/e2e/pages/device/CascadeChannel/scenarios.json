@@ -1,0 +1,77 @@
+{
+  "id": "CascadeChannel",
+  "cases": [
+    {
+      "id": "batch",
+      "title": "取消后重新绑定两条通道",
+      "kind": "main",
+      "responses": ["options", "initial", "bind", "list"],
+      "snapshots": ["draft", "bound"],
+      "steps": [
+        "平台及通道必填，填两条后取消无写入",
+        "重开清空输入，再次选择绑定内容",
+        "延迟提交后恰好新增两条，核对映射"
+      ],
+      "codes": ["Cascade:Channel:Create"]
+    },
+    {
+      "id": "retry",
+      "title": "绑定被拒后保稿重试",
+      "kind": "defect",
+      "responses": ["options", "initial", "reject", "bind", "list"],
+      "snapshots": ["draft", "retry", "bound"],
+      "steps": [
+        "平台及通道必填，填两条后取消无写入",
+        "重开清空输入，再次选择绑定内容",
+        "拒绝后保留选择和内容",
+        "延迟提交后恰好新增两条，核对映射",
+        "核对未处理的请求异常次数"
+      ],
+      "codes": ["Cascade:Channel:Create"],
+      "issue": "https://github.com/lunasaw/voglander/issues/241",
+      "checkpoint": "bind-rejection",
+      "widths": [1440, 390],
+      "step": "核对未处理的请求异常次数",
+      "subject": "批量绑定返回 HTTP 403 后与指定失败响应完全一致的未处理拒绝次数",
+      "recheck": "相同合成输入下提示错误、解锁保稿、重试成功读回且无未处理异常",
+      "expected": 0,
+      "observed": 1,
+      "rejection": {
+        "id": "reject",
+        "step": "拒绝后保留选择和内容"
+      }
+    },
+    {
+      "id": "read-only",
+      "title": "只读账户禁止写入",
+      "kind": "permission",
+      "responses": ["options", "list"],
+      "snapshots": ["denied"],
+      "steps": ["撤码不可批量绑定或编辑"],
+      "roles": ["viewer"],
+      "codes": [],
+      "timers": "native",
+      "timingIssue": "https://github.com/lunasaw/voglander/issues/270"
+    },
+    {
+      "id": "search",
+      "title": "翻页筛选和重置",
+      "kind": "empty",
+      "responses": ["options", "paged", "next", "empty", "paged"],
+      "snapshots": ["empty"],
+      "steps": [
+        "首屏两条，第二页仅余一条",
+        "筛选后回第一页且无匹配",
+        "重置清空条件并恢复首屏"
+      ],
+      "resetTo": "paged"
+    }
+  ],
+  "dependencies": [
+    "src/views/cascade/channel/data.ts",
+    "src/views/cascade/channel/modules/batch-bind-form.vue",
+    "src/api/cascade/platform.ts",
+    "src/api/cascade/channel.ts"
+  ],
+  "notes": "多行绑定逐项核对，合成平台，无真实级联。"
+}

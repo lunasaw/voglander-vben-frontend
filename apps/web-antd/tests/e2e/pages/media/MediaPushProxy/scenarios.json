@@ -1,0 +1,110 @@
+{
+  "id": "MediaPushProxy",
+  "cases": [
+    {
+      "id": "save",
+      "title": "切到西区编辑推流",
+      "kind": "main",
+      "responses": ["nodes", "list", "west", "drawerNodes", "write", "saved"],
+      "snapshots": ["draft", "saved"],
+      "steps": ["核对双行及节点", "取消删除并编辑", "保存后核对读回"],
+      "codes": ["Media:PushProxy:List", "Media:PushProxy:Edit"]
+    },
+    {
+      "id": "reject",
+      "title": "切到西区编辑推流失败重试无未处理异常",
+      "kind": "defect",
+      "responses": [
+        "nodes",
+        "list",
+        "west",
+        "drawerNodes",
+        "reject",
+        "write",
+        "saved"
+      ],
+      "snapshots": ["draft", "rejected", "saved"],
+      "steps": [
+        "核对双行及节点",
+        "取消删除并编辑",
+        "延迟失败保稿",
+        "重试读回",
+        "核对未处理拒绝次数"
+      ],
+      "codes": ["Media:PushProxy:List", "Media:PushProxy:Edit"],
+      "issue": "https://github.com/lunasaw/voglander/issues/241",
+      "step": "核对未处理拒绝次数",
+      "checkpoint": "handled-rejection",
+      "subject": "提交失败后没有未处理的 Promise 拒绝",
+      "observed": 1,
+      "expected": 0,
+      "widths": [1440, 390],
+      "recheck": "双屏重放提交失败和重试，草稿保留、解锁并读回，未处理异常为零",
+      "rejection": {
+        "id": "reject",
+        "step": "延迟失败保稿"
+      }
+    },
+    {
+      "id": "denied",
+      "title": "无权新增推流",
+      "kind": "permission",
+      "responses": ["nodes", "list"],
+      "snapshots": ["denied"],
+      "steps": ["点击新增拒绝写入"],
+      "codes": ["Media:PushProxy:List"]
+    },
+    {
+      "id": "filter",
+      "title": "按流编号筛选与重置",
+      "kind": "empty",
+      "responses": ["nodes", "list", "empty", "list"],
+      "snapshots": ["empty"],
+      "steps": ["空结果", "恢复双行"],
+      "codes": ["Media:PushProxy:List"],
+      "resetTo": "list"
+    },
+    {
+      "id": "page",
+      "title": "翻页核对代理",
+      "kind": "interaction",
+      "responses": ["nodes", "first", "second"],
+      "snapshots": ["second"],
+      "steps": ["确认首行", "切换第二页"],
+      "codes": ["Media:PushProxy:List"]
+    },
+    {
+      "id": "cancel",
+      "title": "空闲退出推流表单",
+      "kind": "interaction",
+      "responses": ["nodes", "list", "drawerNodes"],
+      "snapshots": ["drawer"],
+      "steps": ["核对预填及默认值", "取消无写入"],
+      "codes": ["Media:PushProxy:List", "Media:PushProxy:Edit"]
+    },
+    {
+      "id": "selector",
+      "title": "节点选择框右侧可见",
+      "kind": "defect",
+      "responses": ["nodes", "list"],
+      "snapshots": ["selector"],
+      "steps": ["核对首个节点与双行", "测量节点选择框右界"],
+      "codes": ["Media:PushProxy:List"],
+      "issue": "https://github.com/lunasaw/voglander/issues/254",
+      "step": "测量节点选择框右界",
+      "checkpoint": "selector-visible",
+      "subject": "当前节点选择框右界不超过视口宽度",
+      "observed": false,
+      "expected": true,
+      "widths": [390],
+      "recheck": "双屏打开列表，核对选择框位置和可见性"
+    }
+  ],
+  "dependencies": [
+    "src/components/NodeSelector.vue",
+    "src/api/media/medianode.ts",
+    "src/api/media/push-proxy.ts",
+    "src/views/media/push-proxy/data.ts",
+    "src/views/media/push-proxy/modules/form.vue"
+  ]
+}

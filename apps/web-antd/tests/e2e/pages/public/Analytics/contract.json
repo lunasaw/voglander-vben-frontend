@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "responses": {
+    "before": {
+      "method": "GET",
+      "path": "/api/business-settings/startup-analysis",
+      "body": {
+        "code": 0,
+        "data": {
+          "observedAt": "2026-01-15T03:45:00.000Z",
+          "items": [
+            {
+              "id": "database",
+              "status": "DOWN",
+              "observedAt": "2026-01-15T03:45:00.000Z",
+              "reason": "PROBE_FAILED"
+            },
+            {
+              "id": "zlm",
+              "observedAt": "2026-01-15T03:45:00.000Z",
+              "status": "UP",
+              "reason": "HEARTBEAT_FRESH",
+              "configuredCount": 2,
+              "healthyCount": 2
+            }
+          ]
+        }
+      }
+    },
+    "after": {
+      "method": "GET",
+      "path": "/api/business-settings/startup-analysis",
+      "body": {
+        "code": 0,
+        "data": {
+          "observedAt": "2026-01-15T03:59:00.000Z",
+          "items": [
+            {
+              "id": "database",
+              "status": "UP",
+              "observedAt": "2026-01-15T03:59:00.000Z",
+              "reason": "PROBE_OK"
+            },
+            {
+              "id": "zlm",
+              "observedAt": "2026-01-15T03:59:00.000Z",
+              "status": "UP",
+              "reason": "HEARTBEAT_FRESH",
+              "configuredCount": 3,
+              "healthyCount": 3
+            }
+          ]
+        }
+      }
+    },
+    "lab": {
+      "method": "GET",
+      "path": "/api/business-settings/protocol-lab",
+      "body": {
+        "code": 0,
+        "data": {
+          "available": true,
+          "enabled": false
+        }
+      }
+    },
+    "history": {
+      "method": "GET",
+      "path": "/api/business-settings/startup-samples",
+      "body": {
+        "code": 0,
+        "data": {
+          "schemaVersion": 1,
+          "source": "STARTUP_SAMPLE",
+          "items": []
+        }
+      }
+    },
+    "failed": {
+      "method": "GET",
+      "path": "/api/business-settings/startup-analysis",
+      "status": 503,
+      "body": {
+        "code": 1,
+        "message": "样例检查不可用",
+        "data": null
+      }
+    }
+  }
+}

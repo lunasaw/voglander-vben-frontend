@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "responses": {
+    "nodes": {
+      "path": "/api/api/v1/mediaNode/listEnabled",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": 1,
+            "name": "东区节点",
+            "serverId": "node-A",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-a.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          },
+          {
+            "id": 2,
+            "name": "西区节点",
+            "serverId": "node-B",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-b.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          }
+        ]
+      },
+      "repeat": true,
+      "pollIntervalMs": 10000
+    },
+    "list": {
+      "path": "/api/zlm/api/media/list",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "schema": "rtmp",
+            "vhost": "__defaultVhost__",
+            "app": "live",
+            "stream": "cam-A",
+            "readerCount": 1,
+            "totalReaderCount": 2,
+            "originType": 1,
+            "bytesSpeed": 1024,
+            "aliveSecond": 60,
+            "createStamp": 1768449540
+          },
+          {
+            "schema": "rtmp",
+            "vhost": "__defaultVhost__",
+            "app": "live",
+            "stream": "cam-B",
+            "readerCount": 1,
+            "totalReaderCount": 2,
+            "originType": 1,
+            "bytesSpeed": 1024,
+            "aliveSecond": 60,
+            "createStamp": 1768449540
+          }
+        ]
+      },
+      "exactRequest": {},
+      "nodeKey": "node-A"
+    },
+    "empty": {
+      "path": "/api/zlm/api/media/list",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": []
+      },
+      "exactRequest": {
+        "app": "absent"
+      },
+      "nodeKey": "node-A"
+    },
+    "infoA": {
+      "path": "/api/zlm/api/media/info",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "schema": "rtmp",
+          "vhost": "__defaultVhost__",
+          "app": "live",
+          "stream": "cam-A",
+          "readerCount": 1,
+          "totalReaderCount": 2,
+          "originType": 1,
+          "bytesSpeed": 1024,
+          "aliveSecond": 60,
+          "createStamp": 1768449540
+        }
+      },
+      "exactRequest": {
+        "schema": "rtmp",
+        "vhost": "__defaultVhost__",
+        "app": "live",
+        "stream": "cam-A"
+      },
+      "nodeKey": "node-A"
+    },
+    "urlsA": {
+      "path": "/api/zlm/api/media/play-urls",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "rtsp": "rtsp://media.example.invalid/live/cam-A"
+        }
+      },
+      "exactRequest": {
+        "schema": "rtmp",
+        "vhost": "__defaultVhost__",
+        "app": "live",
+        "stream": "cam-A"
+      },
+      "nodeKey": "node-A"
+    },
+    "infoB": {
+      "path": "/api/zlm/api/media/info",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "schema": "rtmp",
+          "vhost": "__defaultVhost__",
+          "app": "live",
+          "stream": "cam-B",
+          "readerCount": 1,
+          "totalReaderCount": 2,
+          "originType": 1,
+          "bytesSpeed": 1024,
+          "aliveSecond": 60,
+          "createStamp": 1768449540
+        }
+      },
+      "exactRequest": {
+        "schema": "rtmp",
+        "vhost": "__defaultVhost__",
+        "app": "live",
+        "stream": "cam-B"
+      },
+      "nodeKey": "node-A"
+    },
+    "urlsB": {
+      "path": "/api/zlm/api/media/play-urls",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "rtsp": "rtsp://media.example.invalid/live/cam-B"
+        }
+      },
+      "exactRequest": {
+        "schema": "rtmp",
+        "vhost": "__defaultVhost__",
+        "app": "live",
+        "stream": "cam-B"
+      },
+      "nodeKey": "node-A"
+    },
+    "reject": {
+      "path": "/api/zlm/api/media/play-urls",
+      "method": "POST",
+      "body": {
+        "code": 500,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      },
+      "exactRequest": {
+        "schema": "rtmp",
+        "vhost": "__defaultVhost__",
+        "app": "live",
+        "stream": "cam-A"
+      },
+      "nodeKey": "node-A"
+    },
+    "previewA": {
+      "method": "GET",
+      "path": "/api/api/v1/media-preview/flv",
+      "query": {
+        "node": "node-A",
+        "app": "live",
+        "stream": "cam-A",
+        "vhost": "__defaultVhost__"
+      },
+      "hold": "stream"
+    },
+    "previewB": {
+      "method": "GET",
+      "path": "/api/api/v1/media-preview/flv",
+      "query": {
+        "node": "node-A",
+        "app": "live",
+        "stream": "cam-B",
+        "vhost": "__defaultVhost__"
+      },
+      "hold": "stream"
+    },
+    "unauthorized": {
+      "method": "GET",
+      "path": "/api/api/v1/media-preview/flv",
+      "query": {
+        "node": "node-A",
+        "app": "live",
+        "stream": "cam-A",
+        "vhost": "__defaultVhost__"
+      },
+      "status": 403,
+      "text": "Forbidden",
+      "contentType": "text/plain"
+    },
+    "reopen": {
+      "method": "GET",
+      "path": "/api/api/v1/media-preview/flv",
+      "query": {
+        "node": "node-A",
+        "app": "live",
+        "stream": "cam-A",
+        "vhost": "__defaultVhost__"
+      },
+      "hold": "stream"
+    }
+  }
+}
