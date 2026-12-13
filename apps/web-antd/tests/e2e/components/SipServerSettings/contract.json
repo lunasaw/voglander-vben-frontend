@@ -1,0 +1,7 @@
+{
+  "version": "1",
+  "name": "国标 SIP 配置",
+  "pageBinding": "BusinessSettings",
+  "request": { "method": "GET", "path": "/business-settings/gb28181-sip" },
+  "cases": [{ "id": "configured" }, { "id": "forbidden" }]
+}

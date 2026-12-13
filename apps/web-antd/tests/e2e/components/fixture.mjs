@@ -13,13 +13,16 @@ import amap from '#/locales/langs/zh-CN/amap.json';
 import device from '#/locales/langs/zh-CN/device.json';
 import image from '#/locales/langs/zh-CN/image.json';
 import protocolLab from '#/locales/langs/zh-CN/protocolLab.json';
+import system from '#/locales/langs/zh-CN/system.json';
 import CollectionRegionAssignments from '#/views/image/collection/components/CollectionRegionAssignments.vue';
 import AmapPanel from '#/views/system/business-settings/AmapPanel.vue';
 import OnvifNetworkSettings from '#/views/system/business-settings/OnvifNetworkSettings.vue';
 import PythonPluginManagementSwitch from '#/views/system/business-settings/PythonPluginManagementSwitch.vue';
+import SipServerSettings from '#/views/system/business-settings/SipServerSettings.vue';
 
 import { globalShareState } from '../../../../../packages/@core/base/shared/src/global-state';
 import { useAntdDesignTokens } from '../../../../../packages/effects/hooks/src/use-design-tokens';
+import common from '../../../../../packages/locales/src/langs/zh-CN/common.json';
 
 const components = {
   AmapPanel,
@@ -28,10 +31,17 @@ const components = {
   PtzControl,
   OnvifNetworkSettings,
   PythonPluginManagementSwitch,
+  SipServerSettings,
 };
 const { component, props } = window.scenario;
 window.commands = [];
-i18n.global.setLocaleMessage('zh-CN', { amap, device, image, protocolLab });
+i18n.global.setLocaleMessage('zh-CN', {
+  amap,
+  device,
+  image,
+  protocolLab,
+  ...(component === 'SipServerSettings' ? { common, system } : {}),
+});
 i18n.global.locale.value = 'zh-CN';
 
 // Register the App button types without bootstrapping routes or user stores.

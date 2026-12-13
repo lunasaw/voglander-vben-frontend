@@ -54,6 +54,37 @@ await test('all registered page and component bindings resolve without reading l
   }
 });
 
+await test('SIP reuses the exact page bindings with no component fallback', () => {
+  const contract = JSON.parse(
+    readFileSync(
+      new URL('components/SipServerSettings/contract.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const component = 'SipServerSettings';
+  for (const entry of bindComponent(snapshot, component, contract).cases) {
+    const key = `page:BusinessSettings:${entry.id}`;
+    assert.equal(entry.response.apifox.key, key);
+    assert.equal(entry.response.apifox.mockId, data.bindings[key]);
+  }
+  assert.throws(
+    () =>
+      bindComponent(snapshot, component, {
+        ...contract,
+        pageBinding: 'UnknownPage',
+      }),
+    /Missing Apifox binding/,
+  );
+  assert.throws(
+    () =>
+      bindComponent(snapshot, component, {
+        ...contract,
+        request: { ...contract.request, method: 'PUT' },
+      }),
+    /method mismatch/,
+  );
+});
+
 await test('missing export, wrong digest, missing binding, method and path mismatches fail closed', () => {
   assert.throws(() => loadApifox(''), /VOG_APIFOX_CONTRACT/);
   assert.throws(() => loadApifox(file, 'invalid'), /SHA-256/);

@@ -148,7 +148,11 @@ export function bindPage(snapshot, page, scenario, input) {
 export function bindComponent(snapshot, component, input) {
   const cases = input.cases.map((entry) => {
     const request = entry.request ?? input.request;
-    const key = `component:${component}:${entry.id}`;
+    // An explicit page binding shares a frozen response, never a fallback.
+    const key =
+      input.pageBinding === undefined
+        ? `component:${component}:${entry.id}`
+        : `page:${input.pageBinding}:${entry.id}`;
     const response = snapshot.response(key, request.method, request.path);
     assert.ok(Object.hasOwn(response, 'body'), `Expected JSON ${key}`);
     return { ...entry, response };
