@@ -56,7 +56,7 @@ pnpm test:report
 ## 新增组件或修复缺陷
 
 1. 在 [component-registry.json](component-registry.json) 登记唯一 `id`、`module`、`source`、`unit`、`dependencies` 和布尔 `contract`。源码路径相对 `apps/web-antd`。共享文件列到每一个使用方。保留原单测，新增业务组件补单测，Bug 修复先用相同输入重现。
-2. 在 [components](components/) 的隔离入口挂载真实组件及控件，使用合成输入。按组件名建目录，涉及 API 时保存同版 `contract.json`，在 `scenarios.json` 声明 `"contract": "contract.json"` 并以有序 `responses` 引用契约场景 ID。禁用对外网络，未匹配、重复和未消费请求均须失败。仅发事件的控件不填写契约或响应队列。
+2. 在 [components](components/) 的隔离入口挂载真实组件及控件，使用合成输入。按组件名建目录，涉及 API 时按[接口 JSON Mock 规则](../../../../AGENTS.md#接口-json-mock)从 Apifox 的同版脱敏导出生成 `contract.json`，在 `scenarios.json` 声明 `"contract": "contract.json"` 并以有序 `responses` 引用契约场景 ID。禁用对外网络，未匹配、重复和未消费请求均须失败。仅发事件的控件不填写契约或响应队列。
 3. 为每个场景登记稳定 `id`、`props`、`steps`，至少一条业务断言和一项独立命名的 `snapshot`。用 `viewports` 声明桌面和窄屏。ID 和截图名仅用英文字母、数字、下划线和连字符。按适用性补充加载、空态、权限、失败、重试、键盘、焦点、取消、防重复和成功刷新。扩展动作时同步维护输入校验和浏览器执行器。
 4. 运行单组件。首次缺少基线时人工对照参照实图，确认后按 `snapshots/<name>-<width>x<height>.png` 提交。普通执行禁止写基线。设计调整需复核前后差异再替换。错误按同一场景登记 Bug，保留复现输入和复验条件。
 5. 将脚本、场景及已确认的基线随原 PR 提交。CI 运行清单、场景、快照存在性和执行器检查，核对新增业务 Vue 文件的登记。独立验收仍需实际浏览器报告。可在仓库根复跑静态检查。
