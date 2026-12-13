@@ -217,6 +217,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
     rowConfig: { keyField: 'assetId' },
     scrollX: { enabled: true },
     scrollY: { enabled: true },
+    showOverflow: false,
     toolbarConfig: {
       custom: true,
       export: false,
@@ -628,6 +629,7 @@ onMounted(async () => {
 <style scoped>
 .asset-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -678,7 +680,12 @@ onMounted(async () => {
 
   .asset-page__pagination {
     justify-content: flex-start;
-    overflow-x: auto;
+  }
+
+  .asset-page__pagination :deep(.ant-pagination) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 0;
   }
 }
 </style>

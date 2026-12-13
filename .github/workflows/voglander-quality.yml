@@ -23,8 +23,38 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Setup Node and pnpm
         uses: ./.github/actions/setup-node
+      - name: Component registry and isolated runner checks
+        working-directory: apps/web-antd/tests/e2e
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test component-suite.test.mjs components/replay.test.mjs
+          if [ -n "$BASE_SHA" ]; then
+            node components.mjs check --base "$BASE_SHA"
+          else
+            node components.mjs check
+          fi
+      - name: Page coverage, rendering settings, visual baselines and isolated runtime tests
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          pnpm test:pages:unit
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BASE_SHA" =~ ^0{40}$ ]]; then
+            echo 'First push to a new branch. Checking the current snapshot only.'
+            pnpm test:pages:check
+          else
+            test -n "$BASE_SHA"
+            pnpm test:pages:check --base "$BASE_SHA"
+          fi
+      - name: Registered component unit tests
+        run: pnpm test:components:unit
+      - name: Backend mock type check and offline JWT regression tests
+        run: |
+          pnpm --filter @vben/backend-mock typecheck
+          pnpm exec vitest run apps/backend-mock/test/jwt-utils.test.ts
       - name: Full application type check
         run: pnpm --filter @vben/web-antd typecheck
       - name: Vision workbench regression tests

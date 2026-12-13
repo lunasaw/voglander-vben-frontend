@@ -166,11 +166,16 @@ const isClosed = ref(true);
 const isDeactivated = ref(false);
 const isVisible = computed(() => state?.value?.isOpen && !isDeactivated.value);
 let pendingOpened = false;
+let trigger: HTMLElement | undefined;
 
 watch(
   () => state?.value?.isOpen,
   (value) => {
     pendingOpened = !!value;
+    if (pendingOpened && typeof document !== 'undefined') {
+      const active = document.activeElement;
+      trigger = active instanceof HTMLElement ? active : undefined;
+    }
     if (value) isClosed.value = false;
     if (value && !unref(hasOpened)) {
       hasOpened.value = true;
@@ -180,6 +185,11 @@ watch(
 );
 function handleClosed() {
   isClosed.value = true;
+  // Programmatic popups have no Reka trigger, especially after overlay dismissal.
+  if (!isDeactivated.value && trigger?.isConnected) {
+    trigger.focus({ preventScroll: true });
+  }
+  trigger = undefined;
   props.drawerApi?.onClosed();
 }
 function handleOpened() {

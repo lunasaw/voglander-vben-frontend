@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "responses": {
+    "missing": {
+      "method": "GET",
+      "path": "/api/api/v1/device-map",
+      "body": {
+        "code": 0,
+        "data": {
+          "devices": [
+            {
+              "name": "南门",
+              "deviceId": "D0",
+              "status": 1,
+              "raw": [120, 30],
+              "coordinateSystem": "GCJ02"
+            },
+            {
+              "name": "北门",
+              "deviceId": "D1",
+              "status": 0,
+              "raw": [121, 31],
+              "coordinateSystem": "GCJ02"
+            }
+          ],
+          "bindings": {}
+        }
+      }
+    },
+    "loaded": {
+      "method": "GET",
+      "path": "/api/api/v1/device-map",
+      "body": {
+        "code": 0,
+        "data": {
+          "devices": [
+            {
+              "name": "南门",
+              "deviceId": "D0",
+              "status": 1,
+              "raw": [120, 30],
+              "coordinateSystem": "GCJ02"
+            },
+            {
+              "name": "北门",
+              "deviceId": "D1",
+              "status": 0,
+              "raw": [121, 31],
+              "coordinateSystem": "GCJ02"
+            }
+          ],
+          "bindings": {},
+          "webKey": "synthetic"
+        }
+      },
+      "repeat": true
+    },
+    "sdk": {
+      "method": "GET",
+      "path": "/maps",
+      "host": "webapi.amap.com",
+      "query": {
+        "v": "2.0"
+      },
+      "contentType": "text/javascript",
+      "text": "window.AMap = {\n  Map: class {\n    constructor(host, options) { this.host = host; this.zoom = options.zoom; }\n    on(name, fn) { if (name === 'complete') queueMicrotask(fn); }\n    add(marker) { this.host.append(marker.content); }\n    remove(marker) { marker.content.remove(); }\n    destroy() { this.host.replaceChildren(); }\n    setFitView() {}\n    getZoom() { return this.zoom; }\n    setZoomAndCenter(zoom) { this.zoom = zoom; }\n  },\n  Marker: class {\n    constructor({content,position}) {\n      this.content = content;\n      Object.assign(content.style, {position: 'absolute', left: position[0] === 120 ? '35%' : '65%', top:'45%'});\n    }\n    on(name,fn) { this.content.addEventListener(name,fn); }\n  }\n};"
+    }
+  }
+}

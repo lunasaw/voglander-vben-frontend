@@ -154,7 +154,7 @@ apps/web-antd/src/
 - 布局结构
 - 交互行为
 
-**管理表单例外**：新建、编辑管理表单的交互以[项目管理表单 skill](docs/skills/voglander-management-forms/SKILL.md)为准；Vben 组件与全站主题不变。
+**管理表单与业务设置**优先遵循当前候选工作树的[项目管理表单规范](docs/skills/voglander-management-forms/SKILL.md)。新增、编辑、抽屉及只读概览均按 `apple-design` 的视觉与交互原则设计，沿用 Vben、Ant Design Vue 及项目主题。先选同页同类参照，说明必要差异。首次建立基线或调整布局时人工对照实图，按[验收说明](apps/web-antd/tests/e2e/README.md)在桌面和窄屏分别判断交互与视觉，注明组件、公共组件调用页与整页的实测范围。
 
 **API 集成**: API 层位于 `apps/web-antd/src/api/`，按领域分目录，每个文件用 TypeScript `namespace` 聚合类型 + 请求函数：
 
@@ -581,9 +581,7 @@ export function useFormSchema(isEditMode = false): VbenFormSchema[] {
   return [
     {
       component: 'Input', // 组件类型
-      componentProps: {
-        /* ... */
-      }, // 组件属性
+      componentProps: {/* ... */}, // 组件属性
       fieldName: 'app', // 字段名
       label: $t('media.streamProxy.app'), // 国际化标签
       rules: 'required', // 验证规则

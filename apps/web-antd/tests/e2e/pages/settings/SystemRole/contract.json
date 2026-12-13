@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "21",
+              "name": "巡检专员",
+              "permissions": ["11"],
+              "remark": "东区"
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "22",
+              "name": "报表专员",
+              "permissions": ["12"],
+              "remark": "西区"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "1",
+        "pageSize": "20",
+        "name": "nomatch"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      }
+    },
+    "many": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "21",
+              "name": "巡检专员",
+              "permissions": ["11"],
+              "remark": "东区"
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "22",
+              "name": "报表专员",
+              "permissions": ["12"],
+              "remark": "西区"
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "second": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "2",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "61",
+              "name": "夜班专员",
+              "permissions": ["12"],
+              "remark": "西区",
+              "username": "gamma",
+              "nickname": "夜班巡检"
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "menus": {
+      "method": "GET",
+      "path": "/api/system/menu/list",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": "10",
+            "pid": "0",
+            "type": "catalog",
+            "name": "Fixture10",
+            "path": "/fixture10",
+            "meta": {
+              "title": "设备中心"
+            },
+            "children": [
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": "11",
+                "pid": "10",
+                "type": "menu",
+                "name": "Fixture11",
+                "path": "/fixture11",
+                "meta": {
+                  "title": "设备查询"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": "12",
+                "pid": "10",
+                "type": "menu",
+                "name": "Fixture12",
+                "path": "/fixture12",
+                "meta": {
+                  "title": "设备导出"
+                }
+              },
+              {
+                "status": 1,
+                "createTime": "2026-01-02 10:00:00",
+                "id": "13",
+                "pid": "10",
+                "type": "menu",
+                "name": "Fixture13",
+                "path": "/fixture13",
+                "meta": {
+                  "title": "设备审核"
+                }
+              }
+            ]
+          },
+          {
+            "status": 1,
+            "createTime": "2026-01-02 10:00:00",
+            "id": "20",
+            "pid": "0",
+            "type": "catalog",
+            "name": "Fixture20",
+            "path": "/fixture20",
+            "meta": {
+              "title": "系统工具"
+            }
+          }
+        ]
+      }
+    },
+    "unassigned": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "21",
+              "name": "巡检专员",
+              "permissions": [],
+              "remark": "东区"
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "22",
+              "name": "报表专员",
+              "permissions": ["12"],
+              "remark": "西区"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "renamed": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "query": {
+        "page": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "21",
+              "name": "北区巡检",
+              "permissions": [],
+              "remark": "东区"
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": "22",
+              "name": "报表专员",
+              "permissions": ["12"],
+              "remark": "西区"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "nameError": {
+      "method": "PUT",
+      "path": "/api/system/role/21",
+      "request": {
+        "name": "北区巡检",
+        "permissions": [],
+        "status": 1
+      },
+      "body": {
+        "code": 500,
+        "msg": "合成保存失败"
+      },
+      "hold": true
+    },
+    "rename": {
+      "method": "PUT",
+      "path": "/api/system/role/21",
+      "request": {
+        "name": "北区巡检",
+        "permissions": [],
+        "status": 1
+      },
+      "body": {
+        "code": 0,
+        "data": true
+      }
+    },
+    "selectionError": {
+      "method": "PUT",
+      "path": "/api/system/role/21",
+      "request": {
+        "name": "巡检专员",
+        "status": 1
+      },
+      "body": {
+        "code": 500,
+        "msg": "合成保存失败"
+      },
+      "hold": true
+    }
+  }
+}

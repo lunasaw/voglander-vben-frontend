@@ -4,6 +4,7 @@ import type { StreamProxyApi } from '#/api/media/stream-proxy';
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { isEqual } from '@vben/utils';
 
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
@@ -45,11 +46,14 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
+let confirmation = 0;
 const [Drawer, drawerApi] = useVbenDrawer<
   StreamProxyApi.StreamProxyVO | undefined
 >({
+  closeOnPressEscape: true,
   onConfirm: onSubmit,
   onOpenChange(isOpen: boolean) {
+    confirmation++;
     if (isOpen) {
       const data = drawerApi.getData();
       if (data) {
@@ -129,43 +133,57 @@ const [Drawer, drawerApi] = useVbenDrawer<
   },
 });
 
+function focusFirstError(errors: Record<string, string>) {
+  const first = Object.keys(errors)[0];
+  if (first) {
+    formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
+  }
+}
+
 async function onSubmit() {
-  const { valid } = await formApi.validate();
-  if (valid) {
-    drawerApi.lock();
-    try {
-      const formValues = await formApi.getValues();
+  if (drawerApi.store.state.submitting) return;
+  const attempt = ++confirmation;
+  // 先定位已显示的错误。校验期间仍可编辑，新的确认或关闭会淘汰旧校验。
+  const { rawValues, values: formValues } = await formApi.getValueSnapshot();
+  focusFirstError(formApi.form.errors);
+  const { errors, valid } = await formApi.validate();
+  const current = await formApi.getRawValues();
+  if (attempt !== confirmation || !isEqual(rawValues, current)) return;
+  if (!valid) {
+    focusFirstError(errors);
+    return;
+  }
 
-      // 构建提交数据
-      const data: Partial<
-        StreamProxyApi.StreamProxyCreateReq &
-          StreamProxyApi.StreamProxyUpdateReq
-      > = {
-        ...formValues,
-        // 如果是编辑模式且高级选项被展开，将扩展配置序列化到extend字段
-        ...(localFormData.value?.id && formValues.showAdvanced
-          ? {
-              extend: JSON.stringify(formValues.streamProxyExtendReq),
-            }
-          : {}),
-      };
+  drawerApi.lock();
+  try {
+    // 构建提交数据
+    const data: Partial<
+      StreamProxyApi.StreamProxyCreateReq & StreamProxyApi.StreamProxyUpdateReq
+    > = {
+      ...formValues,
+      // 如果是编辑模式且高级选项被展开，将扩展配置序列化到extend字段
+      ...(localFormData.value?.id && formValues.showAdvanced
+        ? {
+            extend: JSON.stringify(formValues.streamProxyExtendReq),
+          }
+        : {}),
+    };
 
-      await (localFormData.value?.id
-        ? updateStreamProxyBusiness(
-            {
-              id: localFormData.value.id as number,
-              ...data,
-            } as StreamProxyApi.StreamProxyUpdateReq,
-            '更新拉流代理',
-          )
-        : createStreamProxyBusiness(
-            data as StreamProxyApi.StreamProxyCreateReq,
-          ));
-      drawerApi.close();
-      emit('success');
-    } finally {
-      drawerApi.unlock();
-    }
+    await (localFormData.value?.id
+      ? updateStreamProxyBusiness(
+          {
+            id: localFormData.value.id as number,
+            ...data,
+          } as StreamProxyApi.StreamProxyUpdateReq,
+          '更新拉流代理',
+        )
+      : createStreamProxyBusiness(data as StreamProxyApi.StreamProxyCreateReq));
+    drawerApi.close();
+    emit('success');
+  } catch {
+    // 请求层已提示保存错误，保留草稿供用户重试。
+  } finally {
+    drawerApi.unlock();
   }
 }
 

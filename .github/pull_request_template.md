@@ -31,3 +31,21 @@ Please delete options that are not relevant.
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] New and existing unit tests pass locally with my changes
 - [ ] Any dependent changes have been merged and published in downstream modules
+
+## 页面、管理表单与设置面板验收
+
+<!-- 涉及页面、权限、跨组件流程、表单、抽屉、设置面板或只读概览时填写，无关改动请删除此节。 -->
+<!-- 填写对应页面路由、操作入口与组件路径、同页同类参照、对照状态、必要差异和理由。公共组件列出受影响调用页。 -->
+<!-- 每个视口填实际尺寸与通过、失败、未测或不适用。首次基线或布局调整需写明人工对照实图的结论。 -->
+
+| 实测范围与入口 | 场景 ID | 桌面交互 | 桌面视觉 | 窄屏交互 | 窄屏视觉 |
+| -------------- | ------- | -------- | -------- | -------- | -------- |
+| 组件           |         |          |          |          |          |
+| 整页及分类切换 |         |          |          |          |          |
+
+- [页面回归](../apps/web-antd/tests/e2e/PAGES.md)范围与结果，注明增量、全量或缺陷复验
+- 候选 SHA、JSON 版本与 SHA-256、构建摘要和 Chrome、Playwright、Node 版本
+- 整页回归的 `rendering.sha256` 与独立 QA 核对结果
+- 同页参照与预期差异
+- 完整视口与局部比图范围、仅留证画面、基线人工复核人与结论
+- 未覆盖页面、已知 Issue、复验结果和剩余条件

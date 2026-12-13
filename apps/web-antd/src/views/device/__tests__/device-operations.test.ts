@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -375,8 +375,14 @@ describe('deviceOperations —— 点播复用 /live（§4.3 红线）', () => {
 
   it('autoLive=true 时挂载即自动点播', async () => {
     m.liveStart.mockResolvedValueOnce({ status: 1, playUrls });
-    mountPanel({ autoLive: true });
-    await nextTick();
+    const wrapper = mountPanel({ autoLive: true });
+    // 挂载后先等通道查询完成，再使用选中或默认通道点播。
+    expect(m.liveStart).not.toHaveBeenCalled();
+    await flushPromises();
+    expect(m.liveStart).toHaveBeenCalledTimes(1);
+    expect(wrapper.findComponent({ name: 'MediaPlayer' }).props('open')).toBe(
+      true,
+    );
     expect(m.liveStart).toHaveBeenCalledWith({
       deviceId: 'd1',
       channelId: 'd101',

@@ -1,0 +1,130 @@
+{
+  "id": "SystemMenu",
+  "cases": [
+    {
+      "id": "empty",
+      "title": "空树与创建入口",
+      "kind": "empty",
+      "responses": ["empty"],
+      "snapshots": ["empty"],
+      "steps": ["空树仍可新增菜单"]
+    },
+    {
+      "id": "create",
+      "title": "创建目录并读回徽章",
+      "kind": "main",
+      "responses": [
+        "list",
+        "list",
+        "name",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "save",
+        "updated"
+      ],
+      "snapshots": ["tree", "badge", "updated"],
+      "steps": [
+        "展开菜单，验证按钮和目录类型条件字段",
+        "切换为文字徽章，输入目录和路由",
+        "保存后刷新并核对新增项"
+      ]
+    },
+    {
+      "id": "catalog",
+      "title": "目录类型与文字徽章",
+      "kind": "recovery",
+      "responses": [
+        "list",
+        "list",
+        "name",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "reject",
+        "name",
+        "path",
+        "name",
+        "path",
+        "name",
+        "path",
+        "save",
+        "updated"
+      ],
+      "snapshots": ["tree", "badge", "rejected", "updated"],
+      "steps": [
+        "展开菜单，验证按钮和目录类型条件字段",
+        "切换为文字徽章，输入目录和路由",
+        "失败保稿，修正标题后刷新树",
+        "保存失败不应产生未处理拒绝"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "unhandled-save",
+        "subject": "保存失败不应产生未处理拒绝",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 保存失败不应产生未处理拒绝，核对 tree、badge、rejected、updated。"
+      }
+    },
+    {
+      "id": "dismiss",
+      "kind": "interaction",
+      "title": "放弃草稿后恢复焦点，重开无残留",
+      "steps": ["放弃草稿后恢复焦点，重开无残留"],
+      "responses": ["list", "list", "list"],
+      "snapshots": ["reopened", "closed"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "focus-return",
+        "subject": "放弃草稿后恢复焦点，重开无残留",
+        "expected": "trigger",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 放弃草稿后恢复焦点，重开无残留，核对 reopened、closed。"
+      }
+    },
+    {
+      "id": "escape",
+      "title": "输入草稿后 Escape 关闭空闲表单",
+      "kind": "interaction",
+      "responses": ["list", "list"],
+      "snapshots": ["before", "after"],
+      "steps": ["输入草稿后 Escape 关闭空闲表单"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-close",
+        "subject": "输入草稿后 Escape 关闭空闲表单",
+        "expected": "closed",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 输入草稿后 Escape 关闭空闲表单，核对 before、after。"
+      }
+    },
+    {
+      "id": "action-overlay",
+      "title": "展开树后第六行演示目录的删除按钮不被偏好设置遮挡",
+      "kind": "interaction",
+      "responses": ["updated"],
+      "snapshots": ["expanded"],
+      "steps": ["展开树后第六行演示目录的删除按钮不被偏好设置遮挡"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/225",
+        "checkpoint": "action-overlay",
+        "subject": "展开树后第六行演示目录的删除按钮不被偏好设置遮挡",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 展开树后第六行演示目录的删除按钮不被偏好设置遮挡，核对 expanded。"
+      }
+    }
+  ],
+  "dependencies": [
+    "src/views/system/menu/data.ts",
+    "src/views/system/menu/modules/form.vue",
+    "src/api/system/menu.ts"
+  ]
+}

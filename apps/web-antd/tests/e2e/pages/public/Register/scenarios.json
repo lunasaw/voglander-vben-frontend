@@ -1,0 +1,31 @@
+{
+  "id": "Register",
+  "cases": [
+    {
+      "id": "submit",
+      "title": "密码确认与协议",
+      "kind": "main",
+      "responses": [],
+      "snapshots": ["ready"],
+      "steps": ["填写并核对表单", "提交留在本页后返回登录"],
+      "params": {
+        "username": "sample230",
+        "password": "Synthetic!230"
+      }
+    },
+    {
+      "id": "correct",
+      "title": "密码不一致且未同意",
+      "kind": "validation",
+      "responses": [],
+      "snapshots": ["invalid", "corrected"],
+      "steps": ["校验失败定位提示", "修正字段后消错并返回登录"],
+      "params": {
+        "username": "sample230",
+        "password": "Synthetic!230"
+      }
+    }
+  ],
+  "notes": "页面提交处理器为空，只验证表单与导航，不发送或创建账号。",
+  "dependencies": []
+}

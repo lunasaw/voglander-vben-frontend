@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "responses": {
+    "caps": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/capabilities",
+      "body": {
+        "code": 0,
+        "data": {
+          "enabled": true,
+          "evidenceKinds": ["IMAGE"],
+          "regionVersion": "demo-1",
+          "routeModes": [],
+          "limits": {},
+          "schemaVersion": "1",
+          "serverTime": "2026-01-15T04:00:00.000Z"
+        }
+      }
+    },
+    "map": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/map-config",
+      "body": {
+        "code": 0,
+        "data": {}
+      }
+    },
+    "tasks": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/tasks",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      }
+    },
+    "stream": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/feed",
+      "hold": "stream",
+      "text": ": end\n\n",
+      "contentType": "text/event-stream"
+    },
+    "regions": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/regions",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "code": "990101",
+              "label": "南园区",
+              "level": "DISTRICT",
+              "hasChildren": false
+            },
+            {
+              "code": "990102",
+              "label": "北园区",
+              "level": "DISTRICT",
+              "hasChildren": false
+            }
+          ]
+        }
+      },
+      "query": {
+        "version": "demo-1"
+      }
+    },
+    "open0": {
+      "method": "POST",
+      "path": "/api/tianyan/v1/evidence/frame-0:open",
+      "body": {
+        "code": 0,
+        "data": {
+          "openStatus": "READY",
+          "mediaUrl": "/api/tianyan/v1/media/frame-0"
+        }
+      },
+      "exactRequest": {
+        "kind": "IMAGE"
+      }
+    },
+    "pic0": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/media/frame-0",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"140\"><rect width=\"240\" height=\"140\" fill=\"#33798b\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml"
+    },
+    "open1": {
+      "method": "POST",
+      "path": "/api/tianyan/v1/evidence/frame-1:open",
+      "body": {
+        "code": 0,
+        "data": {
+          "openStatus": "READY",
+          "mediaUrl": "/api/tianyan/v1/media/frame-1"
+        }
+      },
+      "exactRequest": {
+        "kind": "IMAGE"
+      }
+    },
+    "pic1": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/media/frame-1",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"140\"><rect width=\"240\" height=\"140\" fill=\"#536599\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml"
+    },
+    "initial-events": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/events",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-0",
+              "evidenceId": "frame-0",
+              "revision": 1,
+              "cameraId": "D0",
+              "cameraName": "南门",
+              "title": "南门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990101"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "initial-event-aggregates": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/event-aggregates",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "initial-recent-evidence": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/recent-evidence",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-0",
+              "evidenceId": "frame-0",
+              "revision": 1,
+              "cameraId": "D0",
+              "cameraName": "南门",
+              "title": "南门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990101"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "north-events": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/events",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-1",
+              "evidenceId": "frame-1",
+              "revision": 1,
+              "cameraId": "D1",
+              "cameraName": "北门",
+              "title": "北门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990102"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "regionCode": "990102"
+      }
+    },
+    "north-event-aggregates": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/event-aggregates",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "regionCode": "990102"
+      }
+    },
+    "north-recent-evidence": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/recent-evidence",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-1",
+              "evidenceId": "frame-1",
+              "revision": 1,
+              "cameraId": "D1",
+              "cameraName": "北门",
+              "title": "北门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990102"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "regionCode": "990102"
+      }
+    },
+    "failed-events": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/events",
+      "body": {
+        "code": 503,
+        "message": "查询失败"
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "failed-event-aggregates": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/event-aggregates",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "failed-recent-evidence": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/recent-evidence",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1"
+      }
+    },
+    "found-events": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/events",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-1",
+              "evidenceId": "frame-1",
+              "revision": 1,
+              "cameraId": "D1",
+              "cameraName": "北门",
+              "title": "北门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990102"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "北门"
+      }
+    },
+    "found-event-aggregates": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/event-aggregates",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "北门"
+      }
+    },
+    "found-recent-evidence": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/recent-evidence",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "eventId": "event-1",
+              "evidenceId": "frame-1",
+              "revision": 1,
+              "cameraId": "D1",
+              "cameraName": "北门",
+              "title": "北门晨检",
+              "occurredAt": "2026-01-15T04:00:00.000Z",
+              "receivedAt": "2026-01-15T04:00:00.000Z",
+              "regionCode": "990102"
+            }
+          ]
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "北门"
+      }
+    },
+    "empty-events": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/events",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "未分配"
+      }
+    },
+    "empty-event-aggregates": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/event-aggregates",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "未分配"
+      }
+    },
+    "empty-recent-evidence": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/recent-evidence",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": []
+        }
+      },
+      "query": {
+        "regionVersion": "demo-1",
+        "q": "未分配"
+      }
+    },
+    "picOld": {
+      "method": "GET",
+      "path": "/api/tianyan/v1/media/frame-0",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 140\" width=\"260\" height=\"152\"><rect width=\"240\" height=\"140\" fill=\"#33798b\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml"
+    }
+  }
+}

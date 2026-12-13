@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PluginVersion, PluginVersionAction } from '#/api/vision/plugin-versions';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, onDeactivated, onMounted, ref, watch } from 'vue';
 
 import { Alert, Button, Card, Popconfirm, Skeleton, Tag } from 'ant-design-vue';
 
@@ -14,6 +14,7 @@ import {
   transitionPluginVersion,
 } from '#/api/vision/plugin-versions';
 
+const emit = defineEmits<{ demoCapability: [enabled: boolean | undefined] }>();
 const wording = {
   UPLOADED: '已登记',
   VERIFIED: '已校验',
@@ -59,8 +60,12 @@ async function load() {
   feedback.value = '';
   conflict.value = false;
   availability.value = 'unavailable';
+  let discovered = false;
   try {
     const capability = await getPluginManagementCapability();
+    discovered = true;
+    // Servers predating demo discovery still rely on the workspace probe.
+    emit('demoCapability', capability.syntheticVisionEnabled ?? true);
     if (!capability.enabled) {
       items.value = [];
       availability.value = 'disabled';
@@ -71,6 +76,7 @@ async function load() {
     items.value = versions;
     availability.value = 'available';
   } catch (reason) {
+    if (!discovered) emit('demoCapability', undefined);
     const status = pluginVersionErrorStatus(reason);
     availability.value = status === 403 || status === 401 ? 'forbidden' : 'unavailable';
     items.value = [];
@@ -127,6 +133,23 @@ async function apply(transition: PluginVersionAction) {
   }
 }
 
+// Business settings can change while this route is cached by KeepAlive.
+let inactive = false;
+let reloadPending = false;
+onDeactivated(() => {
+  inactive = true;
+});
+onActivated(() => {
+  if (!inactive) return;
+  inactive = false;
+  reloadPending = busy.value;
+  if (!reloadPending) void load();
+});
+watch(busy, (pending) => {
+  if (pending || inactive || !reloadPending) return;
+  reloadPending = false;
+  void load();
+});
 onMounted(load);
 </script>
 

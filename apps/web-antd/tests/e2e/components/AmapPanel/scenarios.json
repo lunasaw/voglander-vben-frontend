@@ -1,0 +1,439 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "empty",
+      "props": {
+        "route": true
+      },
+      "responses": ["empty"],
+      "hold": ["empty"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-skeleton"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "release",
+          "id": "empty"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"待配置\")"
+        },
+        {
+          "action": "hidden",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "snapshot",
+          "name": "empty"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": ""
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取 消"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-edit"
+        }
+      ]
+    },
+    {
+      "id": "configured",
+      "props": {
+        "route": true
+      },
+      "responses": ["configured"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"已保存\")"
+        },
+        {
+          "action": "visible",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "snapshot",
+          "name": "configured"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": ""
+        },
+        {
+          "action": "press",
+          "key": "Escape"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "click",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "visible",
+          "text": "移除业务设置里的路线 Key？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-popconfirm-buttons button:first-child"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-popconfirm-buttons"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"已保存\")"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "props": {
+        "route": true
+      },
+      "responses": ["unreadable", "configured"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "配置存储读取失败，请重试。"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "hidden",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "snapshot",
+          "name": "read-error"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-retry"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"已保存\")"
+        },
+        {
+          "action": "hidden",
+          "text": "配置存储读取失败，请重试。"
+        },
+        {
+          "action": "visible",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "snapshot",
+          "name": "recovered"
+        }
+      ]
+    },
+    {
+      "id": "denied",
+      "props": {
+        "route": true
+      },
+      "responses": ["forbidden"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "需要有效的站点管理员身份，请确认登录状态与权限。"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "hidden",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "snapshot",
+          "name": "denied"
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "props": {
+        "route": true
+      },
+      "responses": ["empty"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"待配置\")"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#amap-route-key",
+          "value": "bad"
+        },
+        {
+          "action": "press",
+          "key": "Enter"
+        },
+        {
+          "action": "visible",
+          "text": "请输入 32 位十六进制字符。"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "snapshot",
+          "name": "validation"
+        },
+        {
+          "action": "press",
+          "key": "Escape"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": ""
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "取 消"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-edit"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "props": {
+        "route": true
+      },
+      "responses": ["empty", "writeError", "saved", "configured"],
+      "hold": ["writeError"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"待配置\")"
+        },
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#amap-route-key",
+          "value": "0123456789abcdef0123456789abcdef"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存更改"
+        },
+        {
+          "action": "disabled",
+          "role": "button",
+          "name": "取 消"
+        },
+        {
+          "action": "press",
+          "key": "Enter"
+        },
+        {
+          "action": "press",
+          "key": "Escape"
+        },
+        {
+          "action": "visible",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "release",
+          "id": "writeError"
+        },
+        {
+          "action": "visible",
+          "text": "保存失败，输入已保留。"
+        },
+        {
+          "action": "value",
+          "selector": "#amap-route-key",
+          "value": "0123456789abcdef0123456789abcdef"
+        },
+        {
+          "action": "snapshot",
+          "name": "save-error"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "保存更改"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"已保存\")"
+        },
+        {
+          "action": "visible",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "hidden",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "focused",
+          "selector": "#amap-route-edit"
+        }
+      ]
+    },
+    {
+      "id": "remove",
+      "props": {
+        "route": true
+      },
+      "responses": ["configured", "removed", "empty"],
+      "steps": [
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"已保存\")"
+        },
+        {
+          "action": "click",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "visible",
+          "text": "移除业务设置里的路线 Key？"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-popconfirm-buttons button.ant-btn-primary"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-tag:text-is(\"待配置\")"
+        },
+        {
+          "action": "visible",
+          "text": "已移除"
+        },
+        {
+          "action": "hidden",
+          "selector": "footer button.ant-btn-dangerous"
+        },
+        {
+          "action": "snapshot",
+          "name": "removed"
+        }
+      ]
+    },
+    {
+      "id": "drawer-description",
+      "props": {
+        "route": true
+      },
+      "responses": ["empty"],
+      "steps": [
+        {
+          "action": "click",
+          "selector": "#amap-route-edit"
+        },
+        {
+          "action": "visible",
+          "selector": "#amap-route-key"
+        },
+        {
+          "action": "snapshot",
+          "name": "drawer-description"
+        },
+        {
+          "action": "below",
+          "selector": "[data-slot='sheet-description']",
+          "reference": "[data-slot='sheet-title']"
+        }
+      ]
+    }
+  ]
+}

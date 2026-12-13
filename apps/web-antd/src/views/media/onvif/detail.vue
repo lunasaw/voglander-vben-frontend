@@ -208,11 +208,11 @@ onBeforeUnmount(() => {
   <Drawer
     :open="open"
     @update:open="$emit('update:open', $event)"
-    :width="760"
+    width="min(760px, 100vw)"
     :title="selected?.name || tr('details')"
     @close="clearDetails"
   >
-    <div v-if="selected" class="space-y-4">
+    <div v-if="selected" class="flex flex-col gap-4 [overflow-wrap:anywhere]">
       <Descriptions size="small" :column="1" bordered>
         <Descriptions.Item :label="tr('address')">{{
           selected.address
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
           :message="operationError"
         />
         <template v-if="details">
-          <Descriptions size="small" :column="2" bordered>
+          <Descriptions size="small" :column="{ xs: 1, sm: 2 }" bordered>
             <Descriptions.Item :label="tr('manufacturer')">{{
               details.manufacturer || '–'
             }}</Descriptions.Item>

@@ -1,0 +1,67 @@
+{
+  "admin": [
+    ["/analytics", "src/views/dashboard/analytics/index.vue", false],
+    ["/workspace", "src/views/dashboard/workspace/index.vue", false],
+    ["/system/menu", "src/views/system/menu/list.vue", false],
+    ["/system/role", "src/views/system/role/list.vue", false],
+    ["/system/user", "src/views/system/user/list.vue", false],
+    ["/system/dept", "src/views/system/dept/list.vue", false],
+    ["/media/node", "src/views/media/node/list.vue", false],
+    ["/media/node/detail/:nodeKey", "src/views/media/node/detail.vue", true],
+    ["/media/list", "src/views/media/list/list.vue", false],
+    ["/media/stream-proxy", "src/views/media/stream-proxy/list.vue", false],
+    ["/media/push-proxy", "src/views/media/push-proxy/list.vue", false],
+    ["/media/onvif", "src/views/media/onvif/index.vue", false],
+    ["/protocol-lab/gb28181", "src/views/protocol-lab/index.vue", false],
+    ["/protocol-lab/onvif", "src/views/protocol-lab/onvif.vue", false],
+    ["/device/list", "src/views/device/list.vue", false],
+    ["/device/channel/:deviceId", "src/views/device/channel/list.vue", true],
+    ["/device/cascade/platform", "src/views/cascade/platform/list.vue", false],
+    ["/device/cascade/channel", "src/views/cascade/channel/list.vue", false],
+    ["/image/assets", "src/views/image/assets/list.vue", false],
+    ["/image/collection", "src/views/image/collection/list.vue", false],
+    ["/task/center", "src/views/task/center/list.vue", false]
+  ],
+  "dynamic": [
+    ["/tianyan", "src/views/tianyan/index.vue", false],
+    ["/startup-samples", "src/views/system/startup-samples/index.vue", false],
+    [
+      "/business-settings",
+      "src/views/system/business-settings/index.vue",
+      false
+    ],
+    ["/synthetic-vision/tasks", "src/views/vision/synthetic/tasks.vue", false],
+    [
+      "/synthetic-vision/face-route",
+      "src/views/vision/synthetic/face-route.vue",
+      false
+    ],
+    [
+      "/synthetic-vision/offline",
+      "src/views/vision/synthetic/offline.vue",
+      false
+    ],
+    ["/device-map", "src/views/device/map/index.vue", false],
+    [
+      "/synthetic-vision/online",
+      "src/views/vision/synthetic/online.vue",
+      false
+    ],
+    [
+      "/synthetic-vision/plugins",
+      "src/views/vision/synthetic/plugins.vue",
+      false
+    ],
+    ["/media-orchestration", "src/views/media/orchestration/index.vue", false]
+  ],
+  "excluded": {
+    "403": "权限分支，按业务场景验证",
+    "/about": "管理员菜单 /about/index 使用关于页别名，由 NotFound/about-menu 覆盖。",
+    "/vben-admin/document": "外链",
+    "/vben-admin/github": "外链",
+    "/vben-admin/antdv": "禁用菜单",
+    "/": "根布局重定向",
+    "/auth": "认证布局重定向",
+    "aliases": "重复别名与开发占位不计独立页面"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "VisionPlugins",
+  "cases": [
+    {
+      "id": "revoke",
+      "title": "选择已发布版本并撤销",
+      "kind": "main",
+      "responses": ["cap", "list", "detail", "revoke", "cap", "after"],
+      "snapshots": ["detail", "revoked"],
+      "steps": ["展开已发布版本并核对制品", "撤销后刷新核对服务端状态"]
+    },
+    {
+      "id": "reject",
+      "title": "撤销被拒后刷新重试",
+      "kind": "recovery",
+      "responses": [
+        "cap",
+        "list",
+        "detail",
+        "reject",
+        "cap",
+        "list",
+        "detail",
+        "revoke",
+        "cap",
+        "after"
+      ],
+      "snapshots": ["denied", "revoked"],
+      "steps": [
+        "展开已发布版本并核对制品",
+        "拒绝后保留已发布状态，刷新解锁",
+        "撤销后刷新核对服务端状态"
+      ]
+    },
+    {
+      "id": "disabled",
+      "title": "管理关闭时独立禁用演练插件",
+      "kind": "permission",
+      "responses": ["off", "ws", "toggle", "disabled"],
+      "snapshots": ["disabled"],
+      "steps": ["管理关闭，独立停用演练插件"]
+    },
+    {
+      "id": "forbidden",
+      "title": "管理接口拒绝后恢复空列表",
+      "kind": "permission",
+      "responses": ["deny", "cap", "empty"],
+      "snapshots": ["forbidden", "empty"],
+      "steps": ["403 不展示清单，刷新恢复空态"]
+    }
+  ],
+  "notes": "ZIP 导入未接入，验证禁用和已登记版本。",
+  "dependencies": [
+    "src/views/vision/synthetic/workspace.ts",
+    "src/views/vision/synthetic/PythonPluginRegistry.vue",
+    "src/api/vision/plugin-versions.ts"
+  ]
+}

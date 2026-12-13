@@ -1,0 +1,258 @@
+{
+  "version": "bs-3.0",
+  "name": "采集行政区划绑定",
+  "source": {
+    "contractSha256": "4a2780f444033bb57dc1de76423f9544f50b36a63d74ace541cc7e4db966d60e",
+    "uiSha256": "746ae26a6fbf1cd559ab1cbeffecae88a4621dea302262e5b2b1e450d38aed52"
+  },
+  "cases": [
+    {
+      "id": "R403",
+      "source": "普通账号逐接口拒绝并注销清理#13",
+      "request": {
+        "method": "GET",
+        "path": "/business-settings/image-collection-regions"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "msg": "仅站点管理员可管理采集机位区划"
+        }
+      }
+    },
+    {
+      "id": "Rload",
+      "source": "采集区划 · 创建机位并确认绑定#3",
+      "request": {
+        "method": "GET",
+        "path": "/business-settings/image-collection-regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "NONE",
+            "bindings": [],
+            "revision": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "Rrefresh",
+      "source": "采集区划 · 创建机位并确认绑定#3",
+      "request": {
+        "method": "GET",
+        "path": "/business-settings/image-collection-regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "NONE",
+            "bindings": [],
+            "revision": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "Rbound",
+      "source": "采集区划 · 创建机位并确认绑定#12",
+      "request": {
+        "method": "GET",
+        "path": "/business-settings/image-collection-regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "DATABASE",
+            "bindings": [
+              {
+                "deviceId": "34020000001320007351",
+                "channelId": "34020000001320007352",
+                "regionCode": "500000"
+              }
+            ],
+            "revision": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "Rcleared",
+      "source": "采集区划 · 解绑与机位清理#5",
+      "request": {
+        "method": "GET",
+        "path": "/business-settings/image-collection-regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "DATABASE",
+            "bindings": [],
+            "revision": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "Rdirectory",
+      "source": "采集区划 · 创建机位并确认绑定#2",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/image-collection-tasks/regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "items": [
+              {
+                "code": "500000",
+                "label": "重庆市",
+                "hasChildren": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "Rdirectory2",
+      "source": "采集区划 · 创建机位并确认绑定#2",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/image-collection-tasks/regions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "items": [
+              {
+                "code": "500000",
+                "label": "重庆市",
+                "hasChildren": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "R409",
+      "source": "采集区划 · 创建机位并确认绑定#17",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/image-collection-regions/confirmed",
+        "body": {
+          "revision": 0,
+          "regionVersion": "bs3-local-1",
+          "catalogIdentity": "fixture-catalog-bs3",
+          "bindings": [
+            {
+              "deviceId": "34020000001320007351",
+              "channelId": "34020000001320007352",
+              "regionCode": "500000"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "msg": "机位区划绑定已更新，请重新加载"
+        }
+      }
+    },
+    {
+      "id": "Rsave",
+      "source": "采集区划 · 创建机位并确认绑定#11",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/image-collection-regions/confirmed",
+        "body": {
+          "revision": 0,
+          "regionVersion": "bs3-local-1",
+          "catalogIdentity": "fixture-catalog-bs3",
+          "bindings": [
+            {
+              "deviceId": "34020000001320007351",
+              "channelId": "34020000001320007352",
+              "regionCode": "500000"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "DATABASE",
+            "bindings": [
+              {
+                "deviceId": "34020000001320007351",
+                "channelId": "34020000001320007352",
+                "regionCode": "500000"
+              }
+            ],
+            "revision": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "Rclear",
+      "source": "采集区划 · 解绑与机位清理#4",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/image-collection-regions",
+        "body": {
+          "revision": 1,
+          "regionVersion": "bs3-local-1",
+          "catalogIdentity": "fixture-catalog-bs3",
+          "bindings": []
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "catalogIdentity": "fixture-catalog-bs3",
+            "regionVersion": "bs3-local-1",
+            "source": "DATABASE",
+            "bindings": [],
+            "revision": 2
+          }
+        }
+      }
+    }
+  ]
+}

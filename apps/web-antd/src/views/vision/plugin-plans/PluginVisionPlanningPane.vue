@@ -33,7 +33,7 @@ watch(()=>auth.accessToken,()=>{ selected.value=undefined; },{flush:'sync'});
 </script>
 
 <template>
-  <Page auto-content-height content-class="bg-card">
+  <Page content-class="bg-card">
     <PluginPlanWorkbench :execution-scope="scope">
       <template #region="{ selection, setSelection }">
         <CollectionRegionPicker :model-value="selection" @update:model-value="setSelection" />

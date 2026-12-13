@@ -1,0 +1,56 @@
+{
+  "id": "VisionOnline",
+  "cases": [
+    {
+      "id": "focus",
+      "title": "切换点位后扫描全部机位",
+      "kind": "main",
+      "responses": ["ws", "retry", "ws", "hit", "photo"],
+      "snapshots": ["focus", "hit"],
+      "steps": [
+        "逐个选择机位，核对证据区域",
+        "只有南门命中，切回北门不残留抓拍"
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "抓拍失败后重新扫描",
+      "kind": "recovery",
+      "responses": ["ws", "start", "ws", "fail", "retry", "ws", "hit", "photo"],
+      "snapshots": ["failed", "hit"],
+      "steps": [
+        "逐个选择机位，核对证据区域",
+        "确认南门抓拍失败",
+        "只有南门命中，切回北门不残留抓拍"
+      ]
+    },
+    {
+      "id": "disabled",
+      "title": "停用分析插件",
+      "kind": "permission",
+      "responses": ["off"],
+      "snapshots": ["disabled"],
+      "steps": ["逐个选择机位，核对证据区域"]
+    },
+    {
+      "id": "evidence-width",
+      "title": "命中后证据卡可见范围",
+      "kind": "interaction",
+      "responses": ["ws", "retry", "ws", "hit", "photo"],
+      "snapshots": ["evidence"],
+      "steps": [
+        "逐个选择机位，核对证据区域",
+        "检查南门命中后证据卡和锁定标记的右界"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/245",
+        "checkpoint": "evidence-right",
+        "subject": "抓拍证据卡右边界不超出视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 检查南门命中后证据卡和锁定标记的右界，核对 evidence。"
+      }
+    }
+  ],
+  "notes": "全机位扫描仅提交角色，点位控制证据展示。",
+  "dependencies": ["src/views/vision/synthetic/workspace.ts"]
+}

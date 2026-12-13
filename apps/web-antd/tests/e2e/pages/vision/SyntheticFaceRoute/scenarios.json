@@ -1,0 +1,99 @@
+{
+  "id": "SyntheticFaceRoute",
+  "cases": [
+    {
+      "id": "route",
+      "title": "选择样本与事件后进入工作台",
+      "kind": "main",
+      "responses": [
+        "map",
+        "actors",
+        "blue",
+        "orange",
+        "search",
+        "route",
+        "east",
+        "north",
+        "cap",
+        "map",
+        "channels",
+        "list"
+      ],
+      "snapshots": ["selection", "events", "raw", "console"],
+      "steps": [
+        "检查样本库及工作台入口",
+        "查看重新命中、盲区和首个锁定点",
+        "转到合成视觉任务工作台"
+      ],
+      "extraPages": ["VisionTasks"]
+    },
+    {
+      "id": "retry",
+      "title": "检索创建失败重试",
+      "kind": "recovery",
+      "responses": [
+        "map",
+        "actors",
+        "blue",
+        "orange",
+        "fail",
+        "search",
+        "route",
+        "east",
+        "north"
+      ],
+      "snapshots": ["failed", "events", "raw"],
+      "steps": [
+        "检查样本库及工作台入口",
+        "失败后检查选择和重试入口",
+        "查看重新命中、盲区和首个锁定点"
+      ]
+    },
+    {
+      "id": "prepare",
+      "title": "空库登记合成角色",
+      "kind": "empty",
+      "responses": ["map", "none", "prepare", "blue", "orange"],
+      "snapshots": ["empty", "ready"],
+      "steps": ["检查样本库及工作台入口"]
+    },
+    {
+      "id": "recover",
+      "title": "路线首次读取失败后在原任务重新选点",
+      "kind": "recovery",
+      "responses": [
+        "map",
+        "actors",
+        "blue",
+        "orange",
+        "search",
+        "interrupted",
+        "resume",
+        "route",
+        "east",
+        "north"
+      ],
+      "snapshots": ["interrupted", "recovered", "feedback"],
+      "steps": [
+        "检查样本库及工作台入口",
+        "同一任务恢复后重新选择北门证据",
+        "确认路线恢复后过期提示消失"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/250",
+        "checkpoint": "route-recovered",
+        "subject": "同任务轮询成功并切换证据后的服务过期提示数量",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 确认路线恢复后过期提示消失，核对 interrupted、recovered、feedback。"
+      }
+    }
+  ],
+  "notes": "未配置地图，时间线选点。工作台入口仅路由跳转，不传递演练任务。",
+  "dependencies": [
+    "src/views/vision/synthetic/workspace.ts",
+    "src/views/vision/synthetic/face-map-route.ts",
+    "src/views/vision/synthetic/face-preview.vue",
+    "src/views/vision/synthetic/tasks.vue",
+    "src/views/vision/synthetic/LegacyVisionTasks.vue"
+  ]
+}

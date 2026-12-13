@@ -1,0 +1,190 @@
+{
+  "version": "1",
+  "name": "ONVIF 网络设置",
+  "request": {
+    "method": "GET",
+    "path": "/business-settings/onvif-network"
+  },
+  "cases": [
+    {
+      "id": "defaults",
+      "given": {
+        "role": "admin",
+        "state": "deployment-defaults"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "allowedSubnets": [],
+            "discoveryEnabled": false,
+            "version": 0,
+            "usingDeploymentDefaults": true,
+            "limitToDeploymentSubnets": false,
+            "updatedAt": null
+          }
+        }
+      }
+    },
+    {
+      "id": "forbidden",
+      "given": {
+        "role": "authenticated-non-admin",
+        "state": "forbidden"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "msg": "仅站点管理员"
+        }
+      }
+    },
+    {
+      "id": "readFailed",
+      "given": {
+        "role": "admin",
+        "state": "read-unavailable"
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "code": 503,
+          "msg": "ONVIF 网络设置暂不可用"
+        }
+      }
+    },
+    {
+      "id": "saved",
+      "given": {
+        "role": "admin",
+        "state": "valid-change"
+      },
+      "request": {
+        "path": "/business-settings/onvif-network",
+        "method": "PUT",
+        "body": {
+          "allowedSubnets": ["192.168.1.0/24", "192.168.2.9/32"],
+          "discoveryEnabled": true,
+          "expectedVersion": 0
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "allowedSubnets": ["192.168.1.0/24", "192.168.2.9/32"],
+            "discoveryEnabled": true,
+            "version": 1,
+            "usingDeploymentDefaults": false,
+            "limitToDeploymentSubnets": false,
+            "updatedAt": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "conflict",
+      "given": {
+        "role": "admin",
+        "state": "stale-version"
+      },
+      "request": {
+        "path": "/business-settings/onvif-network",
+        "method": "PUT",
+        "body": {
+          "allowedSubnets": ["10.0.0.0/24"],
+          "discoveryEnabled": false,
+          "expectedVersion": 0
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "msg": "ONVIF 网络设置已变更，请刷新"
+        }
+      }
+    },
+    {
+      "id": "latest",
+      "given": {
+        "role": "admin",
+        "state": "concurrent-change"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "allowedSubnets": ["10.0.1.0/24"],
+            "discoveryEnabled": false,
+            "version": 2,
+            "usingDeploymentDefaults": false,
+            "limitToDeploymentSubnets": false,
+            "updatedAt": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "revised",
+      "given": {
+        "role": "admin",
+        "state": "new-version"
+      },
+      "request": {
+        "path": "/business-settings/onvif-network",
+        "method": "PUT",
+        "body": {
+          "allowedSubnets": ["10.0.2.0/24"],
+          "discoveryEnabled": false,
+          "expectedVersion": 2
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "msg": "操作成功",
+          "data": {
+            "allowedSubnets": ["10.0.2.0/24"],
+            "discoveryEnabled": false,
+            "version": 3,
+            "usingDeploymentDefaults": false,
+            "limitToDeploymentSubnets": false,
+            "updatedAt": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid",
+      "given": {
+        "role": "admin",
+        "state": "invalid-cidr"
+      },
+      "request": {
+        "path": "/business-settings/onvif-network",
+        "method": "PUT",
+        "body": {
+          "allowedSubnets": ["invalid-value"],
+          "discoveryEnabled": true,
+          "expectedVersion": 0
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "code": 400,
+          "msg": "仅允许最多 32 条规范的私有 IPv4 /24–/32 网段，不得超出部署限制；启用发现须先设置网段"
+        }
+      }
+    }
+  ]
+}

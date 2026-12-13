@@ -1,0 +1,195 @@
+{
+  "id": "MediaList",
+  "cases": [
+    {
+      "id": "preview",
+      "title": "切换预览资源",
+      "kind": "main",
+      "responses": [
+        "nodes",
+        "list",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "previewA",
+        "infoB",
+        "urlsB",
+        "infoB",
+        "urlsB",
+        "previewB"
+      ],
+      "snapshots": [
+        "east",
+        "east-info",
+        "east-waiting",
+        "west",
+        "west-info",
+        "west-waiting"
+      ],
+      "steps": ["核对双流", "预览第一条并关闭", "预览第二条"]
+    },
+    {
+      "id": "retry",
+      "title": "地址读取失败后重新预览",
+      "kind": "recovery",
+      "responses": [
+        "nodes",
+        "list",
+        "infoA",
+        "reject",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "previewA"
+      ],
+      "snapshots": ["failed", "retry", "retry-info", "retry-waiting"],
+      "steps": ["读取失败不打开", "重试恢复预览"]
+    },
+    {
+      "id": "transport",
+      "kind": "interaction",
+      "title": "媒体信息正常但首个预览请求被拒后手动重连",
+      "steps": [
+        "核对流标识与播放地址",
+        "预览资源拒绝显示错误",
+        "手动重连恢复等待首帧",
+        "关闭重开同一条流后错误消失",
+        "核对预览拒绝提示对比度"
+      ],
+      "responses": [
+        "nodes",
+        "list",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "unauthorized",
+        "previewA",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "reopen"
+      ],
+      "snapshots": ["forbidden", "reconnecting", "reopened"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/261",
+        "checkpoint": "error-contrast",
+        "subject": "预览资源拒绝后播放器提示文字对比度不低于 4.5",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对预览拒绝提示对比度，核对 forbidden、reconnecting、reopened。"
+      }
+    },
+    {
+      "id": "filter",
+      "title": "应用筛选与重置",
+      "kind": "empty",
+      "responses": ["nodes", "list", "empty", "list"],
+      "snapshots": ["empty"],
+      "steps": ["查询无匹配", "重置恢复"],
+      "resetTo": "list"
+    },
+    {
+      "id": "denied",
+      "title": "无权关闭流",
+      "kind": "permission",
+      "responses": ["nodes", "list"],
+      "snapshots": ["denied"],
+      "steps": ["尝试关闭流未发送写入"]
+    },
+    {
+      "id": "selector",
+      "title": "节点选择框右侧可见",
+      "kind": "interaction",
+      "responses": ["nodes", "list"],
+      "snapshots": ["selector"],
+      "steps": ["核对首个节点与双行", "测量节点选择框右界"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/254",
+        "checkpoint": "selector-visible",
+        "subject": "当前节点选择框右界不超过视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量节点选择框右界，核对 selector。"
+      }
+    },
+    {
+      "id": "format-contrast",
+      "kind": "interaction",
+      "title": "HTTP-FLV 选中按钮有足够的文字对比度",
+      "steps": [
+        "打开首条预览并核实当前为 HTTP-FLV",
+        "测量已选协议按钮文字对比度"
+      ],
+      "responses": [
+        "nodes",
+        "list",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "previewA"
+      ],
+      "snapshots": ["toolbar"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/262",
+        "checkpoint": "format-contrast",
+        "subject": "预览工具栏已选 HTTP-FLV 按钮的文字对比度不低于 4.5",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量已选协议按钮文字对比度，核对 toolbar。"
+      }
+    },
+    {
+      "id": "toolbar-focus",
+      "kind": "interaction",
+      "title": "预览工具栏键盘焦点显示完整的刷新数据操作",
+      "steps": [
+        "打开首条预览并核实当前为 HTTP-FLV",
+        "从已选协议按 Tab 到刷新数据并检查焦点边界"
+      ],
+      "responses": [
+        "nodes",
+        "list",
+        "infoA",
+        "urlsA",
+        "infoA",
+        "urlsA",
+        "previewA"
+      ],
+      "snapshots": ["focused"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/264",
+        "checkpoint": "toolbar-focus",
+        "subject": "Tab 聚焦刷新数据时按钮在弹层滚动区内完整可见",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 从已选协议按 Tab 到刷新数据并检查焦点边界，核对 focused。"
+      }
+    },
+    {
+      "id": "node-refresh",
+      "kind": "interaction",
+      "requirePoll": "nodes",
+      "title": "节点刷新保留筛选草稿和焦点",
+      "responses": ["nodes", "list"],
+      "steps": [
+        "在东区节点输入未提交的应用名",
+        "等待下一次自动刷新，核对节点、焦点、草稿和双流"
+      ],
+      "snapshots": ["draft"]
+    }
+  ],
+  "dependencies": [
+    "src/components/NodeSelector.vue",
+    "src/api/media/medianode.ts",
+    "src/api/media/zlm-media.ts",
+    "src/components/StreamDetailModal.vue",
+    "src/views/media/list/data.ts",
+    "src/views/media/list/modules/detail-modal.vue",
+    "src/views/media/media-player/MediaPlayerManager.vue",
+    "src/views/media/media-player/players/FlvPlayer.vue",
+    "src/views/media/media-player/index.vue",
+    "src/views/media/media-player/composables/managed-playback.ts",
+    "src/api/media/media-preview.ts"
+  ]
+}

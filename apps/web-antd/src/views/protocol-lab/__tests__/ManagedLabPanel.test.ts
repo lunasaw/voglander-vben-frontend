@@ -39,6 +39,7 @@ describe('managed GB lab console', () => {
     const page = mount(ManagedLabPanel, { props: { config } });
     try {
       await flushPromises();
+      expect(page.text()).not.toContain('只操作本机隔离的模拟设备和媒体');
       const [device, platform] = page.findAllComponents({ name: 'SipTimeline' });
       expect(device!.props('events')).toMatchObject([{ topic: 'clientcmd.ptz', dir: 'in' }]);
       expect(platform!.props('events')).toMatchObject([{ topic: 'device.catalog', dir: 'out' }]);

@@ -1,0 +1,57 @@
+{
+  "id": "RegionalMediaWorkbench",
+  "cases": [
+    {
+      "id": "policy",
+      "title": "放弃草稿并保存策略后预演",
+      "kind": "main",
+      "responses": ["status", "policy", "options", "reject", "save", "plan"],
+      "snapshots": ["draft", "error", "saved", "route"],
+      "steps": [
+        "核对已发布拓扑",
+        "放弃草稿还原",
+        "延迟失败保稿",
+        "重试发布并预演"
+      ]
+    },
+    {
+      "id": "disabled",
+      "title": "未启用时隐藏策略和预演",
+      "kind": "empty",
+      "responses": ["disabled"],
+      "snapshots": ["disabled"],
+      "steps": ["核对未启用说明及无操作"]
+    },
+    {
+      "id": "readonly",
+      "title": "只读预演权限拒绝后恢复",
+      "kind": "permission",
+      "responses": ["readonly", "forbidden", "plan"],
+      "snapshots": ["denied", "route"],
+      "steps": ["只读禁用编辑", "预演被拒", "重试命中节点"]
+    },
+    {
+      "id": "runtime",
+      "title": "刷新会话和审计快照",
+      "kind": "interaction",
+      "responses": [
+        "status",
+        "policy",
+        "allocations",
+        "audit",
+        "allocations",
+        "audit"
+      ],
+      "snapshots": ["runtime"],
+      "steps": ["切换运行快照", "核对刷新双空态"]
+    }
+  ],
+  "dependencies": [
+    "src/views/media/orchestration/client.ts",
+    "src/views/media/orchestration/policy.ts",
+    "src/views/media/orchestration/PolicyEditor.vue",
+    "src/views/media/orchestration/ManagedDeviceSelect.vue",
+    "src/views/media/orchestration/region-tags.ts",
+    "src/views/media/orchestration/RegionTagEditor.vue"
+  ]
+}

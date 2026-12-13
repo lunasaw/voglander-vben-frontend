@@ -1,0 +1,89 @@
+{
+  "id": "VisionOffline",
+  "cases": [
+    {
+      "id": "archive",
+      "title": "非法时间修正后检索并定位录像",
+      "kind": "main",
+      "responses": [
+        "ws",
+        "list",
+        "none",
+        "ws",
+        "empty",
+        "create",
+        "ws",
+        "found",
+        "clip"
+      ],
+      "snapshots": ["invalid", "empty", "found", "video"],
+      "steps": [
+        "读取归档范围和初始队列",
+        "拒绝逆序区间，修正后无命中",
+        "原区间再查并定位第二秒"
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "索引失败原条件重试",
+      "kind": "recovery",
+      "responses": [
+        "ws",
+        "list",
+        "fail",
+        "ws",
+        "error",
+        "create",
+        "ws",
+        "recovered",
+        "clip"
+      ],
+      "snapshots": ["failed", "video"],
+      "steps": [
+        "读取归档范围和初始队列",
+        "处理失败并解锁",
+        "原区间再查并定位第二秒"
+      ]
+    },
+    {
+      "id": "disabled",
+      "title": "未启用时禁止提交",
+      "kind": "permission",
+      "responses": ["off", "list"],
+      "snapshots": ["disabled"],
+      "steps": ["读取归档范围和初始队列"]
+    },
+    {
+      "id": "jump-overlay",
+      "title": "归档检索命中后跳到录像与返回顶部的点击范围",
+      "kind": "interaction",
+      "responses": [
+        "ws",
+        "list",
+        "none",
+        "ws",
+        "empty",
+        "create",
+        "ws",
+        "found",
+        "clip"
+      ],
+      "snapshots": ["invalid", "empty", "found", "video", "returned", "bottom"],
+      "steps": [
+        "读取归档范围和初始队列",
+        "拒绝逆序区间，修正后无命中",
+        "原区间再查并定位第二秒",
+        "跳到录像按钮的点击范围不被返回顶部拦截"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/266",
+        "checkpoint": "jump-overlay",
+        "subject": "跳到录像按钮的点击范围不被返回顶部拦截",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 跳到录像按钮的点击范围不被返回顶部拦截，核对 invalid、empty、found、video、returned、bottom。"
+      }
+    }
+  ],
+  "notes": "使用合成录像，不连接索引。",
+  "dependencies": ["src/views/vision/synthetic/workspace.ts"]
+}

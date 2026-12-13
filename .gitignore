@@ -61,3 +61,7 @@ skills-lock.json
 .atomcode
 datalog
 .playwright-mcp
+
+# Private local component evidence
+/.component-reports/
+/.page-reports/

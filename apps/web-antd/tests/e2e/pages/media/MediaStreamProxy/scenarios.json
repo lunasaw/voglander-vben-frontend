@@ -1,0 +1,137 @@
+{
+  "id": "MediaStreamProxy",
+  "cases": [
+    {
+      "id": "save",
+      "title": "切换协议创建拉流",
+      "kind": "main",
+      "responses": ["nodes", "list", "drawerNodes", "write", "saved"],
+      "snapshots": ["draft", "saved"],
+      "steps": ["核对双行及节点", "切换协议校验空地址", "保存后核对读回"],
+      "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"]
+    },
+    {
+      "id": "reject",
+      "title": "切换协议创建拉流失败重试无未处理异常",
+      "kind": "recovery",
+      "responses": ["nodes", "list", "drawerNodes", "reject", "write", "saved"],
+      "snapshots": ["draft", "rejected", "saved"],
+      "steps": [
+        "核对双行及节点",
+        "切换协议校验空地址",
+        "延迟失败保稿",
+        "重试读回",
+        "核对未处理拒绝次数"
+      ],
+      "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "handled-rejection",
+        "subject": "提交失败后没有未处理的 Promise 拒绝",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对未处理拒绝次数，核对 draft、rejected、saved。"
+      }
+    },
+    {
+      "id": "denied",
+      "title": "无权新增拉流",
+      "kind": "permission",
+      "responses": ["nodes", "list"],
+      "snapshots": ["denied"],
+      "steps": ["点击新增拒绝写入"],
+      "codes": ["Media:StreamProxy:List"]
+    },
+    {
+      "id": "filter",
+      "title": "按流编号筛选与重置",
+      "kind": "empty",
+      "responses": ["nodes", "list", "empty", "list"],
+      "snapshots": ["empty"],
+      "steps": ["空结果", "恢复双行"],
+      "codes": ["Media:StreamProxy:List"],
+      "resetTo": "list"
+    },
+    {
+      "id": "page",
+      "title": "翻页核对代理",
+      "kind": "interaction",
+      "responses": ["nodes", "first", "second"],
+      "snapshots": ["second"],
+      "steps": ["确认首行", "切换第二页"],
+      "codes": ["Media:StreamProxy:List"]
+    },
+    {
+      "id": "cancel",
+      "title": "空闲退出拉流表单",
+      "kind": "interaction",
+      "responses": ["nodes", "list", "drawerNodes"],
+      "snapshots": ["drawer"],
+      "steps": ["核对预填及默认值", "取消无写入"],
+      "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"]
+    },
+    {
+      "id": "selector",
+      "title": "节点选择框右侧可见",
+      "kind": "interaction",
+      "responses": ["nodes", "list"],
+      "snapshots": ["selector"],
+      "steps": ["核对首个节点与双行", "测量节点选择框右界"],
+      "codes": ["Media:StreamProxy:List"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/254",
+        "checkpoint": "selector-visible",
+        "subject": "当前节点选择框右界不超过视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量节点选择框右界，核对 selector。"
+      }
+    },
+    {
+      "id": "focus",
+      "title": "缺少拉流地址时定位首个错误字段",
+      "kind": "interaction",
+      "responses": ["nodes", "list", "drawerNodes"],
+      "snapshots": ["draft"],
+      "steps": [
+        "核对双行及节点",
+        "切换协议校验空地址",
+        "核对错误字段焦点且未提交"
+      ],
+      "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/255",
+        "checkpoint": "first-error-focus",
+        "subject": "唯一必填错误为拉流地址，确认后焦点应在地址输入框",
+        "expected": "address",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对错误字段焦点且未提交，核对 draft。"
+      }
+    },
+    {
+      "id": "quick-correct",
+      "title": "空地址确认后立即补填仍须再次确认",
+      "kind": "recovery",
+      "responses": ["nodes", "list", "drawerNodes", "write", "saved"],
+      "snapshots": ["invalid", "saved"],
+      "steps": [
+        "核对双行及节点",
+        "切换协议校验空地址",
+        "立即补填并核对再次确认前的写入次数"
+      ],
+      "codes": ["Media:StreamProxy:List", "Media:StreamProxy:Create"],
+      "timers": "native",
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/267",
+        "checkpoint": "writes-before-confirmation",
+        "subject": "空地址确认后立即补填，再次确认前的写入次数",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 立即补填并核对再次确认前的写入次数，核对 invalid、saved。"
+      }
+    }
+  ],
+  "dependencies": [
+    "src/components/NodeSelector.vue",
+    "src/api/media/medianode.ts",
+    "src/api/media/stream-proxy.ts",
+    "src/views/media/stream-proxy/data.ts",
+    "src/views/media/stream-proxy/modules/form.vue"
+  ]
+}

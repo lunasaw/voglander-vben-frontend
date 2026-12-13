@@ -711,6 +711,17 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 }
 
 /* 表头：等宽 + 字距，呼应态势带读数 */
+/* 首帧工具栏和筛选区可能晚于表格定高。让表格先在剩余空间内收缩，
+   保留完整分页区，最大化时仍按视口定高。 */
+.fleet-grid :deep(.vxe-grid:not(.is--maximize)) {
+  min-height: 100%;
+  max-height: 100%;
+}
+
+.fleet-grid :deep(.vxe-table) {
+  max-height: 100%;
+}
+
 .fleet-grid :deep(.vxe-header--column .vxe-cell--title) {
   font-family: var(--mono);
   font-size: 11px;
@@ -778,7 +789,8 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 .fleet-grid :deep(.vxe-grid--form-wrapper) {
   position: relative;
   padding: 16px 18px 14px;
-  margin-bottom: 12px;
+  /* VXE 按表单高度分配表体和分页空间，不计外边距。 */
+  margin-bottom: 0;
   background: linear-gradient(
     135deg,
     hsl(var(--card)) 0%,
@@ -874,6 +886,25 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 .fleet-grid :deep(.vxe-grid--form-wrapper .ant-btn-primary) {
   font-weight: 600;
   box-shadow: 0 8px 22px -12px hsl(var(--primary) / 80%);
+}
+
+@media (max-width: 640px) {
+  .band-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .stat {
+    min-width: 0;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-val {
+    font-size: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

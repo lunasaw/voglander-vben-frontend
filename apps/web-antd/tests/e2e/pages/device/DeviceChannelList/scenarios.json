@@ -1,0 +1,156 @@
+{
+  "id": "DeviceChannelList",
+  "cases": [
+    {
+      "id": "preview",
+      "title": "预览权限提示及切换设备",
+      "kind": "main",
+      "responses": [
+        "online",
+        "offline",
+        "list",
+        "preview",
+        "bOnline",
+        "bOffline",
+        "b"
+      ],
+      "snapshots": ["preview", "switched"],
+      "steps": [
+        "直达隐藏页面核对设备和全量统计",
+        "东门预览精确提交设备和通道，403 显示可重试提示",
+        "同一标签切到设备 B 不保留 A 预览和列表"
+      ],
+      "entry": "/device/channel/device-A",
+      "codes": ["Device:Cmd:Live"]
+    },
+    {
+      "id": "reload",
+      "title": "通道读取失败后重载",
+      "kind": "recovery",
+      "responses": ["online", "offline", "failure", "list"],
+      "snapshots": ["failed", "recovered"],
+      "steps": [
+        "直达隐藏页面核对设备和全量统计",
+        "通道请求失败后重载恢复同设备",
+        "列表读取失败须显示失败反馈"
+      ],
+      "entry": "/device/channel/device-A",
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/252",
+        "checkpoint": "load-feedback",
+        "subject": "通道列表失败后应有可见加载错误，区分正常空态",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 列表读取失败须显示失败反馈，核对 failed、recovered。"
+      }
+    },
+    {
+      "id": "read-only",
+      "title": "只读账户禁止写入",
+      "kind": "permission",
+      "responses": ["online", "offline", "list"],
+      "snapshots": ["denied"],
+      "steps": ["直达隐藏页面核对设备和全量统计", "只读用户无播放或删除按钮"],
+      "roles": ["viewer"],
+      "codes": [],
+      "entry": "/device/channel/device-A"
+    },
+    {
+      "id": "pager-edge",
+      "title": "通道列表首屏页码下沿",
+      "kind": "interaction",
+      "responses": ["online", "offline", "list"],
+      "snapshots": ["pager"],
+      "steps": [
+        "直达隐藏页面核对设备和全量统计",
+        "只读首屏筛选已展开且当前页码完整可见",
+        "当前页码蓝底下沿位于白色卡片内"
+      ],
+      "roles": ["viewer"],
+      "codes": [],
+      "entry": "/device/channel/device-A",
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/271",
+        "checkpoint": "pager-inside-card",
+        "subject": "首屏筛选展开时，当前页码下沿不应超出表格父容器白卡下沿",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 当前页码蓝底下沿位于白色卡片内，核对 pager。"
+      }
+    },
+    {
+      "id": "search",
+      "title": "翻页筛选和重置",
+      "kind": "empty",
+      "responses": ["online", "offline", "paged", "next", "empty", "paged"],
+      "snapshots": ["empty"],
+      "steps": [
+        "首屏两条，第二页仅余一条",
+        "筛选后回第一页且无匹配",
+        "重置清空条件并恢复首屏"
+      ],
+      "entry": "/device/channel/device-A",
+      "resetTo": "paged"
+    },
+    {
+      "id": "release",
+      "title": "预览关闭与切设备分别释放原会话",
+      "kind": "interaction",
+      "responses": [
+        "online",
+        "offline",
+        "list",
+        "startOne",
+        "offerOne",
+        "stopOne",
+        "startTwo",
+        "offerTwo",
+        "stopTwo",
+        "bOnline",
+        "bOffline",
+        "b"
+      ],
+      "snapshots": ["connecting", "switched"],
+      "steps": [
+        "直达隐藏页面核对设备和全量统计",
+        "获取东门会话，关闭预览后只释放原会话一次",
+        "再次点播分配第二个会话",
+        "同一标签切到设备 B 不保留 A 预览和列表"
+      ],
+      "entry": "/device/channel/device-A",
+      "codes": ["Device:Cmd:Live"],
+      "webrtc": "offer-only"
+    },
+    {
+      "id": "late",
+      "title": "关闭与切设备后释放迟到的会话",
+      "kind": "interaction",
+      "responses": [
+        "online",
+        "offline",
+        "list",
+        "lateOne",
+        "stopOne",
+        "lateTwo",
+        "stopTwo",
+        "bOnline",
+        "bOffline",
+        "b"
+      ],
+      "snapshots": ["waiting", "switched"],
+      "steps": [
+        "直达隐藏页面核对设备和全量统计",
+        "关闭等待中的点播，迟到成功回执仍释放一次",
+        "再次点播等待新会话",
+        "同一标签切到设备 B 不保留 A 预览和列表"
+      ],
+      "entry": "/device/channel/device-A",
+      "codes": ["Device:Cmd:Live"]
+    }
+  ],
+  "dependencies": [
+    "src/views/device/channel/data.ts",
+    "src/views/device/channel/modules/channel-stream.vue",
+    "src/views/device/channel/modules/live-recovery.ts",
+    "src/api/device.ts"
+  ],
+  "notes": "父页钻取由 DeviceList.drill 覆盖。点播含 403 和两次成功会话分配，挂起合成 SDP 应答并验证关闭与切换时各释放一次，不连接真实媒体。"
+}

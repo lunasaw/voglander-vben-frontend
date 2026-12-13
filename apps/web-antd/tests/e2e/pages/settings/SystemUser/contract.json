@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "responses": {
+    "list": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 31,
+              "username": "alpha",
+              "nickname": "东区巡检",
+              "email": "alpha@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 32,
+              "username": "beta",
+              "nickname": "西区巡检",
+              "email": "beta@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "empty": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20",
+        "username": "nomatch"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      }
+    },
+    "many": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 31,
+              "username": "alpha",
+              "nickname": "东区巡检",
+              "email": "alpha@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 32,
+              "username": "beta",
+              "nickname": "西区巡检",
+              "email": "beta@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "second": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "query": {
+        "pageNum": "2",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 61,
+              "username": "gamma",
+              "nickname": "夜班巡检",
+              "email": "beta@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ],
+              "name": "夜班专员"
+            }
+          ],
+          "total": 21
+        }
+      }
+    },
+    "roles": {
+      "method": "GET",
+      "path": "/api/system/role/list",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 21,
+              "name": "巡检专员",
+              "permissions": [11],
+              "remark": "东区"
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 22,
+              "name": "报表专员",
+              "permissions": [12],
+              "remark": "西区"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    "reject": {
+      "method": "PUT",
+      "path": "/api/user/31",
+      "request": {
+        "nickname": "东区复核",
+        "email": "alpha@example.invalid",
+        "roleIds": [21],
+        "status": 1
+      },
+      "body": {
+        "code": 500,
+        "msg": "合成保存失败"
+      },
+      "hold": true
+    },
+    "save": {
+      "method": "PUT",
+      "path": "/api/user/31",
+      "request": {
+        "nickname": "东区复核",
+        "email": "alpha@example.invalid",
+        "roleIds": [21],
+        "status": 1
+      },
+      "body": {
+        "code": 0,
+        "data": true
+      }
+    },
+    "updated": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 31,
+              "username": "alpha",
+              "nickname": "东区复核",
+              "email": "alpha@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            },
+            {
+              "status": 1,
+              "createTime": "2026-01-02 10:00:00",
+              "id": 32,
+              "username": "beta",
+              "nickname": "西区巡检",
+              "email": "beta@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ]
+            }
+          ],
+          "total": 2
+        }
+      }
+    }
+  }
+}

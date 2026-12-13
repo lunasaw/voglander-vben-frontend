@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "responses": {
+    "nodes": {
+      "path": "/api/api/v1/mediaNode/listEnabled",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": 1,
+            "name": "东区节点",
+            "serverId": "node-A",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-a.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          },
+          {
+            "id": 2,
+            "name": "西区节点",
+            "serverId": "node-B",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-b.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          }
+        ]
+      },
+      "repeat": true,
+      "pollIntervalMs": 10000
+    },
+    "list": {
+      "path": "/api/api/v1/proxy/getPage",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-1",
+              "description": "原始代理1",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-1"
+            },
+            {
+              "id": 2,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-2",
+              "description": "原始代理2",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-2"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "request": {
+        "serverId": "node-A"
+      }
+    },
+    "empty": {
+      "path": "/api/api/v1/proxy/getPage",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "request": {
+        "serverId": "node-A",
+        "stream": "missing"
+      }
+    },
+    "first": {
+      "path": "/api/api/v1/proxy/getPage",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-1",
+              "description": "原始代理1",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-1"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "request": {
+        "serverId": "node-A"
+      }
+    },
+    "second": {
+      "path": "/api/api/v1/proxy/getPage",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 2,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-2",
+              "description": "原始代理2",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-2"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "query": {
+        "page": "2",
+        "size": "20"
+      },
+      "request": {
+        "serverId": "node-A"
+      }
+    },
+    "saved": {
+      "path": "/api/api/v1/proxy/getPage",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "id": 5,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-5",
+              "description": "新增拉流",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-5"
+            },
+            {
+              "id": 1,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-1",
+              "description": "原始代理1",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-1"
+            },
+            {
+              "id": 2,
+              "serverId": "node-A",
+              "app": "live",
+              "stream": "A-cam-2",
+              "description": "原始代理2",
+              "schema": "rtmp",
+              "status": 1,
+              "onlineStatus": 1,
+              "url": "rtmp://media.example.invalid/live/A-cam-2"
+            }
+          ],
+          "total": 3
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "request": {
+        "serverId": "node-A"
+      }
+    },
+    "write": {
+      "path": "/api/api/v1/proxy/createStreamProxy",
+      "method": "POST",
+      "body": {
+        "code": 0,
+        "data": 5
+      },
+      "request": {
+        "app": "live",
+        "stream": "A-cam-5",
+        "serverId": "node-A",
+        "description": "新增拉流",
+        "url": "rtmp://media.example.invalid/live/A-cam-5",
+        "streamProxyExtendReq": {
+          "schema": "rtmp"
+        }
+      }
+    },
+    "reject": {
+      "path": "/api/api/v1/proxy/createStreamProxy",
+      "method": "POST",
+      "body": {
+        "code": 500,
+        "data": null,
+        "message": "合成请求失败",
+        "msg": "合成请求失败"
+      },
+      "request": {
+        "app": "live",
+        "stream": "A-cam-5",
+        "serverId": "node-A",
+        "description": "新增拉流",
+        "url": "rtmp://media.example.invalid/live/A-cam-5",
+        "streamProxyExtendReq": {
+          "schema": "rtmp"
+        }
+      },
+      "hold": true
+    },
+    "drawerNodes": {
+      "path": "/api/api/v1/mediaNode/listEnabled",
+      "method": "GET",
+      "body": {
+        "code": 0,
+        "data": [
+          {
+            "id": 1,
+            "name": "东区节点",
+            "serverId": "node-A",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-a.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          },
+          {
+            "id": 2,
+            "name": "西区节点",
+            "serverId": "node-B",
+            "enabled": true,
+            "hookEnabled": false,
+            "weight": 10,
+            "host": "https://media-b.gateway.regional.example.invalid:8443",
+            "keepalive": 1768449599000
+          }
+        ]
+      },
+      "repeat": true,
+      "pollIntervalMs": 10000,
+      "after": "list"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
+// oxlint-disable-next-line vitest/no-import-node-test -- Frozen-export tests run with node --test.
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { bindComponent, bindPage, loadApifox } from './apifox.mjs';
+import { digest, inspectPages } from './page-suite.mjs';
+import { accessCases } from './pages/access.mjs';
+
+const file = process.env.VOG_APIFOX_CONTRACT;
+const snapshot = loadApifox();
+const data = JSON.parse(readFileSync(file, 'utf8'));
+const directory = new URL('../../', import.meta.url);
+
+await test('all registered page and component bindings resolve without reading legacy response values', () => {
+  const cases = inspectPages(fileURLToPath(directory), accessCases, {
+    readImages: false,
+  }).pages;
+  for (const page of cases) {
+    for (const item of Object.values(page.contract.responses)) {
+      if (Object.hasOwn(item, 'body')) item.body = undefined;
+    }
+    for (const scenario of page.cases) {
+      const { contract, globalResponses } = bindPage(
+        snapshot,
+        page.route.id,
+        scenario,
+        page.contract,
+      );
+      for (const item of [
+        ...Object.values(contract.responses),
+        ...Object.values(globalResponses),
+      ]) {
+        if (Object.hasOwn(item, 'body')) {
+          assert.ok(item.apifox?.mockId);
+          assert.notEqual(item.body, undefined);
+        }
+      }
+    }
+  }
+  const read = (path) =>
+    JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+  for (const { id } of read('component-registry.json')) {
+    const { contract } = read(`./components/${id}/scenarios.json`);
+    if (!contract) continue;
+    const input = read(`./components/${id}/${contract}`);
+    for (const row of input.cases) delete row.response;
+    for (const row of bindComponent(snapshot, id, input).cases)
+      assert.ok(row.response.apifox.mockId);
+  }
+});
+
+await test('SIP reuses the exact page bindings with no component fallback', () => {
+  const contract = JSON.parse(
+    readFileSync(
+      new URL('components/SipServerSettings/contract.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const component = 'SipServerSettings';
+  for (const entry of bindComponent(snapshot, component, contract).cases) {
+    const key = `page:BusinessSettings:${entry.id}`;
+    assert.equal(entry.response.apifox.key, key);
+    assert.equal(entry.response.apifox.mockId, data.bindings[key]);
+  }
+  assert.throws(
+    () =>
+      bindComponent(snapshot, component, {
+        ...contract,
+        pageBinding: 'UnknownPage',
+      }),
+    /Missing Apifox binding/,
+  );
+  assert.throws(
+    () =>
+      bindComponent(snapshot, component, {
+        ...contract,
+        request: { ...contract.request, method: 'PUT' },
+      }),
+    /method mismatch/,
+  );
+});
+
+await test('missing export, wrong digest, missing binding, method and path mismatches fail closed', () => {
+  assert.throws(() => loadApifox(''), /VOG_APIFOX_CONTRACT/);
+  assert.throws(() => loadApifox(file, 'invalid'), /SHA-256/);
+  const key = 'page:VisionTasks:cap';
+  const path = '/api/v1/vision/plugins/tasks/capabilities';
+  assert.throws(
+    () => snapshot.response('unregistered', 'GET', path),
+    /Missing Apifox binding/,
+  );
+  assert.throws(() => snapshot.response(key, 'POST', path), /method mismatch/);
+  assert.throws(
+    () => snapshot.response(key, 'GET', `${path}/extra`),
+    /path mismatch/,
+  );
+  assert.throws(
+    () =>
+      snapshot.response(
+        'legacy:plugin-vision-integrated-browser:detail',
+        'GET',
+        path,
+      ),
+    /path mismatch/,
+  );
+});
+
+await test('duplicate IDs and dangling references are rejected before launch', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'apifox-validation-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const invalid = join(tmp, 'metadata.json');
+  const write = (partial) => {
+    writeFileSync(invalid, JSON.stringify({ ...data, ...partial }), {
+      mode: 0o600,
+    });
+    return () => loadApifox(invalid, digest(readFileSync(invalid)));
+  };
+  assert.throws(
+    write({ mocks: [...data.mocks, data.mocks[0]] }),
+    /duplicate Mock/,
+  );
+  assert.throws(
+    write({ endpoints: [...data.endpoints, data.endpoints[0]] }),
+    /duplicate endpoint/,
+  );
+  assert.throws(
+    write({ bindings: { unknown: -1 } }),
+    /Missing Mock or endpoint/,
+  );
+});

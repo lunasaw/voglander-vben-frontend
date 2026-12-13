@@ -6,6 +6,7 @@
       "~/*": ["./*"]
     }
   },
+  "files": [".nitro/types/nitro.d.ts"],
   "include": ["**/*.ts", "**/.*.ts"],
   "exclude": ["node_modules", "dist", ".nitro"]
 }

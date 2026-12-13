@@ -1,0 +1,119 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "direction",
+      "props": {
+        "deviceId": "demo"
+      },
+      "steps": [
+        {
+          "action": "count",
+          "selector": "button",
+          "count": 11
+        },
+        {
+          "action": "snapshot",
+          "name": "directions"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "左 上"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "停 止"
+        },
+        {
+          "action": "commands",
+          "expected": [
+            {
+              "deviceId": "demo",
+              "speed": 128,
+              "command": "UP_LEFT"
+            },
+            {
+              "deviceId": "demo",
+              "speed": 128,
+              "command": "STOP"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zoom",
+      "props": {
+        "deviceId": "demo",
+        "channelId": "demo01",
+        "speed": 42
+      },
+      "steps": [
+        {
+          "action": "click",
+          "role": "button",
+          "name": "变倍+"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "变倍-"
+        },
+        {
+          "action": "commands",
+          "expected": [
+            {
+              "deviceId": "demo",
+              "channelId": "demo01",
+              "speed": 42,
+              "command": "ZOOM_IN"
+            },
+            {
+              "deviceId": "demo",
+              "channelId": "demo01",
+              "speed": 42,
+              "command": "ZOOM_OUT"
+            }
+          ]
+        },
+        {
+          "action": "snapshot",
+          "name": "zoom"
+        }
+      ]
+    },
+    {
+      "id": "disabled",
+      "props": {
+        "deviceId": "demo",
+        "disabled": true
+      },
+      "steps": [
+        {
+          "action": "count",
+          "selector": "button:disabled",
+          "count": 11
+        },
+        {
+          "action": "commands",
+          "expected": []
+        },
+        {
+          "action": "snapshot",
+          "name": "disabled"
+        }
+      ]
+    }
+  ]
+}

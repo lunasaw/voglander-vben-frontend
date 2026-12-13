@@ -1,0 +1,217 @@
+{
+  "id": "MediaOnvif",
+  "dependencies": [
+    "src/api/media/onvif.ts",
+    "src/api/media/OnvifEvent.ts",
+    "src/views/media/onvif/detail.vue",
+    "src/views/media/onvif/credential-discovery.vue",
+    "src/views/media/onvif/edit-form.ts",
+    "src/views/media/onvif/onvif-presence.vue",
+    "src/views/media/onvif/onvif-person.vue",
+    "src/views/media/onvif/OnvifEventPanel.vue",
+    "src/views/media/onvif/cloud-recording-panel.vue",
+    "src/views/media/onvif/onvif-ptz.vue",
+    "src/views/media/onvif/device-recording-panel.vue"
+  ],
+  "notes": "使用合成设备和节点，未进行真实局域网发现。编辑弹窗固定禁止遮罩关闭。",
+  "cases": [
+    {
+      "id": "escape",
+      "title": "手动添加在设备名称框按 Escape 关闭",
+      "responses": ["state", "nodes", "list"],
+      "snapshots": ["before", "after"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "编辑回填相机信息与连接节点",
+        "取消不保存，新建无残留",
+        "按 Escape 后弹窗关闭"
+      ],
+      "codes": ["Media:Onvif:Operate"],
+      "kind": "interaction"
+    },
+    {
+      "id": "switch",
+      "title": "查看北门再切换南门",
+      "kind": "interaction",
+      "responses": [
+        "state",
+        "nodes",
+        "list",
+        "alpha",
+        "alphaEvents",
+        "vision",
+        "beta",
+        "betaEvents",
+        "vision"
+      ],
+      "snapshots": ["list", "masked", "south"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "临时凭证保持掩码",
+        "换设备后清除凭证和北门信息",
+        "测量详情关闭键边界",
+        "详情关闭键完整位于视口内"
+      ],
+      "codes": ["Media:Onvif:Operate"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 list、masked、south。"
+      }
+    },
+    {
+      "id": "inspect",
+      "title": "详情读取失败后重开",
+      "kind": "recovery",
+      "responses": [
+        "state",
+        "nodes",
+        "list",
+        "alpha",
+        "alphaEvents",
+        "vision",
+        "bad",
+        "alpha",
+        "alphaEvents",
+        "vision",
+        "info",
+        "cloud"
+      ],
+      "snapshots": ["failure", "recovered"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "信息读取失败显示针对性提示",
+        "重开后读取正确型号和媒体配置",
+        "测量详情关闭键边界",
+        "详情关闭键完整位于视口内"
+      ],
+      "codes": ["Media:Onvif:Operate"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 failure、recovered。"
+      }
+    },
+    {
+      "id": "late",
+      "title": "切换后忽略北门迟到信息",
+      "kind": "interaction",
+      "responses": [
+        "state",
+        "nodes",
+        "list",
+        "alpha",
+        "alphaEvents",
+        "vision",
+        "late",
+        "beta",
+        "betaEvents",
+        "vision"
+      ],
+      "snapshots": ["retained"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "挂起北门设备信息，切至南门后再返回",
+        "测量详情关闭键边界",
+        "详情关闭键完整位于视口内"
+      ],
+      "codes": ["Media:Onvif:Operate"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 retained。"
+      }
+    },
+    {
+      "id": "reload",
+      "title": "空设备列表刷新恢复",
+      "kind": "main",
+      "responses": ["state", "nodes", "empty", "state", "nodes", "list"],
+      "snapshots": ["empty", "loaded"],
+      "steps": ["空列表手动刷新", "两台相机及媒体节点按行展示"],
+      "codes": ["Media:Onvif:Operate"]
+    },
+    {
+      "id": "filter",
+      "title": "翻页搜索与清空",
+      "kind": "empty",
+      "responses": ["state", "nodes", "paged"],
+      "snapshots": ["page-two", "filtered", "empty"],
+      "steps": ["两台相机及媒体节点按行展示", "翻页并搜索，清空恢复"],
+      "codes": ["Media:Onvif:Operate"]
+    },
+    {
+      "id": "admin",
+      "title": "凭据管理员切待确认并查看规则",
+      "kind": "permission",
+      "responses": ["admin", "nodes", "list", "rules"],
+      "snapshots": ["pending", "rules"],
+      "steps": ["两台相机及媒体节点按行展示", "进入待确认列表查看发现规则"],
+      "codes": ["Media:Onvif:Operate"]
+    },
+    {
+      "id": "viewer",
+      "title": "普通用户仅可查看详情",
+      "kind": "interaction",
+      "responses": ["admin", "nodes", "list", "alpha"],
+      "snapshots": ["viewer"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "撤操作码后凭据管理及写入口不可用",
+        "测量详情关闭键边界",
+        "详情关闭键完整位于视口内"
+      ],
+      "codes": [],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 viewer。"
+      }
+    },
+    {
+      "id": "edit",
+      "title": "编辑回填并取消后新建",
+      "kind": "interaction",
+      "responses": ["state", "nodes", "list"],
+      "snapshots": ["edit", "add"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "编辑回填相机信息与连接节点",
+        "取消不保存，新建无残留"
+      ],
+      "codes": ["Media:Onvif:Operate"]
+    },
+    {
+      "id": "save",
+      "title": "首错聚焦、锁定、失败保稿与读回",
+      "kind": "validation",
+      "responses": [
+        "state",
+        "nodes",
+        "list",
+        "reject",
+        "save",
+        "state",
+        "nodes",
+        "updated"
+      ],
+      "snapshots": ["invalid", "rejected", "saved"],
+      "steps": [
+        "两台相机及媒体节点按行展示",
+        "编辑回填相机信息与连接节点",
+        "首错提示和聚焦",
+        "在途锁定，拒绝后保留草稿",
+        "重试成功，重新读取更新行"
+      ],
+      "codes": ["Media:Onvif:Operate"]
+    }
+  ]
+}

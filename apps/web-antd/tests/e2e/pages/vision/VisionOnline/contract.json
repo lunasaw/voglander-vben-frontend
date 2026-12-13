@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "responses": {
+    "ws": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": true,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true
+    },
+    "off": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/workspace",
+      "body": {
+        "code": 0,
+        "data": {
+          "cameras": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false
+            }
+          ],
+          "characters": [
+            {
+              "id": "atlas",
+              "name": "青衣样本"
+            },
+            {
+              "id": "amber",
+              "name": "橙衣样本"
+            }
+          ],
+          "archiveCount": 2,
+          "archiveStart": 1768447800,
+          "archiveEnd": 1768448400,
+          "enabled": false,
+          "ready": true,
+          "events": [],
+          "version": "1.0",
+          "storage": "local",
+          "retention": 24
+        }
+      },
+      "repeat": true
+    },
+    "start": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/online",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "scan"
+        }
+      },
+      "exactRequest": {
+        "role": "atlas"
+      }
+    },
+    "retry": {
+      "method": "POST",
+      "path": "/api/api/v1/synthetic-vision/online",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "again"
+        }
+      },
+      "exactRequest": {
+        "role": "atlas"
+      }
+    },
+    "fail": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/online/scan",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "scan",
+          "role": "atlas",
+          "begin": null,
+          "end": null,
+          "created": 1768448400,
+          "done": 2,
+          "planned": 2,
+          "failed": 1,
+          "gaps": [],
+          "rows": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false,
+              "state": "miss",
+              "at": 1768448400
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false,
+              "at": 1768448400,
+              "state": "failed",
+              "error": "合成抓拍超时"
+            }
+          ],
+          "state": "complete",
+          "error": ""
+        }
+      },
+      "repeat": true
+    },
+    "hit": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/online/again",
+      "body": {
+        "code": 0,
+        "data": {
+          "id": "again",
+          "role": "atlas",
+          "begin": null,
+          "end": null,
+          "created": 1768448400,
+          "done": 2,
+          "planned": 2,
+          "failed": 0,
+          "gaps": [],
+          "rows": [
+            {
+              "id": "A",
+              "name": "北门",
+              "zone": "北侧入口",
+              "x": 27,
+              "y": 32,
+              "floor": "1",
+              "online": true,
+              "unknown": false,
+              "state": "miss",
+              "at": 1768448400
+            },
+            {
+              "id": "B",
+              "name": "南门",
+              "zone": "南侧大厅",
+              "x": 61,
+              "y": 65,
+              "floor": "1",
+              "online": true,
+              "unknown": false,
+              "at": 1768448400,
+              "state": "hit",
+              "photo": "south.jpg",
+              "score": 0.96,
+              "box": [0.278, 0.222, 0.722, 0.778]
+            }
+          ],
+          "state": "complete",
+          "error": ""
+        }
+      },
+      "repeat": true
+    },
+    "photo": {
+      "method": "GET",
+      "path": "/api/api/v1/synthetic-vision/evidence/south.jpg",
+      "base64": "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",
+      "contentType": "image/jpeg"
+    }
+  }
+}

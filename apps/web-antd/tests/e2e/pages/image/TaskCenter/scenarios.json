@@ -1,0 +1,93 @@
+{
+  "id": "TaskCenter",
+  "cases": [
+    {
+      "id": "filter",
+      "title": "任务过滤与历史归属",
+      "kind": "main",
+      "responses": ["stats", "list", "south", "history", "event", "list"],
+      "snapshots": ["history", "reset"],
+      "steps": [
+        "核对两条任务及详情权限",
+        "按任务 ID 筛选",
+        "打开南门执行历史",
+        "核对执行编号及事件",
+        "重置恢复北门"
+      ],
+      "codes": ["Task:Query", "Task:Control"],
+      "resetTo": "list"
+    },
+    {
+      "id": "retry",
+      "title": "历史失败重开与刷新",
+      "kind": "recovery",
+      "responses": ["stats", "list", "fail", "history", "event"],
+      "snapshots": ["failed", "recovered"],
+      "steps": [
+        "核对两条任务及详情权限",
+        "打开南门执行历史",
+        "核对执行编号及事件",
+        "核对历史重试中文文案"
+      ],
+      "codes": ["Task:Query"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/237",
+        "checkpoint": "retry-label",
+        "subject": "加载失败时重试控件显示中文",
+        "expected": "重试",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对历史重试中文文案，核对 failed、recovered。"
+      }
+    },
+    {
+      "id": "empty",
+      "title": "无执行记录",
+      "kind": "empty",
+      "responses": ["stats", "list", "empty"],
+      "snapshots": ["empty"],
+      "steps": ["核对两条任务及详情权限", "打开南门执行历史"],
+      "codes": ["Task:Query"]
+    },
+    {
+      "id": "readonly",
+      "title": "无查询权限",
+      "kind": "permission",
+      "responses": ["stats", "list", "none"],
+      "snapshots": ["readonly"],
+      "steps": ["核对两条任务及详情权限"]
+    },
+    {
+      "id": "paging",
+      "kind": "interaction",
+      "title": "只读列表翻页",
+      "responses": ["stats", "page1", "page2"],
+      "snapshots": ["next"],
+      "steps": ["核对首页记录并翻至下一页"],
+      "codes": ["Task:Query"]
+    },
+    {
+      "id": "column-overlay",
+      "title": "任务中心筛选重置后列设置按钮的点击区域",
+      "kind": "interaction",
+      "responses": ["stats", "list", "south", "history", "event", "list"],
+      "snapshots": ["initial", "history", "reset", "toolbar"],
+      "steps": [
+        "核对两条任务及详情权限",
+        "记录初次进入任务中心时的列设置位置",
+        "按任务 ID 筛选",
+        "打开南门执行历史",
+        "核对执行编号及事件",
+        "重置恢复北门",
+        "筛选重置后列设置按钮的点击区域不被偏好设置遮挡"
+      ],
+      "codes": ["Task:Query", "Task:Control"],
+      "resetTo": "list",
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/225",
+        "checkpoint": "column-overlay",
+        "subject": "筛选重置后列设置按钮的点击区域不被偏好设置遮挡",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 筛选重置后列设置按钮的点击区域不被偏好设置遮挡，核对 initial、history、reset、toolbar。"
+      }
+    }
+  ]
+}

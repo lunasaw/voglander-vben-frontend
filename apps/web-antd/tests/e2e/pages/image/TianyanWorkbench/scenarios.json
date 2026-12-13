@@ -1,0 +1,113 @@
+{
+  "id": "TianyanWorkbench",
+  "cases": [
+    {
+      "id": "region",
+      "title": "切区核验证据归属",
+      "kind": "main",
+      "responses": [
+        "caps",
+        "map",
+        "tasks",
+        "stream",
+        "initial-events",
+        "initial-event-aggregates",
+        "initial-recent-evidence",
+        "open0",
+        "pic0",
+        "regions",
+        "north-events",
+        "north-event-aggregates",
+        "north-recent-evidence",
+        "open1",
+        "pic1",
+        "open1"
+      ],
+      "snapshots": ["south", "north", "detail"],
+      "steps": [
+        "检查初始目录及证据",
+        "选择北园区并检查证据替换",
+        "查看北门事件证据"
+      ]
+    },
+    {
+      "id": "search",
+      "title": "事件请求失败后重新搜索",
+      "kind": "recovery",
+      "responses": [
+        "caps",
+        "map",
+        "tasks",
+        "stream",
+        "failed-events",
+        "failed-event-aggregates",
+        "failed-recent-evidence",
+        "found-events",
+        "found-event-aggregates",
+        "found-recent-evidence",
+        "open1",
+        "pic1"
+      ],
+      "snapshots": ["error", "result"],
+      "steps": ["检查初始目录及证据", "事件检索核对结果"]
+    },
+    {
+      "id": "empty",
+      "title": "搜索未命中",
+      "kind": "empty",
+      "responses": [
+        "caps",
+        "map",
+        "tasks",
+        "stream",
+        "initial-events",
+        "initial-event-aggregates",
+        "initial-recent-evidence",
+        "open0",
+        "pic0",
+        "empty-events",
+        "empty-event-aggregates",
+        "empty-recent-evidence"
+      ],
+      "snapshots": ["empty"],
+      "steps": ["检查初始目录及证据", "事件检索核对结果"]
+    },
+    {
+      "id": "selection",
+      "title": "已打开证据后切区清理选中态",
+      "kind": "interaction",
+      "responses": [
+        "caps",
+        "map",
+        "tasks",
+        "stream",
+        "initial-events",
+        "initial-event-aggregates",
+        "initial-recent-evidence",
+        "open0",
+        "picOld",
+        "open0",
+        "regions",
+        "north-events",
+        "north-event-aggregates",
+        "north-recent-evidence",
+        "open1",
+        "pic1"
+      ],
+      "snapshots": ["before", "after", "current"],
+      "steps": [
+        "检查初始目录及证据",
+        "打开南门后切至北园区",
+        "核对新目录及旧详情状态",
+        "核对切区后旧详情清理"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/253",
+        "checkpoint": "old-evidence",
+        "subject": "已点击南门并切换至北园区后，旧标题和原图是否残留",
+        "expected": false,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对切区后旧详情清理，核对 before、after、current。"
+      }
+    }
+  ]
+}

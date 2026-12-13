@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "responses": {
+    "options": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/platform/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "platformId": "34020000002000000001",
+              "platformIp": "192.0.2.21",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 11,
+              "enabled": 1,
+              "registerStatus": 0
+            },
+            {
+              "platformId": "34020000002000000003",
+              "platformIp": "192.0.2.22",
+              "platformPort": 5060,
+              "localClientId": "34020000002000000002",
+              "transport": "UDP",
+              "registerExpires": 3600,
+              "keepaliveInterval": 60,
+              "id": 12,
+              "enabled": 1,
+              "registerStatus": 0
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {
+        "enabled": 1
+      },
+      "query": {
+        "page": "1",
+        "size": "1000"
+      }
+    },
+    "initial": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "localChannelId": "34020000001320000001",
+              "localDeviceId": "device-A",
+              "cascadeName": "东门",
+              "id": 1,
+              "platformId": "34020000002000000001",
+              "cascadeChannelId": "34020000001320000001"
+            },
+            {
+              "localChannelId": "34020000001320000002",
+              "localDeviceId": "device-A",
+              "cascadeName": "西门",
+              "id": 2,
+              "platformId": "34020000002000000001",
+              "cascadeChannelId": "34020000001320000002"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "reject": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/batchBind",
+      "body": {
+        "code": 403,
+        "msg": "绑定权限不足",
+        "data": null
+      },
+      "exactRequest": {
+        "channels": [
+          {
+            "localChannelId": "34020000001320000001",
+            "localDeviceId": "device-A",
+            "cascadeName": "东门"
+          },
+          {
+            "localChannelId": "34020000001320000002",
+            "localDeviceId": "device-A",
+            "cascadeName": "西门"
+          }
+        ],
+        "platformId": "34020000002000000001"
+      },
+      "status": 403
+    },
+    "bind": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/batchBind",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": 2
+      },
+      "exactRequest": {
+        "channels": [
+          {
+            "localChannelId": "34020000001320000001",
+            "localDeviceId": "device-A",
+            "cascadeName": "东门"
+          },
+          {
+            "localChannelId": "34020000001320000002",
+            "localDeviceId": "device-A",
+            "cascadeName": "西门"
+          }
+        ],
+        "platformId": "34020000002000000001"
+      },
+      "hold": true
+    },
+    "paged": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "localChannelId": "34020000001320000001",
+              "localDeviceId": "device-A",
+              "cascadeName": "东门",
+              "id": 1,
+              "platformId": "34020000002000000001",
+              "cascadeChannelId": "34020000001320000001"
+            },
+            {
+              "localChannelId": "34020000001320000002",
+              "localDeviceId": "device-A",
+              "cascadeName": "西门",
+              "id": 2,
+              "platformId": "34020000002000000001",
+              "cascadeChannelId": "34020000001320000002"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "next": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "localChannelId": "34020000001320000002",
+              "localDeviceId": "device-A",
+              "cascadeName": "西门",
+              "id": 2,
+              "platformId": "34020000002000000001",
+              "cascadeChannelId": "34020000001320000002"
+            }
+          ],
+          "total": 21
+        }
+      },
+      "exactRequest": {},
+      "query": {
+        "page": "2",
+        "size": "20"
+      }
+    },
+    "empty": {
+      "method": "POST",
+      "path": "/api/api/v1/cascade/channel/getPage",
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "exactRequest": {
+        "localDeviceId": "device-X"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    }
+  }
+}

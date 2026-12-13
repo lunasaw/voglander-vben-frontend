@@ -11,7 +11,9 @@ import { notification } from 'ant-design-vue';
 import { defineStore } from 'pinia';
 
 import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
+import { changeSession, currentSession } from '#/api/session';
 import { $t } from '#/locales';
+import { resetRoutes } from '#/router';
 
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -33,18 +35,20 @@ export const useAuthStore = defineStore('auth', () => {
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
+      const session = changeSession();
       const { accessToken } = await loginApi(params);
 
       // 如果成功获取到 accessToken
-      if (accessToken) {
+      if (accessToken && session === currentSession()) {
         accessStore.setAccessToken(accessToken);
 
         // 获取用户信息并存储到 accessStore 中
         const [fetchUserInfoResult, accessCodes] = await Promise.all([
-          fetchUserInfo(),
+          getUserInfoApi(),
           getAccessCodesApi(),
         ]);
 
+        if (session !== currentSession()) return { userInfo };
         userInfo = fetchUserInfoResult;
 
         userStore.setUserInfo(userInfo);
@@ -78,12 +82,13 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(redirect: boolean = true) {
-    try {
-      await logoutApi();
-    } catch {
-      // 不做任何处理
-    }
+    const token = accessStore.accessToken;
+    changeSession();
+    // The server may take time to revoke the token. Drop the old permissions
+    // synchronously so another login never inherits them during that wait.
+    const revoke = token ? logoutApi(token).catch(() => undefined) : undefined;
     resetAllStores();
+    resetRoutes();
     accessStore.setLoginExpired(false);
 
     // 已经在登录页时不能再带 redirect：此时 currentRoute.fullPath 就是登录页本身，
@@ -102,10 +107,13 @@ export const useAuthStore = defineStore('auth', () => {
           ? { redirect: encodeURIComponent(currentRoute.fullPath) }
           : {},
     });
+    await revoke;
   }
 
   async function fetchUserInfo() {
+    const session = currentSession();
     const userInfo = await getUserInfoApi();
+    if (session !== currentSession()) throw new Error('Session changed');
     userStore.setUserInfo(userInfo);
     return userInfo;
   }

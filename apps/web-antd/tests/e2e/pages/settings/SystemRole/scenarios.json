@@ -1,0 +1,109 @@
+{
+  "id": "SystemRole",
+  "cases": [
+    {
+      "id": "filter",
+      "title": "筛选空态与重置",
+      "kind": "empty",
+      "responses": ["list", "empty", "list"],
+      "snapshots": ["empty", "restored"],
+      "steps": ["核对两条不同记录", "输入无匹配条件并重置"],
+      "resetTo": "list"
+    },
+    {
+      "id": "paging",
+      "title": "第二页记录",
+      "kind": "interaction",
+      "responses": ["many", "second"],
+      "snapshots": ["second"],
+      "steps": ["核对两条不同记录", "翻到第二页，原记录消失"]
+    },
+    {
+      "id": "rename",
+      "title": "未授权角色更名失败后重试",
+      "kind": "main",
+      "responses": [
+        "unassigned",
+        "menus",
+        "menus",
+        "nameError",
+        "rename",
+        "renamed",
+        "menus",
+        "menus"
+      ],
+      "snapshots": ["rejected", "reopened"],
+      "steps": [
+        "核对两条不同记录",
+        "修改无授权角色，保存失败仍保留名称",
+        "重试并重开确认名称和未授权状态"
+      ]
+    },
+    {
+      "id": "readback",
+      "title": "已授设备查询在权限树回填为选中",
+      "kind": "interaction",
+      "responses": ["list", "menus", "menus"],
+      "snapshots": ["readback"],
+      "steps": ["核对两条不同记录", "已授设备查询在权限树回填为选中"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/251",
+        "checkpoint": "permission-readback",
+        "subject": "已授设备查询在权限树回填为选中",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 已授设备查询在权限树回填为选中，核对 readback。"
+      }
+    },
+    {
+      "id": "write",
+      "title": "勾选导出后写请求包含导出权限",
+      "kind": "interaction",
+      "responses": ["unassigned", "menus", "menus", "selectionError"],
+      "snapshots": ["write"],
+      "steps": ["核对两条不同记录", "勾选导出后写请求包含导出权限"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/251",
+        "checkpoint": "permission-write",
+        "subject": "勾选导出后写请求包含导出权限",
+        "expected": "export",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 勾选导出后写请求包含导出权限，核对 write。"
+      }
+    },
+    {
+      "id": "dismiss",
+      "kind": "interaction",
+      "title": "放弃草稿后恢复焦点，重开无残留",
+      "steps": ["核对两条不同记录", "放弃草稿后恢复焦点，重开无残留"],
+      "responses": ["unassigned", "menus", "menus", "menus", "menus"],
+      "snapshots": ["reopened", "closed"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "focus-return",
+        "subject": "放弃草稿后恢复焦点，重开无残留",
+        "expected": "trigger",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 放弃草稿后恢复焦点，重开无残留，核对 reopened、closed。"
+      }
+    },
+    {
+      "id": "escape",
+      "title": "输入草稿后 Escape 关闭空闲表单",
+      "kind": "interaction",
+      "responses": ["unassigned", "menus", "menus"],
+      "snapshots": ["before", "after"],
+      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-close",
+        "subject": "输入草稿后 Escape 关闭空闲表单",
+        "expected": "closed",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 输入草稿后 Escape 关闭空闲表单，核对 before、after。"
+      }
+    }
+  ],
+  "dependencies": [
+    "src/views/system/role/data.ts",
+    "src/views/system/role/modules/form.vue",
+    "src/api/system/role.ts"
+  ],
+  "notes": "权限回填与勾选提交在 readback 和 write 分别阻塞。修复后复验已授查询 → 加选导出 → 拒绝保稿 → 原选择重试，写入权限恰为 11、12，重开两项勾选且父节点半选、审核未选。"
+}

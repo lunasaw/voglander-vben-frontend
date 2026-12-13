@@ -1,0 +1,128 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "query",
+      "props": {},
+      "steps": [
+        {
+          "action": "count",
+          "selector": "button",
+          "count": 13
+        },
+        {
+          "action": "snapshot",
+          "name": "commands"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "查询目录"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "查询状态"
+        },
+        {
+          "action": "commands",
+          "expected": [
+            {
+              "code": "queryCatalog"
+            },
+            {
+              "code": "queryStatus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "config",
+      "props": {},
+      "steps": [
+        {
+          "action": "click",
+          "role": "button",
+          "name": "下载配置"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-select-selector"
+        },
+        {
+          "action": "click",
+          "selector": ".ant-select-item-option-content:text-is(\"VIDEO\")"
+        },
+        {
+          "action": "focused",
+          "role": "combobox"
+        },
+        {
+          "action": "hidden",
+          "selector": ".ant-select-dropdown"
+        },
+        {
+          "action": "visible",
+          "selector": ".ant-select-selection-item:text-is(\"VIDEO\")"
+        },
+        {
+          "action": "snapshot",
+          "name": "video"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "下载配置"
+        },
+        {
+          "action": "commands",
+          "expected": [
+            {
+              "code": "configDownload",
+              "configType": "BASIC"
+            },
+            {
+              "code": "configDownload",
+              "configType": "VIDEO"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disabled",
+      "props": {
+        "disabled": true
+      },
+      "steps": [
+        {
+          "action": "count",
+          "selector": "button:disabled",
+          "count": 13
+        },
+        {
+          "action": "disabled",
+          "role": "combobox"
+        },
+        {
+          "action": "commands",
+          "expected": []
+        },
+        {
+          "action": "snapshot",
+          "name": "disabled"
+        }
+      ]
+    }
+  ]
+}

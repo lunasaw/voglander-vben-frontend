@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "responses": {
+    "stats": {
+      "method": "GET",
+      "path": "/api/api/v1/images/statistics",
+      "body": {
+        "code": 0,
+        "data": {
+          "total": 2,
+          "available": 2
+        }
+      }
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/images/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "assetId": "A",
+              "assetName": "南门晨景",
+              "status": "AVAILABLE",
+              "sourceType": "USER_UPLOAD",
+              "width": 240,
+              "height": 140,
+              "imageFormat": "PNG",
+              "fileSize": 24576
+            },
+            {
+              "assetId": "B",
+              "assetName": "北门晨景",
+              "status": "AVAILABLE",
+              "sourceType": "USER_UPLOAD",
+              "width": 240,
+              "height": 140,
+              "imageFormat": "PNG",
+              "fileSize": 24576
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "24"
+      },
+      "exactRequest": {}
+    },
+    "south": {
+      "method": "POST",
+      "path": "/api/api/v1/images/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "assetId": "A",
+              "assetName": "南门晨景",
+              "status": "AVAILABLE",
+              "sourceType": "USER_UPLOAD",
+              "width": 240,
+              "height": 140,
+              "imageFormat": "PNG",
+              "fileSize": 24576
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "24"
+      },
+      "exactRequest": {
+        "assetName": "南门"
+      }
+    },
+    "none": {
+      "method": "POST",
+      "path": "/api/api/v1/images/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "24"
+      },
+      "exactRequest": {
+        "assetName": "空白"
+      }
+    },
+    "a": {
+      "method": "GET",
+      "path": "/api/api/v1/images/A/thumbnail",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"140\"><rect width=\"240\" height=\"140\" fill=\"#33798b\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml",
+      "query": {
+        "profile": "gallery"
+      }
+    },
+    "b": {
+      "method": "GET",
+      "path": "/api/api/v1/images/B/thumbnail",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"140\"><rect width=\"240\" height=\"140\" fill=\"#536599\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml",
+      "query": {
+        "profile": "gallery"
+      }
+    },
+    "full": {
+      "method": "GET",
+      "path": "/api/api/v1/images/A/content",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"140\"><rect width=\"240\" height=\"140\" fill=\"#33798b\"/><circle cx=\"174\" cy=\"46\" r=\"24\" fill=\"#ffd486\"/><path d=\"M0 118L75 48L180 140H0M80 140L198 72L240 105V140\" fill=\"#18364b\"/></svg>",
+      "contentType": "image/svg+xml"
+    },
+    "failed": {
+      "method": "GET",
+      "path": "/api/api/v1/images/A/content",
+      "body": {
+        "code": 503,
+        "message": "资源不可用"
+      },
+      "status": 503
+    },
+    "detail": {
+      "method": "GET",
+      "path": "/api/api/v1/images/A",
+      "body": {
+        "code": 0,
+        "data": {
+          "assetId": "A",
+          "assetName": "南门晨景",
+          "status": "AVAILABLE",
+          "sourceType": "USER_UPLOAD",
+          "width": 240,
+          "height": 140,
+          "imageFormat": "PNG",
+          "fileSize": 24576
+        }
+      }
+    },
+    "page1": {
+      "method": "POST",
+      "path": "/api/api/v1/images/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "assetId": "P1",
+              "assetName": "首页采样",
+              "status": "AVAILABLE",
+              "sourceType": "USER_UPLOAD",
+              "width": 240,
+              "height": 140,
+              "imageFormat": "PNG",
+              "fileSize": 24576
+            }
+          ],
+          "total": 25
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "24"
+      },
+      "exactRequest": {}
+    },
+    "page2": {
+      "method": "POST",
+      "path": "/api/api/v1/images/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "assetId": "P2",
+              "assetName": "末页采样",
+              "status": "AVAILABLE",
+              "sourceType": "USER_UPLOAD",
+              "width": 240,
+              "height": 140,
+              "imageFormat": "PNG",
+              "fileSize": 24576
+            }
+          ],
+          "total": 25
+        }
+      },
+      "query": {
+        "page": "2",
+        "size": "24"
+      },
+      "exactRequest": {}
+    },
+    "sse": {
+      "path": "/api/api/v1/stream/events",
+      "method": "GET",
+      "hold": "stream"
+    }
+  }
+}

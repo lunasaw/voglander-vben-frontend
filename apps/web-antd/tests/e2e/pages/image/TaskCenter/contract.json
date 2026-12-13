@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "responses": {
+    "stats": {
+      "method": "GET",
+      "path": "/api/api/v1/business-tasks/statistics",
+      "body": {
+        "code": 0,
+        "data": {
+          "runningCount": 2
+        }
+      }
+    },
+    "list": {
+      "method": "POST",
+      "path": "/api/api/v1/business-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "A",
+              "taskName": "南门巡检",
+              "taskType": "IMAGE_COLLECTION",
+              "state": "RUNNING",
+              "version": 2,
+              "capabilities": ["PAUSE"]
+            },
+            {
+              "taskId": "B",
+              "taskName": "北门巡检",
+              "taskType": "IMAGE_COLLECTION",
+              "state": "RUNNING",
+              "version": 2,
+              "capabilities": ["PAUSE"]
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "exactRequest": {}
+    },
+    "south": {
+      "method": "POST",
+      "path": "/api/api/v1/business-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "A",
+              "taskName": "南门巡检",
+              "taskType": "IMAGE_COLLECTION",
+              "state": "RUNNING",
+              "version": 2,
+              "capabilities": ["PAUSE"]
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "exactRequest": {
+        "taskId": "A"
+      }
+    },
+    "none": {
+      "method": "POST",
+      "path": "/api/api/v1/business-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "exactRequest": {
+        "taskId": "Z"
+      }
+    },
+    "history": {
+      "method": "POST",
+      "path": "/api/api/v1/business-task-executions/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "executionId": "exec-A",
+              "taskId": "A",
+              "state": "RUNNING",
+              "plannedAt": 1768449000000,
+              "attemptCount": 1,
+              "maxAttempts": 3
+            }
+          ],
+          "total": 1
+        }
+      },
+      "request": {
+        "taskId": "A",
+        "sortField": "plannedAt",
+        "sortDirection": "DESC"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "fail": {
+      "method": "POST",
+      "path": "/api/api/v1/business-task-executions/getPage",
+      "body": {
+        "code": 503,
+        "message": "历史服务繁忙"
+      },
+      "request": {
+        "taskId": "A",
+        "sortField": "plannedAt",
+        "sortDirection": "DESC"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "empty": {
+      "method": "POST",
+      "path": "/api/api/v1/business-task-executions/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "request": {
+        "taskId": "A",
+        "sortField": "plannedAt",
+        "sortDirection": "DESC"
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      }
+    },
+    "event": {
+      "method": "GET",
+      "path": "/api/api/v1/business-task-executions/exec-A",
+      "body": {
+        "code": 0,
+        "data": {
+          "executionId": "exec-A",
+          "taskId": "A",
+          "state": "RUNNING",
+          "plannedAt": 1768449000000,
+          "attemptCount": 1,
+          "maxAttempts": 3,
+          "events": [
+            {
+              "eventId": "start",
+              "eventType": "STARTED",
+              "progressMessage": "南门开始采集",
+              "occurredAt": 1768449000000
+            }
+          ]
+        }
+      }
+    },
+    "page1": {
+      "method": "POST",
+      "path": "/api/api/v1/business-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "P1",
+              "taskName": "首页采样",
+              "taskType": "IMAGE_COLLECTION",
+              "state": "RUNNING",
+              "version": 2,
+              "capabilities": ["PAUSE"]
+            }
+          ],
+          "total": 21
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "20"
+      },
+      "exactRequest": {}
+    },
+    "page2": {
+      "method": "POST",
+      "path": "/api/api/v1/business-tasks/getPage",
+      "body": {
+        "code": 0,
+        "data": {
+          "items": [
+            {
+              "taskId": "P2",
+              "taskName": "末页采样",
+              "taskType": "IMAGE_COLLECTION",
+              "state": "RUNNING",
+              "version": 2,
+              "capabilities": ["PAUSE"]
+            }
+          ],
+          "total": 21
+        }
+      },
+      "query": {
+        "page": "2",
+        "size": "20"
+      },
+      "exactRequest": {}
+    }
+  }
+}

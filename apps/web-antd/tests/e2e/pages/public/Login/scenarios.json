@@ -1,0 +1,59 @@
+{
+  "id": "Login",
+  "cases": [
+    {
+      "id": "password",
+      "title": "密码登录及已登录回访",
+      "kind": "main",
+      "responses": ["delayed"],
+      "snapshots": ["password", "welcome"],
+      "steps": [
+        "核对密码页入口及记住账号",
+        "凭据校验与工作台落地",
+        "再次访问登录页回到工作台"
+      ],
+      "params": {
+        "username": "sample230",
+        "password": "Synthetic!230",
+        "invalid": "Invalid!230"
+      },
+      "extraPages": ["Workspace"],
+      "homePath": "/workspace",
+      "user": {
+        "realName": "样例运维员"
+      }
+    },
+    {
+      "id": "retry",
+      "title": "密码错误后改正并在输入框回车登录",
+      "kind": "recovery",
+      "responses": ["rejected", "accepted"],
+      "snapshots": ["rejected", "welcome"],
+      "steps": ["核对密码页入口及记住账号", "凭据校验与工作台落地"],
+      "params": {
+        "username": "sample230",
+        "password": "Synthetic!230",
+        "invalid": "Invalid!230"
+      },
+      "extraPages": ["Workspace"],
+      "homePath": "/workspace",
+      "user": {
+        "realName": "样例运维员"
+      }
+    },
+    {
+      "id": "required",
+      "title": "空提交字段校验",
+      "kind": "validation",
+      "responses": [],
+      "snapshots": ["required"],
+      "steps": ["核对密码页入口及记住账号", "空提交显示两项必填且不登录"]
+    }
+  ],
+  "notes": "仅合成账号，无外部登录。",
+  "dependencies": [
+    "src/store/auth.ts",
+    "src/router/guard.ts",
+    "src/views/dashboard/workspace/index.vue"
+  ]
+}
