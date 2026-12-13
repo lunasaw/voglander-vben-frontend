@@ -143,10 +143,20 @@ export async function run(ctx) {
     ).toContainText('YOLO 人形检测');
     await detector.press('Enter');
     await expect(drawer).toContainText('人形检测仅识别人形');
-    await detector.focus();
+    await expect(detector).toHaveAttribute('aria-expanded', 'false');
     await expect(detector).toBeFocused();
     await expect(drawer.getByLabel('合成角色')).toHaveCount(0);
     expect(readFixture('available').length).toBeGreaterThan(0);
+    writes();
+    // Return to the selected template using the reverse of the keyboard
+    // path through the drawer. Moving focus must not change either choice.
+    for (const target of [/录像检索/, /持续观察/, /在线快照/]) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(button(target)).toBeFocused();
+      await expect(button(/在线快照/)).toHaveAttribute('aria-pressed', 'true');
+      await expect(drawer).toContainText('YOLO 人形检测');
+      writes();
+    }
     await capture('person', drawer);
     writes();
   });
