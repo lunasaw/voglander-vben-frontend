@@ -2,6 +2,12 @@
 
 从前端仓库根运行。使用项目的 Node 和 pnpm、已安装的锁文件依赖、本机 Google Chrome。无需安装新包、下载浏览器或启动服务。保留[组件回归入口](README.md)，组件和页面分别出结论。
 
+## 先确定菜单归属
+
+新增页面时，先确认它在管理员菜单中的位置。在[页面登记表](pages/registry.json)填写从一级菜单到直接父菜单的 `groups`，引用[菜单定义](pages/shared.json)中的 ID。每个业务页面必填，隐藏详情沿用所属菜单。同一子菜单只能有一个父级。页面自动归入一级菜单集合，保留中间层级。例如“媒体管理 / 节点与编排 / 服务节点管理”填写 `["Media", "MediaNodeOperations"]`，归入 `Media`。
+
+独立顶级入口填写 `[]`，以自身页面 ID 为集合 ID。认证入口和兜底页分别归入保留集合 `Auth`、`Fallback`。集合由登记的菜单层级决定，不随当次登录权限变化。`pnpm test:pages:list` 按集合列出完整清单。
+
 ## 冻结输入
 
 浏览器回放前，请将 `VOG_APIFOX_CONTRACT` 指向本轮前端持有的脱敏导出。填写交接记录中的 `VOG_APIFOX_SHA256` 可校验原始字节。导出需包含 Voglander 项目 6629203、分支 6336767、版本、接口、Mock 和 `bindings`。未提供导出、引用缺失、方法或路径不符时停止回放。清单、静态检查、构建、单测和预览选例可以独立运行。
@@ -18,13 +24,12 @@ node --test apps/web-antd/tests/e2e/apifox.test.mjs
 
 ## 一次迭代
 
+单次功能迭代只运行目标页面，覆盖桌面和窄屏。以下以角色管理为例。切换菜单集合、增量或全量回归均按需选择。
+
 ```sh
-pnpm test:pages --help
 pnpm test:pages:list
-pnpm test:pages:changed --dry-run --base origin/dev
-pnpm test:pages:unit
-pnpm test:pages:check --base origin/dev
-pnpm test:pages:changed --base origin/dev
+pnpm test:pages SystemRole --dry-run
+pnpm test:pages SystemRole
 pnpm test:pages:report
 ```
 
@@ -32,12 +37,20 @@ pnpm test:pages:report
 | --- | --- |
 | 单例双视口 | `pnpm test:pages BusinessSettings --case access-menu` |
 | 单页 | `pnpm test:pages BusinessSettings` |
-| 业务域 | `pnpm test:pages --module settings` |
-| 全部常规场景 | `pnpm test:pages:all` |
+| 一级菜单集合 | `pnpm test:pages --menu System` |
+| 原业务域目录 | `pnpm test:pages --module settings` |
+| 按变更和依赖选页 | `pnpm test:pages:changed --base origin/dev` |
+| 全部未暂缓的常规场景 | `pnpm test:pages:all` |
 | 已知缺陷（有登记时） | `pnpm test:pages:bugs`，也可用 `--module settings` 或省略过滤条件 |
 | 页面、操作、场景、缺图和摘要 | `pnpm test:pages:list --json` |
 | 强制独立构建 | `pnpm test:pages:build` |
 | 查看已保存的报告位置 | `pnpm test:pages:report .page-reports/<运行目录>`，默认最近一次 |
+
+### 暂缓与恢复
+
+[登记表](pages/registry.json)顶层 `deferredPages` 以页面 ID 为键，值为非空原因。常规回归统一跳过暂缓页，包括自动生成的菜单和权限场景。跨页场景在 `extraPages` 声明目标页，其中任一页暂缓时只跳过该场景。现阶段天眼工作台、视觉任务以及从天眼演练进入视觉任务的 `route` 场景暂缓。业务规则确认后，移除相应键并用 `--dry-run` 核对恢复范围。原用例、基线和完整性校验始终保留。缺陷复现命令单独处理。
+
+清单与报告按 `menuId` 和 `menuPath` 给出页面归属。`menuSuites` 在清单中统计已登记页面和场景，在报告中只统计本次计划执行的页面和场景。预览、报告中的 `deferredCases` 和 HTML 单列暂缓原因，暂缓场景不计入计划或通过数。过滤后无任务时退出码为 2。
 
 常规与缺陷单页都可追加 `--case <caseId>` 复跑指定案例，保留两个视口。浏览器回放默认串行。资源充足时可追加 `--workers 2`，在同一浏览器中并行使用两个隔离上下文，报告仍按登记顺序记录。Chrome 启动和首个离线比图页预热各限时 30 秒。启动阶段失败时记录原因，关闭实例后最多重启一次。业务回放从不自动重试。浏览器断开后停止分配新例并保留未执行清单。关闭实例最多等待 60 秒，超时标为未完成。
 
@@ -57,7 +70,7 @@ pnpm test:pages:report
 
 保留原常规用例和截图，不得改成 `defect` 规避失败。新缺陷另起 ID。确有退役或改名时，在 `excluded` 明确旧路由、`cases/<PageId>/<caseId>` 或 `cases/<PageId>/<caseId>/<截图名>` 及原因，交由审查人核对。自动生成的菜单访问和撤权检查同样受保护。例如菜单转隐藏详情时，需在 `excluded` 中用 `cases/NationalDeviceMap/access-menu` 记录实际变更原因，并保留直达权限校验。CI 获取完整历史，PR 对照前端目标提交，推送对照前一次提交。新分支首次推送及本地未传基准的 `test:pages:check` 仅核对当前清单。
 
-1. 在 [页面登记表](pages/registry.json) 登记唯一的 `id`、`domain`、`path`、`title`、相对应用根的 `view`、`hidden` 和 `kind`。页面目录为 `pages/<domain>/<PageId>/`。
+1. 先[确定菜单归属](#先确定菜单归属)，在[页面登记表](pages/registry.json)登记业务页的 `groups`、唯一的 `id`、`domain`、`path`、`title`、相对应用根的 `view`、`hidden` 和 `kind`。页面目录为 `pages/<domain>/<PageId>/`。
 2. 按[接口 JSON Mock 规则](../../../../AGENTS.md#接口-json-mock)从 Apifox 的脱敏导出生成 `contract.json`，保存 `version: 1` 和按响应 ID 索引的 `responses`。每条声明大写方法、精确路径、状态与真实响应封套。查询用 `query`，请求体用 `request` 验证递归子集或用 `exactRequest` 全等验证。要点包括参数、调用次数和写入顺序，必要时在脚本核对 `calls`。以 `after` 指定必须已返回的前序响应。挂起写入期间禁止读取尚未确认的新值，轮询可继续使用已明确声明可重复的旧值。轮询读取才可声明 `repeat: true`。持有响应时用 `hold: true` 配合 `await release(id)`，持续连接用 `hold: "stream"`。未消费、多余或未匹配请求都失败。
 3. 用 `scenarios.json` 声明同页 `id`、可选 `dependencies` 和 `notes`、非空 `cases`。每例写 `id`、`title`、`kind`、按消耗顺序排列的响应 ID 数组 `responses`、`steps` 和有序 `snapshots`。无业务请求时用空数组。静态替身沿用[共享合成输入](pages/shared.json)。登录、角色、授权码和菜单按 Apifox 场景 ID 选择，禁止在共享配置或脚本中自行改写接口返回值。按需指定入口和合成参数。隐藏详情必须填具体 `entry`，另从父页验证跳转。每页至少有一个 `main`，按适用性增加 `empty`、`error`、`permission`、`validation`、`interaction`、`recovery`、`detail`。已知问题独立登记 `defect`。普通业务页自动增加菜单入口检查，业务页都增加撤销菜单后直达检查。
 4. 在 `flow.mjs` 导出异步 `run({page, expect, scenario, step, capture, calls, release, defect})`。用真实页面控件操作。`steps` 中每个名称非空且唯一，调用 `await step(name, fn)` 的名称与顺序必须逐项相同。每例至少在具名步骤内成功执行一条业务断言。所有异步断言都要等待完成。步骤外断言、主动捕获错误的断言同样核对状态，任何拒绝或未完成断言都会失败。核对独有元素、数据、权限、提交结果及异常恢复，避免只看 URL。用 `await capture(name)` 留视口图，或用 `await capture(name, locator)` 留业务区和关联视口图。所有例都执行 1440×900 与 390×844。请求和页面异常在结束时核对。登录、静态文件和外部资源由[隔离运行器](pages/runtime.mjs)统一处理，禁止添加真实凭证、访问远端或修改 DOM 掩盖异常。

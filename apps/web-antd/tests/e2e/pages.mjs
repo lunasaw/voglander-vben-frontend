@@ -22,9 +22,10 @@ import { conclude, createReport, saveReport } from './page-report.mjs';
 import {
   describePage,
   inspectPages,
+  menuSuites,
   parseOptions,
-  planJobs,
   schedule,
+  selectJobs,
   selectPages,
   viewports,
 } from './page-suite.mjs';
@@ -63,6 +64,8 @@ function list(suite, args) {
   );
   const { inputSha256, hashes, excluded, gaps, trackedDependencies } = suite;
   const pages = suite.pages.map((p) => describePage(p));
+  const menus = menuSuites(suite.pages);
+  const { deferredPages = {} } = suite.registry;
   if (args.length > 0) {
     write(
       JSON.stringify(
@@ -72,6 +75,8 @@ function list(suite, args) {
           viewports,
           excluded,
           gaps,
+          menuSuites: menus,
+          deferredPages,
           pages,
           trackedDependencies,
         },
@@ -81,19 +86,24 @@ function list(suite, args) {
     );
     return;
   }
-  for (const p of pages) {
-    write(
-      [
-        p.id,
-        p.domain,
-        p.path,
-        p.kind,
-        p.cases
-          .map((c) => c.id + (c.kind === 'defect' ? ' (defect)' : ''))
-          .join(', '),
-      ].join(' · '),
-    );
+  for (const menu of menus) {
+    write(menuSummary(menu));
+    for (const p of pages.filter((page) => page.menuId === menu.id))
+      write(
+        [
+          `  ${p.menuPath.join(' / ')}`,
+          p.id,
+          p.domain,
+          p.path,
+          p.kind,
+          p.cases
+            .map((c) => c.id + (c.kind === 'defect' ? ' (defect)' : ''))
+            .join(', '),
+        ].join(' · '),
+      );
   }
+  for (const [id, reason] of Object.entries(deferredPages))
+    write(`Deferred ${id} · ${reason}`);
   for (const [path, reason] of Object.entries(excluded))
     write(`Excluded ${path} · ${reason}`);
   write(
@@ -102,6 +112,10 @@ function list(suite, args) {
     }`,
   );
   write('Inventory only. No browser tests executed.');
+}
+
+function menuSummary({ id, title, pages, caseCount }) {
+  return `Menu: ${id} · ${title} · ${pages.length} 页 · ${caseCount} 个场景`;
 }
 
 function plan(mode, argv, suite) {
@@ -122,10 +136,23 @@ function plan(mode, argv, suite) {
     args,
     mode === 'changed' ? delta.changed : undefined,
   );
-  const jobs = planJobs(selected, mode === 'bugs', caseId);
+  const {
+    jobs,
+    selected: running,
+    deferredCases,
+  } = selectJobs(
+    selected,
+    mode === 'bugs',
+    caseId,
+    suite.registry.deferredPages,
+  );
+  const menuId = args[0] === '--menu' ? args[1] : null;
   if (caseId) write(`Case: ${caseId}`);
   if (unmapped.length > 0)
-    write(`Unmapped changes, selecting all pages: ${unmapped.join(', ')}`);
+    write(`Unmapped changes, considering all pages: ${unmapped.join(', ')}`);
+  for (const { page, caseId: id, deferredPage, reason } of deferredCases)
+    write(`Deferred ${page}/${id} · ${deferredPage} · ${reason}`);
+  for (const menu of menuSuites(running, jobs)) write(menuSummary(menu));
   write(`Pages: ${[...new Set(jobs.map((j) => j.p.route.id))].join(', ')}`);
   write(
     `Planned: ${jobs.length} viewport cases · input SHA-256 ${
@@ -137,12 +164,19 @@ function plan(mode, argv, suite) {
       for (const c of p.cases)
         if (c.kind === 'defect')
           write(`Known defect not run: ${p.route.id}/${c.id} ${c.issue}`);
-  const running = selected.filter((p) => jobs.some((j) => j.p === p));
   return {
     dry,
     selected: running,
     jobs,
-    context: { ...delta, mode, unmapped, workers, caseId },
+    context: {
+      ...delta,
+      mode,
+      unmapped,
+      workers,
+      caseId,
+      menuId,
+      deferredCases,
+    },
   };
 }
 
@@ -276,10 +310,11 @@ async function run(suite, access, { jobs, selected, context }, source) {
 async function main([mode, ...args]) {
   process.umask(0o077);
   if (mode === '--help' || args.includes('--help')) {
-    write(`pnpm test:pages [<PageId> [--case <id>] | --module <domain>]
-pnpm test:pages:bugs [<PageId> [--case <id>] | --module <domain>]
+    write(`pnpm test:pages [<PageId> [--case <id>] | --menu <id> | --module <domain>]
+pnpm test:pages:bugs [<PageId> [--case <id>] | --menu <id> | --module <domain>]
 pnpm test:pages:changed [--base <frontend-ref>]
 pnpm test:pages:all
+单页需求直接指定 PageId。--menu 按一级菜单选集合。常规回归跳过暂缓页面和进入这些页面的场景。
 上述浏览器入口支持 --dry-run 与 --workers 1|2，默认串行。
 pnpm test:pages:list [--json]
 pnpm test:pages:check [--base <frontend-ref>]

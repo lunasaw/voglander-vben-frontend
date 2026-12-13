@@ -19,5 +19,6 @@
 
 ## 前端整页回归
 
-- 涉及业务入口、权限、路由或跨组件操作时，按[页面回归说明](apps/web-antd/tests/e2e/PAGES.md)登记页面、依赖、合成 JSON、交互断言和已审图。用 `pnpm test:pages:check --base origin/dev` 核对范围，再跑 `pnpm test:pages:changed --base origin/dev`。范围不明跑 `pnpm test:pages:all`，已知缺陷另用 `pnpm test:pages:bugs <PageId>` 复验。
+- 新增业务页先确定菜单位置，按[页面回归说明](apps/web-antd/tests/e2e/PAGES.md)登记从一级菜单开始的 `groups`、页面、依赖、合成 JSON、交互断言和已审图。每页自动归入一个菜单集合，独立顶级页面显式填写空数组。
+- 单次功能迭代只跑目标页 `pnpm test:pages <PageId>` 的桌面和窄屏场景。菜单集合、增量和全量回归另按需执行。登记完整性用 `pnpm test:pages:check --base origin/dev` 核对。常规回归按登记表的 `deferredPages` 跳过暂缓页及进入暂缓页的跨页场景。已知缺陷另用 `pnpm test:pages:bugs <PageId>` 复验。
 - 独立 QA 用干净候选复跑，核对两份报告的 `rendering.sha256`。在原 PR 交代候选提交、输入摘要、构建和实际渲染环境。页面和组件分别列双视口交互与视觉结论，区分局部比图与完整视口留证。首次建图或调整布局要记录同页对照和人工复核范围。空选、漏测、未审图和已知问题逐项说明，保留原用例和预期。
