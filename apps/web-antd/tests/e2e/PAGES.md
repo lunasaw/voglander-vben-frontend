@@ -15,8 +15,6 @@
 ```sh
 pnpm install --frozen-lockfile
 pnpm test:pages SystemDept
-# 按需运行全部未暂缓的常规场景
-pnpm test:pages:all
 ```
 
 页面、组件和离线预览默认使用 [Apifox 前端快照](apifox/contract.json)。[锁文件](apifox/lock.json)记录 Voglander 项目 6629203、分支 6336767、版本、原件和快照各自的 SHA-256。启动时校验锁与快照。校验失败、缺失绑定或方法路径不符时停止回放。`pnpm test:offline` 在本地和 CI 核对快照、已登记绑定及离线路由，无需浏览器。清单、预览选例和构建均可独立运行。
@@ -43,23 +41,34 @@ pnpm test:pages:all
 
 ## 一次迭代
 
-单次功能迭代只运行目标页面，覆盖桌面和窄屏。以下以角色管理为例。切换菜单集合、增量或全量回归均按需选择。
+日常小改动、单页功能迭代和缺陷修复，开发与独立 QA 在同一候选上各运行一次 `pnpm test:pages <PageId>`，覆盖目标页的桌面和窄屏常规场景。提交、提 PR 和合入 `dev` 都不自动追加菜单、目录、依赖页、增量、组件或全站回归，也不要求用 `--workers 2` 再跑一轮。保留 GitHub 必需检查。
+
+例如修改部门管理时，只运行以下命令。
 
 ```sh
-pnpm test:pages:list
-pnpm test:pages SystemRole --dry-run
-pnpm test:pages SystemRole
-pnpm test:pages:report
+pnpm test:pages SystemDept
 ```
+
+### 主分支合并前
+
+仅在获准合入主分支时，合并前对候选版本运行全量页面回归，覆盖所有未暂缓的常规场景。前端主分支为 `main`，后端为 `master`。
+
+```sh
+pnpm test:pages:all
+```
+
+### 手动命令速查
+
+以下命令供单独排查或专项验证使用。增量选页可能覆盖整站，使用前先加 `--dry-run` 核对范围。
 
 | 范围 | 命令 |
 | --- | --- |
+| 页面清单 | `pnpm test:pages:list` |
 | 单例双视口 | `pnpm test:pages BusinessSettings --case access-menu` |
 | 单页 | `pnpm test:pages BusinessSettings` |
 | 一级菜单集合 | `pnpm test:pages --menu System` |
 | 原业务域目录 | `pnpm test:pages --module settings` |
 | 按变更和依赖选页 | `pnpm test:pages:changed --base origin/dev` |
-| 全部未暂缓的常规场景 | `pnpm test:pages:all` |
 | 已知缺陷（有登记时） | `pnpm test:pages:bugs`，也可用 `--module settings` 或省略过滤条件 |
 | 页面、操作、场景、缺图和摘要 | `pnpm test:pages:list --json` |
 | 强制独立构建 | `pnpm test:pages:build` |
