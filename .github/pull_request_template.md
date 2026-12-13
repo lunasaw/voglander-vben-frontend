@@ -34,6 +34,7 @@ Please delete options that are not relevant.
 
 ## 页面、管理表单与设置面板验收
 
+<!-- 目标为 dev 的页面改动，请在此注释外单独写一行 Page-ID 加英文冒号、空格和页面 ID。主分支自动全量。 -->
 <!-- 涉及页面、权限、跨组件流程、表单、抽屉、设置面板或只读概览时填写，无关改动请删除此节。 -->
 <!-- 填写对应页面路由、操作入口与组件路径、同页同类参照、对照状态、必要差异和理由。公共组件列出受影响调用页。 -->
 <!-- 每个视口填实际尺寸与通过、失败、未测或不适用。首次基线或布局调整需写明人工对照实图的结论。 -->
@@ -43,7 +44,7 @@ Please delete options that are not relevant.
 | 组件           |         |          |          |          |          |
 | 整页及分类切换 |         |          |          |          |          |
 
-- [页面回归](../apps/web-antd/tests/e2e/PAGES.md)范围与结果。日常小改动和合入 `dev` 只填目标页面 ID 及结果，仅在合入主分支 `main` 前填写全量回归结果。
+- [页面回归](../apps/web-antd/tests/e2e/PAGES.md)范围与结果。日常小改动和合入 `dev` 只填目标页面 ID 及结果。主分支 `main` 或 `master` 的 PR 需核对全量回归结果。
 - 候选 SHA、JSON 版本与 SHA-256、构建摘要和 Chrome、Playwright、Node 版本
 - 整页回归的 `rendering.sha256` 与独立 QA 核对结果
 - 同页参照与预期差异

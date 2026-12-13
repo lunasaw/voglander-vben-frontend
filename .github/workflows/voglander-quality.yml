@@ -2,15 +2,15 @@ name: Voglander frontend quality
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, master]
   push:
-    branches: [dev, main]
+    branches: [dev, main, master]
 
 permissions:
   contents: read
 
 concurrency:
-  group: voglander-quality-${{ github.event.pull_request.number || github.ref }}
+  group: voglander-quality-${{ (github.base_ref == 'dev' || github.ref == 'refs/heads/dev') && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

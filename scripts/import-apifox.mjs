@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
+import { makeIndex } from '../apps/web-antd/tests/e2e/apifox-cloud.mjs';
 import {
   loadApifox,
   loadBundledApifox,
@@ -115,8 +117,13 @@ try {
   const candidate = join(stage, 'contract.json');
   writeFileSync(candidate, json);
   writeFileSync(join(stage, 'lock.json'), serialize({ ...metadata, sha256 }));
-  loadBundledApifox(pathToFileURL(`${stage}/`));
-  // Check all registered bindings and offline routes before replacing either file.
+  const locked = loadBundledApifox(pathToFileURL(`${stage}/`));
+  const index = 'apifox-cloud-index.json';
+  writeFileSync(
+    join(stage, index),
+    serialize(makeIndex(readFileSync(file), locked)),
+  );
+  // Check all registered bindings and offline routes before replacing the reviewed set.
   execFileSync(
     process.execPath,
     [
@@ -136,6 +143,7 @@ try {
   );
   for (const name of ['contract.json', 'lock.json'])
     renameSync(join(stage, name), join(directory, name));
+  renameSync(join(stage, index), join(directory, '..', index));
   console.log({ ...metadata, sha256 });
 } finally {
   rmSync(stage, { recursive: true, force: true });
