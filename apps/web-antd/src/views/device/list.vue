@@ -711,6 +711,13 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 }
 
 /* 表头：等宽 + 字距，呼应态势带读数 */
+/* 首帧工具栏和筛选区可能晚于表格定高。让表格先在剩余空间内收缩，
+   保留完整分页区，最大化时仍按视口定高。 */
+.fleet-grid :deep(.vxe-grid:not(.is--maximize)),
+.fleet-grid :deep(.vxe-table) {
+  max-height: 100%;
+}
+
 .fleet-grid :deep(.vxe-header--column .vxe-cell--title) {
   font-family: var(--mono);
   font-size: 11px;

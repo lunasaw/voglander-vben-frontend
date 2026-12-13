@@ -41,6 +41,7 @@ export async function checkBounds(
   target,
   filter,
   snapshot,
+  focusPager = false,
 ) {
   const inspect = (locator) =>
     locator.evaluate((node) => {
@@ -86,10 +87,19 @@ export async function checkBounds(
     expect(field.width).toBeGreaterThan(0);
     await expect(target).toBeVisible();
     await expect(filter).toBeVisible();
-    await capture(snapshot);
+    // Preserve the viewport as evidence and compare the pager itself when
+    // variable-height task rows above it can reflow on the second page.
+    await capture(snapshot, focusPager ? target : undefined);
   });
   await step(scenario.steps.at(-1), async () => {
     expect(box.width <= width).toBe(true);
+    if (focusPager) {
+      for (const rect of [box, field]) {
+        expect(rect.x).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+        expect(rect.containers).toHaveLength(0);
+      }
+    }
   });
 }
 
@@ -143,5 +153,6 @@ export async function paging(context, kind) {
       pager,
       page.locator(asset ? '.asset-page__query' : '.vxe-grid form'),
       'next',
+      kind === 'collection',
     );
 }

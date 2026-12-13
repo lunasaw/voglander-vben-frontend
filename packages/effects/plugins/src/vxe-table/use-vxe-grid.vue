@@ -609,14 +609,18 @@ function syncHeightObserver() {
     typeof ResizeObserver === 'undefined'
   )
     return;
+  const table = grid.querySelector<HTMLElement>('.vxe-table');
   heightObserver = new ResizeObserver(() => {
     if (
       card.clientHeight &&
-      Math.abs(grid.offsetHeight - card.clientHeight) > 1
+      !grid.classList.contains('is--maximize') &&
+      (Math.abs(grid.offsetHeight - card.clientHeight) > 1 ||
+        (table && table.scrollHeight > table.clientHeight + 1))
     ) {
       scheduleRecalculate();
     }
   });
+  if (table) heightObserver.observe(table);
   heightObserver.observe(card);
   heightObserver.observe(grid, { box: 'border-box' });
 }
