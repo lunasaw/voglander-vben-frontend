@@ -1,0 +1,55 @@
+name: Apifox cloud page trial
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths:
+      - '.github/workflows/apifox-cloud-page.yml'
+      - 'apps/web-antd/tests/e2e/apifox-cloud*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apifox-cloud-page-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  department:
+    name: SystemDept / cloud snapshot and browser
+    if: >-
+      github.repository == 'lunasaw/voglander-vben-frontend' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - name: Check snapshot validation
+        run: node --test apps/web-antd/tests/e2e/apifox-cloud.test.mjs
+      - name: Fetch and verify cloud responses
+        id: snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          file="$RUNNER_TEMP/department.json"
+          hash=$(node apps/web-antd/tests/e2e/apifox-cloud.mjs fetch "$file")
+          [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
+          echo "VOG_APIFOX_CONTRACT=$file" >> "$GITHUB_ENV"
+          echo "VOG_APIFOX_SHA256=$hash" >> "$GITHUB_ENV"
+          printf 'SystemDept snapshot SHA-256 `%s`\n' "$hash" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build isolated web-antd
+        if: ${{ !cancelled() && (steps.snapshot.outcome == 'success' || steps.snapshot.outcome == 'failure') }}
+        run: pnpm test:pages:build
+      - name: Replay SystemDept on desktop and narrow screens
+        id: replay
+        run: pnpm test:pages SystemDept
+      - name: Check consumption and summarize without payloads
+        if: ${{ !cancelled() && (steps.replay.outcome == 'success' || steps.replay.outcome == 'failure') }}
+        run: node apps/web-antd/tests/e2e/apifox-cloud-report.mjs
+      - name: Remove temporary snapshot
+        if: always()
+        run: rm -f "$RUNNER_TEMP/department.json"

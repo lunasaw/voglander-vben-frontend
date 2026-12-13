@@ -1,0 +1,168 @@
+{
+  "projectId": 6629203,
+  "branchId": 6336767,
+  "version": "vog-management-296-297-299-302-307-v3",
+  "sourceSha256": "2fc8c16fd2b05e59e84555b72257c75a96d262db91c58cd129763f82d0f326e5",
+  "bindings": {
+    "bootstrap:SystemDept:access-denied:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:access-denied:GET /api/system/menu/permissions": 17899769,
+    "bootstrap:SystemDept:access-denied:GET /api/user/info": 17899768,
+    "bootstrap:SystemDept:access-denied:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:access-menu:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:access-menu:GET /api/system/menu/permissions": 17899783,
+    "bootstrap:SystemDept:access-menu:GET /api/user/info": 17899756,
+    "bootstrap:SystemDept:access-menu:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:append:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:append:GET /api/system/menu/permissions": 17899782,
+    "bootstrap:SystemDept:append:GET /api/user/info": 17899781,
+    "bootstrap:SystemDept:append:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:create:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:create:GET /api/system/menu/permissions": 17899782,
+    "bootstrap:SystemDept:create:GET /api/user/info": 17899781,
+    "bootstrap:SystemDept:create:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:dismiss:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:dismiss:GET /api/system/menu/permissions": 17899782,
+    "bootstrap:SystemDept:dismiss:GET /api/user/info": 17899781,
+    "bootstrap:SystemDept:dismiss:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:empty:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:empty:GET /api/system/menu/permissions": 17899782,
+    "bootstrap:SystemDept:empty:GET /api/user/info": 17899781,
+    "bootstrap:SystemDept:empty:POST /api/auth/login": 17899754,
+    "bootstrap:SystemDept:escape:GET /api/auth/codes": 17899757,
+    "bootstrap:SystemDept:escape:GET /api/system/menu/permissions": 17899782,
+    "bootstrap:SystemDept:escape:GET /api/user/info": 17899781,
+    "bootstrap:SystemDept:escape:POST /api/auth/login": 17899754,
+    "page:SystemDept:empty": 17900158,
+    "page:SystemDept:list": 17900157,
+    "page:SystemDept:reject": 17900159,
+    "page:SystemDept:save": 17900161,
+    "page:SystemDept:updated": 17900160
+  },
+  "endpoints": [
+    {
+      "id": 468952820,
+      "method": "get",
+      "path": "/user/info"
+    },
+    {
+      "id": 468952848,
+      "method": "get",
+      "path": "/system/dept/list"
+    },
+    {
+      "id": 468952849,
+      "method": "post",
+      "path": "/system/dept"
+    },
+    {
+      "id": 468952853,
+      "method": "post",
+      "path": "/auth/login"
+    },
+    {
+      "id": 468952856,
+      "method": "get",
+      "path": "/auth/codes"
+    },
+    {
+      "id": 468952888,
+      "method": "get",
+      "path": "/system/menu/permissions"
+    }
+  ],
+  "rules": [
+    {
+      "id": 17899754,
+      "apiDetailId": 468952853,
+      "scenario": "fe37:bootstrap:login-001",
+      "code": 200,
+      "requestSha256": "323c1f3ee3b23318bfe261195959e6fdf7e7b48e2adba1e7034ee3d304009bde",
+      "sha256": "163e71ce23eeefea9ce54f0f9a9e2cbbe681294e3128fec94a51e94ef4f3175a"
+    },
+    {
+      "id": 17899756,
+      "apiDetailId": 468952820,
+      "scenario": "fe37:bootstrap:info-001",
+      "code": 200,
+      "sha256": "5970e8a1996837b42b1696f0e2ec71d7cc08594753b4b5f1bcc394d1d6d9b03c"
+    },
+    {
+      "id": 17899757,
+      "apiDetailId": 468952856,
+      "scenario": "fe37:bootstrap:codes-001",
+      "code": 200,
+      "sha256": "67fd326b26c104c9c8689254740c6190be20af57f4ec15687a4c8f31b917c8b2"
+    },
+    {
+      "id": 17899768,
+      "apiDetailId": 468952820,
+      "scenario": "fe37:bootstrap:info-005",
+      "code": 200,
+      "sha256": "ad282e36648c048e14c635df88c8b43c614c4e311934e8afbe5e7e3eb669bef7"
+    },
+    {
+      "id": 17899769,
+      "apiDetailId": 468952888,
+      "scenario": "fe37:bootstrap:permissions-008",
+      "code": 200,
+      "sha256": "ff47c8c030d050204a65bfc078f51da05d9c587bcc8ba6e925eebf5f5e8eaa4b"
+    },
+    {
+      "id": 17899781,
+      "apiDetailId": 468952820,
+      "scenario": "fe37:bootstrap:info-009",
+      "code": 200,
+      "sha256": "8e1f000d3bee4d545591dcd737aa10f382a202c1fd3be24d07c4100cd63c946d"
+    },
+    {
+      "id": 17899782,
+      "apiDetailId": 468952888,
+      "scenario": "fe37:bootstrap:permissions-015",
+      "code": 200,
+      "sha256": "0257a897c10cf9a4b9970b6f8c7ec8d613482828387d689228697c22e39001b5"
+    },
+    {
+      "id": 17899783,
+      "apiDetailId": 468952888,
+      "scenario": "fe37:bootstrap:permissions-016",
+      "code": 200,
+      "sha256": "0286fb070afa7f5c9def7fbdcc677423cbdf8ec3ded560cbff8ffb6171177419"
+    },
+    {
+      "id": 17900157,
+      "apiDetailId": 468952848,
+      "scenario": "fe-offline:page:SystemDept:list",
+      "code": 200,
+      "sha256": "0f5fb6ca7a502579fb15e102483d94e351d2a42cfeee3b18bb3febc357b824cf"
+    },
+    {
+      "id": 17900158,
+      "apiDetailId": 468952848,
+      "scenario": "fe-offline:page:SystemDept:empty",
+      "code": 200,
+      "sha256": "44a4f86700beafc5ab16b98833fe00f5f5f24d4baff228fde4909d7a225b1626"
+    },
+    {
+      "id": 17900159,
+      "apiDetailId": 468952849,
+      "scenario": "fe-offline:page:SystemDept:reject",
+      "code": 200,
+      "sha256": "4ec938d8f0c6d69678c0879d52c276c8a522cea4455f778f8b49c9b50531c7fa"
+    },
+    {
+      "id": 17900160,
+      "apiDetailId": 468952848,
+      "scenario": "fe-offline:page:SystemDept:updated",
+      "code": 200,
+      "sha256": "bd92446e24dc63414fcd2710f0cd2b84e05a29fc527d0f5291ffd766c796025f"
+    },
+    {
+      "id": 17900161,
+      "apiDetailId": 468952849,
+      "scenario": "fe-offline:page:SystemDept:save",
+      "code": 200,
+      "sha256": "a382e00074e2b99b3f8aafc3e24e784c360719a8b577fd45bdfbfc949f7d5092"
+    }
+  ],
+  "projectionSha256": "6ed3f6203008dd92d030d0d14d5414ad6501bdf0fab3c6c4fc52bfd52f430be1"
+}

@@ -26,6 +26,28 @@ node --test apps/web-antd/tests/e2e/apifox.test.mjs
 
 用含 `fix296`、`fix297`、`fix302` 和对应 `pair` 绑定的冻结导出运行 `pnpm test:pages:management`。沿用页面入口、隔离请求、生产构建与浏览器设置，按桌面和窄屏检查登录拒绝与恢复、角色授权加载、部门父级与横向操作、角色及用户和媒体节点的列表翻页。每项检查精确请求次数与顺序。操作、断言及整屏截图摘要保存在 `.page-reports/management-*/run.json`，同目录的截图用于双视口人工对照。原有页面的自动像素比对仍由 `pnpm test:pages <页面 ID>` 执行。
 
+## 部门管理云端 Mock 试跑
+
+[GitHub Actions 试跑](../../../../.github/workflows/apifox-cloud-page.yml)仅针对同仓库提交到 dev 的这条工作流或 `apifox-cloud*` 文件变更，也保留手动触发入口。普通功能迭代仍使用对应单页。试跑仅连接 Apifox 默认服务，读取 `SystemDept` 的 13 条规则并验证 6 个接口的错误选择值。每次先取数，再用同一份临时文件离线构建和回放，不调用业务后端。
+
+在前端仓根使用安装好的 Node 及 pnpm，独立工作树中可复跑。报告核验要求只有本次一份页面运行记录。
+
+```sh
+(
+  set -eu
+  umask 077
+  work=$(mktemp -d)
+  trap 'rm -f "$work/department.json" && rmdir "$work"' EXIT
+  export VOG_APIFOX_CONTRACT="$work/department.json"
+  VOG_APIFOX_SHA256=$(node apps/web-antd/tests/e2e/apifox-cloud.mjs fetch "$VOG_APIFOX_CONTRACT")
+  export VOG_APIFOX_SHA256
+  pnpm test:pages SystemDept
+  node apps/web-antd/tests/e2e/apifox-cloud-report.mjs
+)
+```
+
+`apifox-cloud-index.json` 只记录接口、规则、场景绑定和校验信息。更新前先在 Apifox 维护并冻结脱敏导出，再执行 `node apps/web-antd/tests/e2e/apifox-cloud.mjs index "$SOURCE"`，核对差异后提交索引。禁止上传完整导出、响应正文和凭据。索引的 `sourceSha256` 对应原始导出，`projectionSha256` 对应实际消费的页面子集。在线响应与冻结版不符时停止，不使用随机数据兜底。CI 只发布脱敏统计，保留页面的原图和像素判定标准。
+
 ## 一次迭代
 
 单次功能迭代只运行目标页面，覆盖桌面和窄屏。以下以角色管理为例。切换菜单集合、增量或全量回归均按需选择。
