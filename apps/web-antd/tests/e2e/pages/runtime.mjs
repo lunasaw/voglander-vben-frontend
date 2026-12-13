@@ -80,73 +80,6 @@ function matches(item, call) {
   );
 }
 
-export function menuFor(route) {
-  return {
-    component: route.view.replace(/^src\/views/, '').replace(/\.vue$/, ''),
-    meta: { title: route.title, ...(route.hidden && { hideInMenu: true }) },
-    name: route.id,
-    path: route.path,
-  };
-}
-
-function menuTree(menus, registry, shared) {
-  const result = [];
-  for (const item of menus) {
-    const route = registry.pages.find((page) => page.id === item.name);
-    let children = result;
-    for (const key of route.groups ?? []) {
-      const group = shared.groups[key];
-      let parent = children.find((child) => child.name === group.name);
-      if (!parent) {
-        parent = {
-          component: group.component,
-          name: group.name,
-          path: group.path,
-          meta: { title: group.title },
-          children: [],
-        };
-        if (key === 'MediaNodeOperations' || key === 'VisionOperations')
-          parent.redirect = item.path;
-        children.push(parent);
-      }
-      children = parent.children;
-    }
-    children.push(item);
-  }
-  return result;
-}
-
-function defaults({ route, registry, scenario, shared, entry }) {
-  const ids = new Set(scenario.extraPages);
-  if (route.kind === 'business' && !scenario.denied) ids.add(route.id);
-  if (scenario.denied) ids.delete(route.id);
-  if (ids.size === 0)
-    ids.add(route.id === 'Workspace' ? 'Analytics' : 'Workspace');
-  const menus = [...ids].map((id) => {
-    const target = registry.pages.find(
-      (item) => item.id === id && item.kind === 'business',
-    );
-    assert.ok(target, `Unknown menu ${id}`);
-    return menuFor(target);
-  });
-  const homePath =
-    scenario.homePath ??
-    (route.kind !== 'business' || scenario.denied ? menus[0].path : entry);
-  return {
-    'POST /api/auth/login': { accessToken: shared.auth.accessToken },
-    'GET /api/user/info': {
-      ...shared.auth.user,
-      homePath,
-      ...(scenario.roles && { roles: scenario.roles }),
-      ...scenario.user,
-    },
-    'GET /api/auth/codes': scenario.codes ?? [],
-    'GET /api/system/menu/permissions': scenario.access
-      ? menuTree(menus, registry, shared)
-      : menus,
-  };
-}
-
 // Only serve files present inside the selected build. No request falls through to the network.
 function localAsset(dist, path) {
   const file = resolve(
@@ -401,6 +334,7 @@ export function createBroker({
           ...(item.contentType && { contentType: item.contentType }),
           headers,
         });
+        if (item.apifox) result.apifox.push(item.apifox);
         completed.add(id);
         return undefined;
       }
@@ -423,10 +357,10 @@ export function createBroker({
         }
         served.add(key);
         result.bootstrap.push(key);
-        return intercept.fulfill({
-          json: { code: 0, data: globalResponses[key] },
-          headers,
-        });
+        const { status, body, contentType, apifox } = globalResponses[key];
+        await intercept.fulfill({ status, json: body, contentType, headers });
+        result.apifox.push(apifox);
+        return undefined;
       }
       // The browser may reconnect a closed EventSource. A declared stream
       // must have been consumed, with exactly the same topic and token.
@@ -740,7 +674,7 @@ async function execute({
   browser,
   expect,
   route,
-  registry,
+  globalResponses,
   shared,
   contract,
   scenario,
@@ -761,6 +695,7 @@ async function execute({
     snapshots: [],
     blocked: [],
     bootstrap: [],
+    apifox: [],
     errors: [],
   };
   const origin = shared.origin;
@@ -772,13 +707,6 @@ async function execute({
     /^\/(?!\/)/.test(entry) && !entry.includes('/:'),
     'Use a concrete entry',
   );
-  const globalResponses = defaults({
-    route,
-    registry,
-    scenario,
-    shared,
-    entry,
-  });
   const broker = createBroker({
     contract,
     scenario,

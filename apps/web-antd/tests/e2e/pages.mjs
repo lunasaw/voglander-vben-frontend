@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { chromium, expect } from '@playwright/test';
 
+import { bindPage, loadApifox } from './apifox.mjs';
 import { app } from './component-suite.mjs';
 import {
   bounded,
@@ -146,7 +147,13 @@ function plan(mode, argv, suite) {
 }
 
 async function run(suite, access, { jobs, selected, context }, source) {
-  const report = createReport(suite, { ...source, ...context }, selected, jobs);
+  const snapshot = loadApifox();
+  const report = createReport(
+    suite,
+    { ...source, ...context, apifox: snapshot.source },
+    selected,
+    jobs,
+  );
   const dir = mkdtempSync(join(reports, `${Date.now()}-`));
   write(`Report: ${dir}`);
   saveReport(dir, report);
@@ -186,7 +193,7 @@ async function run(suite, access, { jobs, selected, context }, source) {
         120_000,
         'Browser session timed out',
       );
-    const { registry, shared } = suite;
+    const { shared } = suite;
     report.rendering = renderingInfo(browser, launchOptions, shared);
     saveReport(dir, report);
     write(`Rendering SHA-256: ${report.rendering.sha256}`);
@@ -202,10 +209,9 @@ async function run(suite, access, { jobs, selected, context }, source) {
           browser,
           expect,
           ...structuredClone({
-            registry,
             shared,
             route: p.route,
-            contract: p.contract,
+            ...bindPage(snapshot, p.route.id, scenario, p.contract),
             scenario,
           }),
           run: flow.run,

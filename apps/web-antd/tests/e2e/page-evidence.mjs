@@ -388,6 +388,7 @@ export async function executeJob(job, dir, play, compare) {
     row.blocked = result.blocked;
     row.rejections = result.rejections;
     row.bootstrap = result.bootstrap;
+    row.apifox = result.apifox;
     row.subscriptions = (result.subscriptions ?? [])
       .filter((item) => authorizedStream(job, item))
       .map(({ path, topics, reconnect }) => ({ path, topics, reconnect }));
