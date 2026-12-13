@@ -735,7 +735,7 @@ onBeforeUnmount(() => {
       <!-- 节点管理 -->
       <Card class="sticky-node-management">
         <template #title>
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-4 py-3 md:py-0">
             <span class="text-lg font-semibold">{{
               $t('media.node.query.nodeManagement')
             }}</span>
@@ -942,8 +942,8 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- 快速分组筛选 -->
-            <div class="flex items-center gap-2">
-              <span class="text-sm text-gray-500">快速筛选:</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="shrink-0 text-sm text-gray-500">快速筛选:</span>
               <div class="flex flex-wrap gap-1">
                 <Tag
                   v-for="group in configGroupOrder"

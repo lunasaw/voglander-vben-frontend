@@ -46,11 +46,13 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-2 gap-x-4',
 });
 
+let confirmation = 0;
 const [Drawer, drawerApi] = useVbenDrawer<PushProxyApi.PushProxyVO | undefined>(
   {
     closeOnPressEscape: true,
     onConfirm: onSubmit,
     onOpenChange(isOpen: boolean) {
+      confirmation++;
       if (isOpen) {
         const data = drawerApi.getData();
         if (data) {
@@ -140,22 +142,29 @@ const [Drawer, drawerApi] = useVbenDrawer<PushProxyApi.PushProxyVO | undefined>(
   },
 );
 
+function focusFirstError(errors: Record<string, string>) {
+  const first = Object.keys(errors)[0];
+  if (first) {
+    formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
+  }
+}
+
 async function onSubmit() {
   if (drawerApi.store.state.submitting) return;
+  const attempt = ++confirmation;
+  // 先定位已显示的错误。校验期间仍可编辑，新的确认或关闭会淘汰旧校验。
+  const { rawValues, values: formValues } = await formApi.getValueSnapshot();
+  focusFirstError(formApi.form.errors);
+  const { errors, valid } = await formApi.validate();
+  const current = await formApi.getRawValues();
+  if (attempt !== confirmation || !isEqual(rawValues, current)) return;
+  if (!valid) {
+    focusFirstError(errors);
+    return;
+  }
+
   drawerApi.lock();
   try {
-    // 本次确认仅适用于点击时的草稿。异步校验中补填的值需要重新确认。
-    const { rawValues, values: formValues } = await formApi.getValueSnapshot();
-    const { errors, valid } = await formApi.validate();
-    if (!valid) {
-      const first = Object.keys(errors)[0];
-      if (first) {
-        formApi.getFieldComponentRef<{ focus?: () => void }>(first)?.focus?.();
-      }
-      return;
-    }
-    if (!isEqual(rawValues, await formApi.getRawValues())) return;
-
     // 构建提交数据
     const data: Record<string, any> = {
       ...formValues,

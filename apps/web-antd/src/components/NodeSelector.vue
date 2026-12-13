@@ -303,7 +303,7 @@ onUnmounted(() => {
           >
             <div class="flex w-full items-center justify-between">
               <div class="flex min-w-0 flex-1 items-center gap-2">
-                <span class="truncate font-medium text-gray-900">
+                <span class="max-w-[70%] shrink-0 truncate font-medium text-gray-900">
                   {{ node.name || node.serverId || node.id || '未知节点' }}
                 </span>
                 <span class="truncate text-xs text-gray-500">
@@ -354,7 +354,7 @@ onUnmounted(() => {
     >
       <div class="flex w-full items-center justify-between">
         <div class="flex min-w-0 flex-1 items-center gap-2">
-          <span class="truncate font-medium text-gray-900">
+          <span class="max-w-[70%] shrink-0 truncate font-medium text-gray-900">
             {{ node.name || node.serverId || node.id || '未知节点' }}
           </span>
           <span class="truncate text-xs text-gray-500">

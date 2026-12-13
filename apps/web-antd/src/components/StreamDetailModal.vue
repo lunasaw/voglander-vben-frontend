@@ -1267,7 +1267,7 @@ strong {
 }
 
 .player-action-buttons .ant-btn {
-  height: 20px;
+  min-height: 28px;
   padding: 2px 4px;
 }
 
