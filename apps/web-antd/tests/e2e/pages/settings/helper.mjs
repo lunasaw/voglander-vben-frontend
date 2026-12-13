@@ -3,7 +3,6 @@ export function controls({
   expect,
   calls,
   scenario,
-  defect,
   measure,
   release,
   step,
@@ -61,7 +60,7 @@ export function controls({
       .poll(() => calls.at(-1)?.id)
       .toBe(scenario.id === 'rename' ? 'renamed' : 'updated');
   }
-  async function dismiss(trigger, field) {
+  async function dismiss(trigger, field, draft = dialog) {
     return step(scenario.title, async () => {
       await trigger.click();
       await expect(field).toHaveValue('');
@@ -71,7 +70,7 @@ export function controls({
       await expect(field).toBeFocused();
       await expect(field).toHaveValue('临时草稿');
       if (scenario.id === 'escape') {
-        await capture('before', dialog);
+        await capture('before', draft);
         await field.focus();
         await expect(field).toBeFocused();
         await page.keyboard.press('Escape');
@@ -82,7 +81,7 @@ export function controls({
           await expect(dialog).toHaveAttribute('data-state', 'open');
           await expect(field).toHaveValue('临时草稿');
         }
-        await defect('escape-close', visible ? 'open' : 'closed', 'closed');
+        expect(visible ? 'open' : 'closed').toBe('closed');
         return;
       }
       const bounds = await dialog.boundingBox();
@@ -95,7 +94,7 @@ export function controls({
         'pointer-events',
         'none',
       );
-      const checkMask = scenario.checkpoint === 'mask-return';
+      const checkMask = scenario.resolvedDefect?.checkpoint === 'mask-return';
       if (checkMask) {
         expect(bounds.x > 15).toBe(page.viewportSize().width === 1440);
         await capture('first-close', grid);
@@ -121,9 +120,9 @@ export function controls({
       measure('cancel-restored', focus === 'trigger');
       if (checkMask) {
         await expect(trigger).toBeFocused();
-        await defect('mask-return', first, true);
+        expect(first).toBe(true);
       } else {
-        await defect('focus-return', focus, 'trigger');
+        expect(focus).toBe('trigger');
       }
     });
   }
@@ -146,6 +145,8 @@ export function controls({
         await page.locator('.vxe-pager--next-btn').click();
         await expect(rows).toHaveCount(1);
         await expect(rows.first()).toContainText(user ? 'gamma' : '夜班专员');
+        if (!user)
+          expect(calls.find((c) => c.id === 'second').query.pageNum).toBe('2');
         await capture('second', grid);
       });
       return true;

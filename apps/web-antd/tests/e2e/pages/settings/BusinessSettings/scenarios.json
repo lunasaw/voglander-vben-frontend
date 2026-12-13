@@ -190,7 +190,7 @@
     {
       "id": "sip-header",
       "title": "SIP 面板标题与状态同组",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "map",
         "route",
@@ -205,38 +205,36 @@
         "从业务设置进入地图与路线，两个面板待配置",
         "SIP 面板标题与状态同组"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/224",
-      "step": "SIP 面板标题与状态同组",
-      "checkpoint": "sip-header",
-      "widths": [1440, 390],
-      "observed": false,
-      "expected": true,
-      "subject": "SIP 面板标题与状态同组",
-      "recheck": "双屏从业务设置分类进入，SIP 面板标题与状态同组"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/224",
+        "checkpoint": "sip-header",
+        "subject": "SIP 面板标题与状态同组",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · SIP 面板标题与状态同组，核对 network、plugins、sip。"
+      }
     },
     {
       "id": "map-overlay",
       "title": "高德底图状态文字无遮挡",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["map", "route", "lab", "regions"],
       "snapshots": ["map"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
         "高德底图状态文字无遮挡"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/225",
-      "step": "高德底图状态文字无遮挡",
-      "checkpoint": "map-overlay",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "subject": "高德底图状态文字无遮挡",
-      "recheck": "双屏从业务设置分类进入，高德底图状态文字无遮挡"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/225",
+        "checkpoint": "map-overlay",
+        "subject": "高德底图状态文字无遮挡",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 高德底图状态文字无遮挡，核对 map。"
+      }
     },
     {
       "id": "network-overlay",
       "title": "ONVIF 状态和说明无遮挡",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "map",
         "route",
@@ -250,33 +248,31 @@
         "从业务设置进入地图与路线，两个面板待配置",
         "ONVIF 状态和说明无遮挡"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/225",
-      "step": "ONVIF 状态和说明无遮挡",
-      "checkpoint": "network-overlay",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "subject": "ONVIF 状态和说明无遮挡",
-      "recheck": "双屏从业务设置分类进入，ONVIF 状态和说明无遮挡"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/225",
+        "checkpoint": "network-overlay",
+        "subject": "ONVIF 状态和说明无遮挡",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · ONVIF 状态和说明无遮挡，核对 network、saved-overview。"
+      }
     },
     {
       "id": "sip-toolbar",
       "title": "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["map", "route", "lab", "regions", "missing", "default"],
       "snapshots": ["missing", "default"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
         "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/222",
-      "step": "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见",
-      "checkpoint": "sip-toolbar",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "subject": "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见",
-      "recheck": "两种状态及双屏检查退出操作可见、键盘可达与菜单展开"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/222",
+        "checkpoint": "sip-toolbar",
+        "subject": "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · SIP 读取失败和恢复后，顶栏退出图标右缘完整可见，核对 missing、default。"
+      }
     },
     {
       "id": "region-permission",

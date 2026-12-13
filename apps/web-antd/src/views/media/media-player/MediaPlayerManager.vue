@@ -276,7 +276,7 @@ defineExpose({
         <p class="text-sm">请检查流媒体地址是否正确</p>
       </div>
     </div>
-    <div v-if="managedRecovery && statusText" class="py-2 text-sm" role="status">
+    <div v-if="managedRecovery && statusText" class="bg-black p-2 text-sm text-white" role="status">
       {{ statusText }}
       <button
         v-if="halted"

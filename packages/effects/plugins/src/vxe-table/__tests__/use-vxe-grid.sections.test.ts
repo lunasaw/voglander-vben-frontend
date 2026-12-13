@@ -462,6 +462,29 @@ describe('vben vxe grid segmented rendering', () => {
     ).toBe('4px');
   });
 
+  it('resizes an auto-height grid when the card settles after the form', async () => {
+    mockRefs.gridOptions = { height: 'auto' };
+    const { api, gridEl, cleanup } = await mountGrid();
+    await flushLayoutFrame();
+    const grid = req(gridEl);
+    const card = req(grid.parentElement);
+    const observer = requireObserver(resizeObservers, card);
+    let height = 670;
+    Object.defineProperty(grid, 'offsetHeight', { get: () => height });
+    Object.defineProperty(card, 'clientHeight', { value: 660 });
+    api.grid.recalculate.mockClear();
+    observer.emit(card);
+    observer.emit(grid);
+    await flushLayoutFrame();
+    expect(api.grid.recalculate).toHaveBeenCalledExactlyOnceWith(true);
+    height = 660;
+    observer.emit(grid);
+    await flushLayoutFrame();
+    expect(api.grid.recalculate).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect(observer.targets.size).toBe(0);
+  });
+
   it('observes forms created after mount and rebinds after replacement', async () => {
     mockRefs.formOptions = undefined;
     const { api, gridEl } = await mountGrid();

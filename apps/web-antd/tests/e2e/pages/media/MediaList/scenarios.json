@@ -49,7 +49,7 @@
     },
     {
       "id": "transport",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "媒体信息正常但首个预览请求被拒后手动重连",
       "steps": [
         "核对流标识与播放地址",
@@ -74,14 +74,13 @@
         "reopen"
       ],
       "snapshots": ["forbidden", "reconnecting", "reopened"],
-      "issue": "https://github.com/lunasaw/voglander/issues/261",
-      "step": "核对预览拒绝提示对比度",
-      "checkpoint": "error-contrast",
-      "subject": "预览资源拒绝后播放器提示文字对比度不低于 4.5",
-      "observed": false,
-      "expected": true,
-      "widths": [1440, 390],
-      "recheck": "浅色主题双屏预览资源拒绝后测量文字和背景，重连后旧错误消失"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/261",
+        "checkpoint": "error-contrast",
+        "subject": "预览资源拒绝后播放器提示文字对比度不低于 4.5",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对预览拒绝提示对比度，核对 forbidden、reconnecting、reopened。"
+      }
     },
     {
       "id": "filter",
@@ -103,22 +102,21 @@
     {
       "id": "selector",
       "title": "节点选择框右侧可见",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["nodes", "list"],
       "snapshots": ["selector"],
       "steps": ["核对首个节点与双行", "测量节点选择框右界"],
-      "issue": "https://github.com/lunasaw/voglander/issues/254",
-      "step": "测量节点选择框右界",
-      "checkpoint": "selector-visible",
-      "subject": "当前节点选择框右界不超过视口宽度",
-      "observed": false,
-      "expected": true,
-      "widths": [390],
-      "recheck": "双屏打开列表，核对选择框位置和可见性"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/254",
+        "checkpoint": "selector-visible",
+        "subject": "当前节点选择框右界不超过视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量节点选择框右界，核对 selector。"
+      }
     },
     {
       "id": "format-contrast",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "HTTP-FLV 选中按钮有足够的文字对比度",
       "steps": [
         "打开首条预览并核实当前为 HTTP-FLV",
@@ -134,18 +132,17 @@
         "previewA"
       ],
       "snapshots": ["toolbar"],
-      "issue": "https://github.com/lunasaw/voglander/issues/262",
-      "step": "测量已选协议按钮文字对比度",
-      "checkpoint": "format-contrast",
-      "subject": "预览工具栏已选 HTTP-FLV 按钮的文字对比度不低于 4.5",
-      "observed": false,
-      "expected": true,
-      "widths": [1440, 390],
-      "recheck": "浅色主题双屏预览等待中，未悬停时已选协议名称可辨认，文字与实际背景对比度不低于 4.5"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/262",
+        "checkpoint": "format-contrast",
+        "subject": "预览工具栏已选 HTTP-FLV 按钮的文字对比度不低于 4.5",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量已选协议按钮文字对比度，核对 toolbar。"
+      }
     },
     {
       "id": "toolbar-focus",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "预览工具栏键盘焦点显示完整的刷新数据操作",
       "steps": [
         "打开首条预览并核实当前为 HTTP-FLV",
@@ -161,14 +158,13 @@
         "previewA"
       ],
       "snapshots": ["focused"],
-      "issue": "https://github.com/lunasaw/voglander/issues/264",
-      "step": "从已选协议按 Tab 到刷新数据并检查焦点边界",
-      "checkpoint": "toolbar-focus",
-      "subject": "Tab 聚焦刷新数据时按钮在弹层滚动区内完整可见",
-      "observed": false,
-      "expected": true,
-      "widths": [390],
-      "recheck": "双屏从首个协议按钮按 Tab 到刷新数据，无需额外横向滚动即可辨认当前操作"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/264",
+        "checkpoint": "toolbar-focus",
+        "subject": "Tab 聚焦刷新数据时按钮在弹层滚动区内完整可见",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 从已选协议按 Tab 到刷新数据并检查焦点边界，核对 focused。"
+      }
     },
     {
       "id": "node-refresh",

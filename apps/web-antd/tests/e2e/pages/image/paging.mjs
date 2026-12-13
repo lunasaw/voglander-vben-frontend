@@ -37,10 +37,11 @@ async function recordClipping(active, measure) {
 }
 
 export async function checkBounds(
-  { expect, step, capture, defect, width, scenario, measure },
+  { expect, step, capture, width, scenario, measure },
   target,
   filter,
   snapshot,
+  checkHorizontalBounds = false,
 ) {
   const inspect = (locator) =>
     locator.evaluate((node) => {
@@ -88,12 +89,19 @@ export async function checkBounds(
     await expect(filter).toBeVisible();
     await capture(snapshot);
   });
-  await step(scenario.step, async () => {
-    await defect(scenario.checkpoint, box.width <= width, true);
+  await step(scenario.steps.at(-1), async () => {
+    expect(box.width <= width).toBe(true);
+    if (checkHorizontalBounds) {
+      for (const rect of [box, field]) {
+        expect(rect.x).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+        expect(rect.containers).toHaveLength(0);
+      }
+    }
   });
 }
 
-export async function paging(context, kind) {
+export async function paging(context, kind, checkRow) {
   const { page, expect, step, capture } = context;
   const asset = kind === 'asset';
   const pager = page.locator(asset ? '.asset-page__pagination' : '.vxe-pager');
@@ -122,6 +130,20 @@ export async function paging(context, kind) {
       if (kind === 'collection') await recordClipping(active, context.measure);
       throw error;
     }
+    // Only after checking the unassisted page turn, align the vertical
+    // scroll position for the screenshot. Do not scroll horizontally.
+    if (asset && context.width === 390) {
+      await pager.evaluate((el) =>
+        el.scrollIntoView({
+          block: 'center',
+          inline: 'nearest',
+          behavior: 'instant',
+        }),
+      );
+      await expect(active).toBeInViewport({ ratio: 1 });
+    }
+    if (kind === 'collection') await readyGrid(context, active, 3, 2);
+    await checkRow?.();
     if (!kind) await capture('next', pager);
   });
   if (kind)
@@ -130,5 +152,6 @@ export async function paging(context, kind) {
       pager,
       page.locator(asset ? '.asset-page__query' : '.vxe-grid form'),
       'next',
+      kind === 'collection',
     );
 }

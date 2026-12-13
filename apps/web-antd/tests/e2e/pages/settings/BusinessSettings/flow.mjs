@@ -94,7 +94,6 @@ async function runPage({
   calls,
   width,
   measure: record,
-  defect,
   release,
   readFixture,
 }) {
@@ -123,8 +122,8 @@ async function runPage({
     await expect(page.locator('.ant-message-notice').first()).toBeHidden();
   });
 
-  if (scenario.kind === 'defect') {
-    await step(scenario.subject, async () => {
+  if (scenario.resolvedDefect) {
+    await step(scenario.resolvedDefect.subject, async () => {
       if (id === 'sip-toolbar') {
         const sip = await select('sip');
         const logout = page
@@ -151,7 +150,7 @@ async function runPage({
         await expect(sip.locator('.ant-tag')).toHaveText('已生效');
         const restored = await measure('default');
         expect(restored > width).toBe(missing > width);
-        await defect(id, restored <= width, true);
+        expect(restored <= width).toBe(true);
       } else if (id === 'sip-header') {
         for (const [key, name] of [
           ['onvif', 'network'],
@@ -177,7 +176,7 @@ async function runPage({
           : 'div[role=status] > .ant-tag';
         await expect(sip.locator(tagSelector)).toBeVisible();
         await capture('sip', sip);
-        await defect(id, titles > 0, true);
+        expect(titles > 0).toBe(true);
       } else {
         const map = id === 'map-overlay';
         const group = await select(map ? 'map' : 'onvif');
@@ -212,7 +211,7 @@ async function runPage({
             record('saved-overlay-count', overlays.length);
           }
         }
-        await defect(id, hits.length === 0, true);
+        expect(hits.length === 0).toBe(true);
       }
     });
     return;

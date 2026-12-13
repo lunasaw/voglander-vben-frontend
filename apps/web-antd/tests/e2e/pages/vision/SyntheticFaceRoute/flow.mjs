@@ -104,7 +104,7 @@ export async function run(ctx) {
         .locator('.face-shell .ant-alert-info')
         .scrollIntoViewIfNeeded();
       await capture('feedback');
-      await ctx.defect('route-recovered', await message.count(), 0);
+      expect(await message.count()).toBe(0);
     });
   }
   if (id === 'retry')

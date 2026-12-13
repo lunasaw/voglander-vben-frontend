@@ -1,3 +1,4 @@
+import { revealCell } from '../../device/helper.mjs';
 import { checkBounds, paging } from '../paging.mjs';
 export async function run({
   page,
@@ -9,13 +10,33 @@ export async function run({
   calls,
   width,
   measure,
-  defect,
 }) {
-  if (scenario.id === 'paging')
+  async function checkRegionAction() {
+    const action = page
+      .locator('.collection-page .vxe-table--main-wrapper')
+      .getByRole('button', { name: '按创建时区划筛选' })
+      .first();
+    await expect(action).toBeVisible();
+    const remaining = await action.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const cell = button.closest('td');
+      const body = button.closest('.vxe-table--body-wrapper');
+      const bottom = Math.min(
+        cell.getBoundingClientRect().bottom,
+        body.getBoundingClientRect().top + body.clientHeight,
+      );
+      return bottom - rect.bottom;
+    });
+    measure('regionActionSpace', remaining);
+    expect(remaining).toBeGreaterThanOrEqual(0);
+  }
+  if (scenario.id === 'paging') {
     return paging(
-      { page, expect, step, capture, width, defect, measure, scenario },
+      { page, expect, step, capture, width, measure, scenario },
       'collection',
+      checkRegionAction,
     );
+  }
   const list = page.locator('.collection-page').last();
   const drawer = page.getByRole('dialog');
   const create = page.getByTestId('image-collection-create');
@@ -78,10 +99,11 @@ export async function run({
       measure('cellBottom', bounds.y + bounds.height);
       measure('idBottom', label.y + label.height);
       fits = label.y + label.height <= bounds.y + bounds.height;
+      await checkRegionAction();
       await capture('row', cell);
     });
     return step('核对任务编号下缘', async () => {
-      await defect(scenario.checkpoint, fits, true);
+      expect(fits).toBe(true);
     });
   }
   await step('列表切换至南园区', async () => {
@@ -99,7 +121,7 @@ export async function run({
   });
   if (scenario.id === 'query')
     return checkBounds(
-      { page, expect, step, capture, width, defect, measure, scenario },
+      { page, expect, step, capture, width, measure, scenario },
       list.getByTestId('image-region-control'),
       list.locator('.vxe-grid form'),
       'region',
@@ -125,7 +147,7 @@ export async function run({
           ) || !!document.activeElement.closest('.collection-page'),
       );
       measure('focusBody', focused === 'BODY');
-      await defect(scenario.checkpoint, returned ? 'list' : focused, 'list');
+      expect(returned ? 'list' : focused).toBe('list');
     });
   }
   if (scenario.id === 'validate') {
@@ -223,8 +245,22 @@ export async function run({
     const area = list.getByTestId('image-region-control').locator('.ant-tag');
     await expect(area).toContainText(changing ? '990102' : '990101');
     await capture('saved', task.getByText('园区晨检', { exact: true }));
-    await capture('camera', camera.locator('strong').first());
-    await capture('channel', camera.locator('strong').last());
+    // On narrow screens a frozen action column can obscure a scrolled cell.
+    // Move the table itself and verify hit testing before taking either image.
+    for (const [name, target] of [
+      ['camera', camera.locator('strong').first()],
+      ['channel', camera.locator('strong').last()],
+    ]) {
+      if (width === 390) {
+        await revealCell(
+          page,
+          expect,
+          list.locator('.vxe-table').first(),
+          target,
+        );
+      }
+      await capture(name, target);
+    }
     await capture('area', area);
   });
   return undefined;

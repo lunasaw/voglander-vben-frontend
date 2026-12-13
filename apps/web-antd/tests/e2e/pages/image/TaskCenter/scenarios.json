@@ -20,7 +20,7 @@
     {
       "id": "retry",
       "title": "历史失败重开与刷新",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["stats", "list", "fail", "history", "event"],
       "snapshots": ["failed", "recovered"],
       "steps": [
@@ -30,14 +30,13 @@
         "核对历史重试中文文案"
       ],
       "codes": ["Task:Query"],
-      "step": "核对历史重试中文文案",
-      "issue": "https://github.com/lunasaw/voglander/issues/237",
-      "checkpoint": "retry-label",
-      "widths": [1440, 390],
-      "subject": "加载失败时重试控件显示中文",
-      "observed": "common.retry",
-      "expected": "重试",
-      "recheck": "双屏失败态显示中文，恢复后原内容可用"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/237",
+        "checkpoint": "retry-label",
+        "subject": "加载失败时重试控件显示中文",
+        "expected": "重试",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对历史重试中文文案，核对 failed、recovered。"
+      }
     },
     {
       "id": "empty",
@@ -68,7 +67,7 @@
     {
       "id": "column-overlay",
       "title": "任务中心筛选重置后列设置按钮的点击区域",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["stats", "list", "south", "history", "event", "list"],
       "snapshots": ["initial", "history", "reset", "toolbar"],
       "steps": [
@@ -82,14 +81,13 @@
       ],
       "codes": ["Task:Query", "Task:Control"],
       "resetTo": "list",
-      "issue": "https://github.com/lunasaw/voglander/issues/225",
-      "step": "筛选重置后列设置按钮的点击区域不被偏好设置遮挡",
-      "checkpoint": "column-overlay",
-      "subject": "筛选重置后列设置按钮的点击区域不被偏好设置遮挡",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "recheck": "双屏进入任务中心，按任务 ID 筛选并查看执行历史，关闭后重置，列设置按钮内的交集采样点不能命中偏好设置。"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/225",
+        "checkpoint": "column-overlay",
+        "subject": "筛选重置后列设置按钮的点击区域不被偏好设置遮挡",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 筛选重置后列设置按钮的点击区域不被偏好设置遮挡，核对 initial、history、reset、toolbar。"
+      }
     }
   ]
 }

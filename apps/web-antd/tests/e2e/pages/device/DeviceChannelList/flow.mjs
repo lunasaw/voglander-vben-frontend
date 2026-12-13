@@ -244,7 +244,7 @@ export async function run(ctx) {
       await capture('recovered', grid.locator('.vxe-table--main-wrapper'));
     });
     return step('列表读取失败须显示失败反馈', async () => {
-      await ctx.defect('load-feedback', feedback, true);
+      expect(feedback).toBe(true);
     });
   }
   await pair('东门', '西门');

@@ -104,6 +104,10 @@ export async function run(ctx) {
       await play.click();
       await expect(preview).toContainText('预览未启动');
       await expect(stop).toHaveCount(0);
+      // Scroll the status into view, away from the floating back-to-top button.
+      await preview.evaluate((el) =>
+        el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
       await capture('failed', preview);
     });
     await step('重试后请求约定媒体资源', async () => {
@@ -114,7 +118,6 @@ export async function run(ctx) {
         .poll(() => calls.some((call) => call.id === 'flv'))
         .toBe(true);
       await expect(preview).not.toContainText('预览未启动');
-      await capture('playing', preview);
       const buttonBox = await stop.boundingBox();
       const videoBox = await preview.locator('video').boundingBox();
       const bottom = buttonBox.y + buttonBox.height;
@@ -126,6 +129,8 @@ export async function run(ctx) {
       ctx.measure('stopBottom', bottom);
       ctx.measure('videoTop', videoBox.y);
       ctx.measure('clearance', clearance);
+      // Measure actual video clearance before any screenshot-induced scroll.
+      await capture('playing', preview.locator('.ant-space').first());
     });
     await step('停止并释放同一模拟流', async () => {
       await stop.click();
@@ -139,7 +144,7 @@ export async function run(ctx) {
   if (id === 'preview') {
     await step('播放器不覆盖停止模拟预览按钮', async () => {
       expect(Number.isFinite(clearance)).toBe(true);
-      await ctx.defect('preview-clearance', clearance >= 0, true);
+      expect(clearance >= 0).toBe(true);
     });
   }
 }

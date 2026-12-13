@@ -51,7 +51,12 @@ export async function run(ctx) {
             .toSorted(),
         )
         .toEqual(['config', 'events', 'first', 'push']);
-      await capture('device', client.locator('.ant-card-head-title'));
+      await page
+        .getByText('加载菜单中...', { exact: true })
+        .waitFor({ state: 'hidden' });
+      const heading = client.locator('.ant-card-head-title');
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await capture('device', heading);
     });
     await step(ctx.scenario.steps[2], async () => {
       await page.goBack();

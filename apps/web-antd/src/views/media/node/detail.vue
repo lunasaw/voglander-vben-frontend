@@ -480,10 +480,13 @@ function highlightSearchText(text: string, searchText: string) {
     `(${searchText.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)})`,
     'gi',
   );
-  return text.replace(
-    regex,
-    '<mark class="bg-yellow-200 px-1 rounded">$1</mark>',
-  );
+  return text
+    .split(regex)
+    .map((part, index) =>
+      index % 2 === 0
+        ? part
+        : h('mark', { class: 'rounded bg-yellow-200 px-1' }, part),
+    );
 }
 
 // 服务器配置表格列定义
@@ -496,9 +499,7 @@ const serverConfigColumns = [
     customRender: ({ text }: { text: string }) => {
       const searchText = configSearchText.value.trim();
       if (searchText) {
-        return h('span', {
-          innerHTML: highlightSearchText(text, searchText),
-        });
+        return h('span', highlightSearchText(text, searchText));
       }
       return text;
     },
@@ -547,14 +548,15 @@ const serverConfigColumns = [
       const displayText = text === null || text === undefined ? '-' : text;
       const searchText = configSearchText.value.trim();
 
-      return h('div', {
-        class: 'cursor-pointer hover:bg-gray-100 p-1 rounded',
-        onDblclick: () => startEditConfigItem(record.key, text),
-        title: $t('media.node.query.doubleClickToEdit'),
-        innerHTML: searchText
-          ? highlightSearchText(displayText, searchText)
-          : displayText,
-      });
+      return h(
+        'div',
+        {
+          class: 'cursor-pointer hover:bg-gray-100 p-1 rounded',
+          onDblclick: () => startEditConfigItem(record.key, text),
+          title: $t('media.node.query.doubleClickToEdit'),
+        },
+        highlightSearchText(displayText, searchText),
+      );
     },
   },
 ];
@@ -733,13 +735,15 @@ onBeforeUnmount(() => {
       <!-- 节点管理 -->
       <Card class="sticky-node-management">
         <template #title>
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-4 py-3 md:py-0">
             <span class="text-lg font-semibold">{{
               $t('media.node.query.nodeManagement')
             }}</span>
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 flex-wrap items-center gap-3">
               <!-- 节点切换选择器 -->
-              <div class="flex flex-1 items-center gap-2">
+              <div
+                class="flex min-w-0 basis-full flex-col gap-2 md:basis-auto md:flex-row md:items-center"
+              >
                 <span class="shrink-0 text-sm font-medium text-gray-700">
                   {{ $t('media.node.query.selectNode') }}:
                 </span>
@@ -752,7 +756,7 @@ onBeforeUnmount(() => {
                   manual-refresh
                   :placeholder="$t('media.node.query.selectNode')"
                   @node-switch="onNodeSwitch"
-                  style="min-width: 300px"
+                  :style="{ width: 'min(300px, 100%)' }"
                 />
               </div>
               <!-- 刷新所有数据按钮 -->
@@ -901,14 +905,16 @@ onBeforeUnmount(() => {
         <Spin :spinning="serverConfigLoading">
           <div class="mb-4 space-y-3">
             <!-- 搜索和统计信息 -->
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex flex-1 items-center gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div
+                class="flex min-w-0 basis-full items-center gap-3 md:basis-auto"
+              >
                 <Input
                   ref="searchInputRef"
-                  v-model="configSearchText"
+                  v-model:value="configSearchText"
                   placeholder="搜索配置项名称或值..."
                   allow-clear
-                  class="w-96"
+                  class="w-full md:w-96"
                 >
                   <template #prefix>
                     <Search class="text-gray-400" />
@@ -936,8 +942,8 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- 快速分组筛选 -->
-            <div class="flex items-center gap-2">
-              <span class="text-sm text-gray-500">快速筛选:</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="shrink-0 text-sm text-gray-500">快速筛选:</span>
               <div class="flex flex-wrap gap-1">
                 <Tag
                   v-for="group in configGroupOrder"

@@ -13,7 +13,7 @@
     {
       "id": "reject",
       "title": "切到西区编辑推流失败重试无未处理异常",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": [
         "nodes",
         "list",
@@ -32,17 +32,12 @@
         "核对未处理拒绝次数"
       ],
       "codes": ["Media:PushProxy:List", "Media:PushProxy:Edit"],
-      "issue": "https://github.com/lunasaw/voglander/issues/241",
-      "step": "核对未处理拒绝次数",
-      "checkpoint": "handled-rejection",
-      "subject": "提交失败后没有未处理的 Promise 拒绝",
-      "observed": 1,
-      "expected": 0,
-      "widths": [1440, 390],
-      "recheck": "双屏重放提交失败和重试，草稿保留、解锁并读回，未处理异常为零",
-      "rejection": {
-        "id": "reject",
-        "step": "延迟失败保稿"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "handled-rejection",
+        "subject": "提交失败后没有未处理的 Promise 拒绝",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对未处理拒绝次数，核对 draft、rejected、saved。"
       }
     },
     {
@@ -85,19 +80,18 @@
     {
       "id": "selector",
       "title": "节点选择框右侧可见",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["nodes", "list"],
       "snapshots": ["selector"],
       "steps": ["核对首个节点与双行", "测量节点选择框右界"],
       "codes": ["Media:PushProxy:List"],
-      "issue": "https://github.com/lunasaw/voglander/issues/254",
-      "step": "测量节点选择框右界",
-      "checkpoint": "selector-visible",
-      "subject": "当前节点选择框右界不超过视口宽度",
-      "observed": false,
-      "expected": true,
-      "widths": [390],
-      "recheck": "双屏打开列表，核对选择框位置和可见性"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/254",
+        "checkpoint": "selector-visible",
+        "subject": "当前节点选择框右界不超过视口宽度",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 测量节点选择框右界，核对 selector。"
+      }
     }
   ],
   "dependencies": [

@@ -6,12 +6,22 @@
       "title": "快捷图表导航与返回",
       "kind": "main",
       "responses": [],
-      "snapshots": ["welcome", "shortcuts", "overview"],
-      "steps": ["欢迎与项目卡片", "图表打开站点概览", "返回工作台"],
+      "snapshots": [
+        "welcome",
+        "shortcuts",
+        "overview"
+      ],
+      "steps": [
+        "欢迎与项目卡片",
+        "图表打开站点概览",
+        "返回工作台"
+      ],
       "user": {
         "realName": "样例运维员"
       },
-      "extraPages": ["Analytics"]
+      "extraPages": [
+        "Analytics"
+      ]
     },
     {
       "id": "profile",
@@ -25,8 +35,13 @@
         "restored",
         "codes"
       ],
-      "snapshots": ["failed", "restored"],
-      "steps": ["用户信息读取失败，重新登录恢复昵称"],
+      "snapshots": [
+        "failed",
+        "restored"
+      ],
+      "steps": [
+        "用户信息读取失败，重新登录恢复昵称"
+      ],
       "entry": "/auth/login",
       "anonymous": true,
       "params": {
@@ -42,21 +57,25 @@
     {
       "id": "toolbar",
       "title": "顶栏窄屏边界",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [],
-      "snapshots": ["toolbar"],
-      "steps": ["测量顶栏退出按钮右缘", "检查顶栏操作边界"],
+      "snapshots": [
+        "toolbar"
+      ],
+      "steps": [
+        "测量顶栏退出按钮右缘",
+        "检查顶栏操作边界"
+      ],
       "user": {
         "realName": "样例运维员"
       },
-      "step": "检查顶栏操作边界",
-      "issue": "https://github.com/lunasaw/voglander/issues/222",
-      "checkpoint": "toolbar-bounds",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "subject": "顶栏退出按钮右边界不超出视口",
-      "recheck": "同菜单双屏顶栏控件完整可见"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/222",
+        "checkpoint": "toolbar-bounds",
+        "subject": "顶栏退出按钮右边界不超出视口",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 检查顶栏操作边界，核对 toolbar。"
+      }
     }
   ],
   "notes": "不打开外链。",

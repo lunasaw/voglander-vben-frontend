@@ -22,13 +22,17 @@ export async function run(ctx) {
     if (id === 'disabled') {
       await expect(create).toBeDisabled();
       await visible('请先在左侧「插件管理」启用分析插件');
-      await capture(
-        'disabled',
-        page
-          .locator('.ant-card-body')
-          .filter({ hasText: '使用已有录像时间' })
-          .locator('.form'),
-      );
+      const form = page
+        .locator('.ant-card-body')
+        .filter({ hasText: '使用已有录像时间' })
+        .locator('.form');
+      if (ctx.width === 390) {
+        await form.evaluate((el) =>
+          el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+        );
+        await expect(form).toBeInViewport({ ratio: 1 });
+      }
+      await capture('disabled', form);
     }
     writes();
   });
@@ -162,7 +166,7 @@ export async function run(ctx) {
     await expect(result.locator('.hit')).toHaveCount(0);
   });
   if (probe)
-    await step(ctx.scenario.subject, async () => {
+    await step(ctx.scenario.resolvedDefect.subject, async () => {
       const returned = await inspectJump('returned');
       if (returned.sampleHitsTop) {
         await page.mouse.click(returned.sampleX, returned.sampleY);
@@ -171,13 +175,30 @@ export async function run(ctx) {
         ctx.measure('sample-click-returned-to-top', true);
       }
       await wheelToEnd();
+      // On macOS wheel overscroll moves the composited viewport even while
+      // scrollTop is already clamped. Wait for the bounce to settle.
+      await page.mouse.move(0, 0);
+      let previous;
+      let stable = 0;
+      await expect
+        .poll(
+          async () => {
+            const frame = await page.screenshot({
+              animations: 'disabled',
+              caret: 'hide',
+            });
+            stable = previous?.equals(frame) ? stable + 1 : 0;
+            previous = frame;
+            return stable;
+          },
+          { intervals: [150, 200, 300], timeout: 15_000 },
+        )
+        .toBeGreaterThanOrEqual(2);
       const bottom = await inspectJump('bottom');
       writes('none', 'create');
-      await ctx.defect(
-        ctx.scenario.checkpoint,
+      expect(
         [found, returned, bottom].every((item) => item.sampleHitsJump),
-        true,
-      );
+      ).toBe(true);
     });
 
   async function wheelToEnd() {

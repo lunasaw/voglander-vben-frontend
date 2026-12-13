@@ -11,7 +11,7 @@ export async function run(ctx) {
       await empty();
     });
   if (scenario.id === 'action-overlay')
-    return step(scenario.subject, async () => {
+    return step(scenario.resolvedDefect.subject, async () => {
       await expect(rows.first()).toContainText('设备中心');
       await expand('设备查询');
       await expect(rows).toHaveCount(6);
@@ -42,13 +42,15 @@ export async function run(ctx) {
       });
       ctx.measure('overlap-width', w);
       ctx.measure('overlap-height', h);
-      await ctx.defect(scenario.checkpoint, !covered, true);
+      expect(!covered).toBe(true);
     });
   const input = (name) => dialog.getByRole('textbox', { name });
-  if (['dismiss', 'escape'].includes(ctx.scenario.id))
-    return controls(ctx).dismiss(create, input('标题'));
-  const badge = input('徽章内容');
   const title = input('标题');
+  if (['dismiss', 'escape'].includes(ctx.scenario.id))
+    // The menu form scrolls inside a full-height drawer. Retain the viewport
+    // and compare the focused field containing the draft.
+    return controls(ctx).dismiss(create, title, title);
+  const badge = input('徽章内容');
   await step('展开菜单，验证按钮和目录类型条件字段', async () => {
     await expect(rows.first()).toContainText('设备中心');
     await expand('设备查询');
@@ -84,11 +86,11 @@ export async function run(ctx) {
       ? '保存后刷新并核对新增项'
       : '失败保稿，修正标题后刷新树',
     async () => {
-      if (scenario.kind === 'defect') {
+      if (scenario.resolvedDefect) {
         await reject();
         await expect(badge).toHaveValue('试用');
         await expect(title).toHaveValue('演示分组');
-        await capture('rejected', dialog);
+        await capture('rejected', title);
         await title.fill('演示目录');
       }
       await retry();
@@ -102,9 +104,9 @@ export async function run(ctx) {
       await capture('updated', grid);
     },
   );
-  if (scenario.kind === 'defect')
-    await step(scenario.step, async () => {
-      await ctx.defect(scenario.checkpoint, ctx.rejections.length, 0);
+  if (scenario.resolvedDefect)
+    await step(scenario.steps.at(-1), async () => {
+      expect(ctx.rejections.length).toBe(0);
     });
   return undefined;
 }

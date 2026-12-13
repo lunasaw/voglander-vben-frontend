@@ -281,12 +281,8 @@ export async function checkPagerEdge(ctx, inputs, permissions) {
       scenario.responses.toSorted(),
     );
   });
-  await step(scenario.step, async () => {
+  await step(scenario.steps.at(-1), async () => {
     measure('activeOverflow', initial.activeBottom - initial.parentBottom);
-    await ctx.defect(
-      scenario.checkpoint,
-      initial.activeBottom <= initial.parentBottom,
-      true,
-    );
+    expect(initial.activeBottom <= initial.parentBottom).toBe(true);
   });
 }

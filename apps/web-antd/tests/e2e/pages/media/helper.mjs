@@ -79,7 +79,7 @@ export async function gridCase(
 
 export async function selectorBounds(ctx, first, second) {
   const { next, seen } = ui(ctx);
-  const { page, expect, measure, capture, scenario, defect, width } = ctx;
+  const { page, expect, measure, capture, width } = ctx;
   const select = page
     .locator('.ant-select')
     .filter({ hasText: '东区节点' })
@@ -95,6 +95,6 @@ export async function selectorBounds(ctx, first, second) {
     const right = box.x + box.width;
     measure('right', right);
     await capture('selector');
-    await defect(scenario.checkpoint, right <= width, true);
+    expect(right <= width).toBe(true);
   });
 }

@@ -29,7 +29,7 @@ export async function run(ctx) {
       : '失败保稿，重试只增加一个同级子项',
     async () => {
       await name.fill('测试组');
-      if (scenario.kind === 'defect') {
+      if (scenario.resolvedDefect) {
         await reject();
         await expect(name).toHaveValue('测试组');
         await capture('rejected', dialog);
@@ -42,9 +42,9 @@ export async function run(ctx) {
       await capture('updated', grid);
     },
   );
-  if (scenario.kind === 'defect')
-    await step(scenario.step, async () => {
-      await ctx.defect(scenario.checkpoint, ctx.rejections.length, 0);
+  if (scenario.resolvedDefect)
+    await step(scenario.steps.at(-1), async () => {
+      expect(ctx.rejections.length).toBe(0);
     });
   return undefined;
 }

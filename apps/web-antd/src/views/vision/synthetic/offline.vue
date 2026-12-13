@@ -187,5 +187,9 @@ onBeforeUnmount(() => {
 small{display:block;opacity:.68;font-size:12px}.result-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sub,.gaps{opacity:.75;margin:7px 0 12px}.gaps summary{cursor:pointer}.gaps div{font-size:12px;padding:2px 0}
 .archive{width:100%;max-height:60vh;border-radius:8px;background:#101724}
-@media(max-width:850px){.jobs-layout{grid-template-columns:1fr}}
+@media(max-width:850px){
+  .jobs-layout{grid-template-columns:minmax(0,1fr)}
+  .hit{padding-inline-end:30px}
+  .hit > div{min-width:0;overflow-wrap:anywhere}
+}
 </style>

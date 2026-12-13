@@ -5,39 +5,63 @@
       "id": "revisit",
       "title": "直接导航授权首页后再访未知地址",
       "kind": "main",
-      "responses": ["menu"],
-      "snapshots": ["missing", "home"],
-      "steps": ["核对兜底提示", "直接导航授权首页", "再访仍为兜底"],
+      "responses": [
+        "menu"
+      ],
+      "snapshots": [
+        "missing",
+        "home"
+      ],
+      "steps": [
+        "核对兜底提示",
+        "直接导航授权首页",
+        "再访仍为兜底"
+      ],
       "entry": "/__missing_230__",
       "homePath": "/analytics",
-      "extraPages": ["Analytics"]
+      "extraPages": [
+        "Analytics"
+      ]
     },
     {
       "id": "return",
       "title": "管理员返回已授权分析首页",
-      "kind": "defect",
-      "responses": ["menu"],
-      "snapshots": ["missing", "destination"],
-      "steps": ["核对兜底提示", "核对返回首页的路由与落地内容"],
+      "kind": "interaction",
+      "responses": [
+        "menu"
+      ],
+      "snapshots": [
+        "missing",
+        "destination"
+      ],
+      "steps": [
+        "核对兜底提示",
+        "核对返回首页的路由与落地内容"
+      ],
       "entry": "/__missing_230__",
       "homePath": "/analytics",
-      "extraPages": ["Analytics"],
-      "issue": "https://github.com/lunasaw/voglander/issues/240",
-      "step": "核对返回首页的路由与落地内容",
-      "widths": [1440, 390],
-      "expected": "/analytics 站点概览",
-      "subject": "点击返回首页后实际路由及页面内容",
-      "recheck": "双屏点击按钮应回到用户指定的已授权首页",
-      "checkpoint": "dashboard-content",
-      "observed": "/dashboard 工作台空白"
+      "extraPages": [
+        "Analytics"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/240",
+        "checkpoint": "dashboard-content",
+        "subject": "点击返回首页后实际路由及页面内容",
+        "expected": "/analytics 站点概览",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对返回首页的路由与落地内容，核对 missing、destination。"
+      }
     },
     {
       "id": "anonymous",
       "title": "匿名访问未知地址",
       "kind": "permission",
       "responses": [],
-      "snapshots": ["redirect"],
-      "steps": ["匿名直达未知地址核对登录及原始跳转参数"],
+      "snapshots": [
+        "redirect"
+      ],
+      "steps": [
+        "匿名直达未知地址核对登录及原始跳转参数"
+      ],
       "anonymous": true,
       "entry": "/__missing_230__",
       "redirectLogin": true
@@ -45,58 +69,88 @@
     {
       "id": "home-action",
       "title": "普通用户无 Dashboard 父菜单时返回授权首页",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [],
-      "snapshots": ["missing", "destination"],
-      "steps": ["核对兜底提示", "核对返回首页的路由与落地内容"],
+      "snapshots": [
+        "missing",
+        "destination"
+      ],
+      "steps": [
+        "核对兜底提示",
+        "核对返回首页的路由与落地内容"
+      ],
       "entry": "/__missing_230__",
       "homePath": "/analytics",
-      "extraPages": ["Analytics"],
-      "issue": "https://github.com/lunasaw/voglander/issues/240",
-      "step": "核对返回首页的路由与落地内容",
-      "checkpoint": "authorized-home",
-      "widths": [1440, 390],
-      "observed": "/dashboard 404",
-      "expected": "/analytics 站点概览",
-      "subject": "点击返回首页后实际路由及页面内容",
-      "recheck": "双屏点击按钮应回到用户指定的已授权首页",
-      "roles": ["viewer"]
+      "extraPages": [
+        "Analytics"
+      ],
+      "roles": [
+        "viewer"
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/240",
+        "checkpoint": "authorized-home",
+        "subject": "点击返回首页后实际路由及页面内容",
+        "expected": "/analytics 站点概览",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对返回首页的路由与落地内容，核对 missing、destination。"
+      }
     },
     {
       "id": "about-menu",
       "title": "关于菜单应展示项目资料",
-      "kind": "defect",
-      "responses": ["aboutMenu"],
-      "snapshots": ["result"],
-      "steps": ["从工作台点击关于项目菜单", "关于菜单应展示项目资料"],
+      "kind": "interaction",
+      "responses": [
+        "aboutMenu"
+      ],
+      "snapshots": [
+        "result"
+      ],
+      "steps": [
+        "从工作台点击关于项目菜单",
+        "关于菜单应展示项目资料"
+      ],
       "entry": "/workspace",
-      "extraPages": ["Workspace"],
+      "extraPages": [
+        "Workspace"
+      ],
       "homePath": "/workspace",
-      "roles": ["admin"],
+      "roles": [
+        "admin"
+      ],
       "params": {
         "target": "/about",
         "menu": "关于项目"
       },
-      "widths": [1440, 390],
-      "checkpoint": "about-project-route",
-      "step": "关于菜单应展示项目资料",
-      "subject": "关于菜单落地页应包含项目版本资料",
-      "expected": "about",
-      "observed": "not-found",
-      "issue": "https://github.com/lunasaw/voglander/issues/236",
-      "recheck": "沿用 /about/index 菜单映射，核查项目版本与开源许可信息"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/236",
+        "checkpoint": "about-project-route",
+        "subject": "关于菜单落地页应包含项目版本资料",
+        "expected": "about",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 关于菜单应展示项目资料，核对 result。"
+      }
     },
     {
       "id": "forbidden-menu",
       "title": "可见且未获授权的入口只展示 403",
       "kind": "permission",
-      "responses": ["forbiddenMenu"],
-      "snapshots": ["result"],
-      "steps": ["从工作台点击业务设置菜单", "可见且未获授权的入口只展示 403"],
+      "responses": [
+        "forbiddenMenu"
+      ],
+      "snapshots": [
+        "result"
+      ],
+      "steps": [
+        "从工作台点击业务设置菜单",
+        "可见且未获授权的入口只展示 403"
+      ],
       "entry": "/workspace",
-      "extraPages": ["Workspace"],
+      "extraPages": [
+        "Workspace"
+      ],
       "homePath": "/workspace",
-      "roles": ["viewer"],
+      "roles": [
+        "viewer"
+      ],
       "params": {
         "target": "/business-settings",
         "menu": "业务设置"

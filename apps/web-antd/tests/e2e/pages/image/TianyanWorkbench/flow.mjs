@@ -1,12 +1,4 @@
-export async function run({
-  page,
-  expect,
-  scenario,
-  step,
-  capture,
-  defect,
-  calls,
-}) {
+export async function run({ page, expect, scenario, step, capture, calls }) {
   const cards = page.locator('.ty-cards');
   const search = page.getByRole('region', { name: '事件搜索' });
   const region = page.getByTestId('tianyan-region-open');
@@ -63,7 +55,7 @@ export async function run({
       await capture('current', detail);
     });
     return step('核对切区后旧详情清理', async () => {
-      await defect(scenario.checkpoint, stale, false);
+      expect(stale).toBe(false);
     });
   }
   if (scenario.id === 'region') {

@@ -202,6 +202,24 @@ function usePreferences() {
   /**
    * @zh_CN 偏好设置按钮位置
    */
+  // Keep configured positions on desktop. On phones secondary actions share
+  // the avatar menu so the logout button and the menu itself stay reachable.
+  const widgetPosition = computed(() => {
+    const positions = { ...preferences.widget };
+    if (isMobile.value) {
+      for (const key of [
+        'themeToggleButtonPosition',
+        'languageToggleButtonPosition',
+        'timezoneButtonPosition',
+        'fullscreenButtonPosition',
+        'lockScreenButtonPosition',
+      ] as const) {
+        if (positions[key] === 'header') positions[key] = 'user-dropdown';
+      }
+    }
+    return positions;
+  });
+
   const preferencesButtonPosition = computed(() => {
     const { enablePreferences, preferencesButtonPosition } = preferences.app;
     // 如果没有启用偏好设置按钮
@@ -222,6 +240,15 @@ function usePreferences() {
     const isHeaderPosition = preferencesButtonPosition === 'header';
     const isUserDropdownPosition =
       preferencesButtonPosition === 'user-dropdown';
+
+    if (
+      isMobile.value &&
+      header.enable &&
+      !headerHidden &&
+      !isFullContent.value
+    ) {
+      return { fixed: false, header: false, userDropdown: true };
+    }
 
     // 如果设置了固定位置
     if (preferencesButtonPosition !== 'auto') {
@@ -273,6 +300,7 @@ function usePreferences() {
     locale,
     preferencesExtension,
     preferencesButtonPosition,
+    widgetPosition,
     sidebarCollapsed,
     theme,
     app: appPreferences.value,

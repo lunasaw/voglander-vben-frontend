@@ -65,66 +65,62 @@
     {
       "id": "switch-aria",
       "title": "用户启用开关应向辅助技术报告已选中",
-      "step": "用户启用开关应向辅助技术报告已选中",
-      "kind": "defect",
-      "checkpoint": "switch-aria",
-      "observed": "1",
-      "expected": "true",
-      "subject": "用户启用开关应向辅助技术报告已选中",
-      "widths": [1440, 390],
-      "issue": "https://github.com/lunasaw/voglander/issues/242",
-      "recheck": "启用用户状态开关 aria-checked 为 true，角色选择器可识别为开启",
+      "kind": "interaction",
       "responses": ["list"],
       "snapshots": ["switch"],
-      "steps": ["核对两条不同记录", "用户启用开关应向辅助技术报告已选中"]
+      "steps": ["核对两条不同记录", "用户启用开关应向辅助技术报告已选中"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/242",
+        "checkpoint": "switch-aria",
+        "subject": "用户启用开关应向辅助技术报告已选中",
+        "expected": "true",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 用户启用开关应向辅助技术报告已选中，核对 switch。"
+      }
     },
     {
       "id": "first-focus",
       "title": "清空必填项后聚焦第一个错误字段",
-      "step": "清空必填项后聚焦第一个错误字段",
-      "kind": "defect",
-      "issue": "https://github.com/lunasaw/voglander/issues/255",
-      "subject": "清空必填项后聚焦第一个错误字段",
-      "checkpoint": "first-focus",
-      "widths": [1440, 390],
-      "observed": "confirm",
-      "expected": "username",
-      "recheck": "清空用户名后提交应自动聚焦用户名",
+      "kind": "interaction",
       "steps": ["核对两条不同记录", "清空必填项后聚焦第一个错误字段"],
       "responses": ["list", "roles"],
-      "snapshots": ["focus"]
+      "snapshots": ["focus"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/255",
+        "checkpoint": "first-focus",
+        "subject": "清空必填项后聚焦第一个错误字段",
+        "expected": "username",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 清空必填项后聚焦第一个错误字段，核对 focus。"
+      }
     },
     {
       "id": "dismiss",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "放弃草稿后恢复焦点，重开无残留",
       "steps": ["核对两条不同记录", "放弃草稿后恢复焦点，重开无残留"],
       "responses": ["list", "roles", "roles"],
       "snapshots": ["reopened", "closed"],
-      "subject": "放弃草稿后恢复焦点，重开无残留",
-      "step": "放弃草稿后恢复焦点，重开无残留",
-      "issue": "https://github.com/lunasaw/voglander/issues/248",
-      "checkpoint": "focus-return",
-      "observed": "body",
-      "expected": "trigger",
-      "widths": [1440, 390],
-      "recheck": "重新打开新增无旧稿，取消后应聚焦新增按钮"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "focus-return",
+        "subject": "放弃草稿后恢复焦点，重开无残留",
+        "expected": "trigger",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 放弃草稿后恢复焦点，重开无残留，核对 reopened、closed。"
+      }
     },
     {
       "id": "escape",
       "title": "输入草稿后 Escape 关闭空闲表单",
-      "kind": "defect",
-      "issue": "https://github.com/lunasaw/voglander/issues/256",
-      "step": "输入草稿后 Escape 关闭空闲表单",
-      "checkpoint": "escape-close",
-      "observed": "open",
-      "expected": "closed",
-      "subject": "输入草稿后 Escape 关闭空闲表单",
-      "widths": [1440, 390],
-      "recheck": "焦点位于新增表单文本框，按 Escape 应关闭且无写入",
+      "kind": "interaction",
       "responses": ["list", "roles"],
       "snapshots": ["before", "after"],
-      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"]
+      "steps": ["核对两条不同记录", "输入草稿后 Escape 关闭空闲表单"],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/256",
+        "checkpoint": "escape-close",
+        "subject": "输入草稿后 Escape 关闭空闲表单",
+        "expected": "closed",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 输入草稿后 Escape 关闭空闲表单，核对 before、after。"
+      }
     }
   ],
   "dependencies": [

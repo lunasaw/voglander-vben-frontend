@@ -119,6 +119,7 @@ const {
   globalSearchShortcutKey,
   isDark,
   preferencesButtonPosition,
+  widgetPosition,
 } = usePreferences();
 const { refresh } = useRefresh();
 const { toggle: toggleFullscreen } = useFullscreen();
@@ -162,7 +163,7 @@ watch(
 const showLockInDropdown = computed(
   () =>
     preferences.widget.lockScreen &&
-    preferences.widget.lockScreenButtonPosition === 'user-dropdown',
+    widgetPosition.value.lockScreenButtonPosition === 'user-dropdown',
 );
 
 const showLogoutInDropdown = computed(
@@ -178,25 +179,25 @@ const showGlobalSearchInDropdown = computed(
 const showThemeToggleInDropdown = computed(
   () =>
     preferences.widget.themeToggle &&
-    preferences.widget.themeToggleButtonPosition === 'user-dropdown',
+    widgetPosition.value.themeToggleButtonPosition === 'user-dropdown',
 );
 
 const showLanguageToggleInDropdown = computed(
   () =>
     preferences.widget.languageToggle &&
-    preferences.widget.languageToggleButtonPosition === 'user-dropdown',
+    widgetPosition.value.languageToggleButtonPosition === 'user-dropdown',
 );
 
 const showTimezoneInDropdown = computed(
   () =>
     preferences.widget.timezone &&
-    preferences.widget.timezoneButtonPosition === 'user-dropdown',
+    widgetPosition.value.timezoneButtonPosition === 'user-dropdown',
 );
 
 const showFullscreenInDropdown = computed(
   () =>
     preferences.widget.fullscreen &&
-    preferences.widget.fullscreenButtonPosition === 'user-dropdown',
+    widgetPosition.value.fullscreenButtonPosition === 'user-dropdown',
 );
 
 const showNotificationInDropdown = computed(

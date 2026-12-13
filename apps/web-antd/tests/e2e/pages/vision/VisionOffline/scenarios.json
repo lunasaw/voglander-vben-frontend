@@ -56,7 +56,7 @@
     {
       "id": "jump-overlay",
       "title": "归档检索命中后跳到录像与返回顶部的点击范围",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "ws",
         "list",
@@ -75,14 +75,13 @@
         "原区间再查并定位第二秒",
         "跳到录像按钮的点击范围不被返回顶部拦截"
       ],
-      "issue": "https://github.com/lunasaw/voglander/issues/266",
-      "step": "跳到录像按钮的点击范围不被返回顶部拦截",
-      "checkpoint": "jump-overlay",
-      "subject": "跳到录像按钮的点击范围不被返回顶部拦截",
-      "widths": [390],
-      "observed": false,
-      "expected": true,
-      "recheck": "双屏滚至空结果底部，按原区间再次创建任务。南侧大厅命中后，按钮中心应能打开第 2 秒录像。命中时、关闭回放后和继续滚到底时，跳到录像与返回顶部交集内的采样点应仍命中跳到录像。"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/266",
+        "checkpoint": "jump-overlay",
+        "subject": "跳到录像按钮的点击范围不被返回顶部拦截",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 跳到录像按钮的点击范围不被返回顶部拦截，核对 invalid、empty、found、video、returned、bottom。"
+      }
     }
   ],
   "notes": "使用合成录像，不连接索引。",

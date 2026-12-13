@@ -6,7 +6,6 @@ export async function run({
   width,
   step,
   capture,
-  defect,
   measure,
 }) {
   if (scenario.id === 'paging')
@@ -90,7 +89,7 @@ export async function run({
   await close();
   if (scenario.id === 'retry')
     await step('核对历史重试中文文案', async () => {
-      await defect(scenario.checkpoint, retryLabel, '重试');
+      expect(retryLabel).toBe('重试');
     });
   if (filtering)
     await step('重置恢复北门', async () => {
@@ -100,9 +99,9 @@ export async function run({
       await capture('reset', grid.locator('form'));
     });
   if (probe)
-    await step(scenario.subject, async () => {
+    await step(scenario.resolvedDefect.subject, async () => {
       const intercepted = await inspectColumns('toolbar');
-      await defect(scenario.checkpoint, !intercepted, true);
+      expect(!intercepted).toBe(true);
     });
 
   async function inspectColumns(state) {

@@ -108,7 +108,7 @@ export async function run(ctx) {
   });
   if (retry) {
     await step('核对未处理的请求异常次数', async () => {
-      await ctx.defect(scenario.checkpoint, ctx.rejections.length, 0);
+      expect(ctx.rejections.length).toBe(0);
     });
   }
   return undefined;

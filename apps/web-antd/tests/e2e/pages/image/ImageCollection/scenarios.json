@@ -100,7 +100,7 @@
     {
       "id": "query",
       "title": "仅查询权限",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["list", "regions", "south", "south"],
       "snapshots": ["region"],
       "steps": [
@@ -109,18 +109,17 @@
         "检查行政区域宽度"
       ],
       "codes": ["Image:Collection:Query"],
-      "step": "检查行政区域宽度",
-      "issue": "https://github.com/lunasaw/voglander/issues/244",
-      "checkpoint": "region-within-viewport",
-      "widths": [1440, 390],
-      "observed": false,
-      "expected": true,
-      "subject": "应用范围后行政区域控件宽度不超过视口",
-      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/244",
+        "checkpoint": "region-within-viewport",
+        "subject": "应用范围后行政区域控件宽度不超过视口",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 检查行政区域宽度，核对 region。"
+      }
     },
     {
       "id": "paging",
-      "kind": "defect",
+      "kind": "interaction",
       "title": "只读列表翻页",
       "responses": ["page1", "page2"],
       "snapshots": ["next"],
@@ -130,14 +129,6 @@
         "检查分页宽度"
       ],
       "codes": ["Image:Collection:Query"],
-      "step": "检查分页宽度",
-      "issue": "https://github.com/lunasaw/voglander/issues/244",
-      "checkpoint": "pager-within-viewport",
-      "widths": [1440, 390],
-      "observed": false,
-      "expected": true,
-      "subject": "翻页后分页容器宽度不超过视口",
-      "recheck": "双屏重放并确认筛选区、分页及行政区域无需整页横滚",
       "timers": "native",
       "inputReviews": [
         {
@@ -146,29 +137,35 @@
           "review": "https://github.com/lunasaw/voglander/issues/244#issuecomment-7662326847",
           "reason": "采用浏览器原生计时，让入场动画与自动横滚共用同一时间轴。布局稳定后点击下一页，原在屏断言通过，两个视口仍按原宽度判据复现分页超宽。"
         }
-      ]
+      ],
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/244",
+        "checkpoint": "pager-within-viewport",
+        "subject": "翻页后分页容器宽度不超过视口",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 检查分页宽度，核对 next。"
+      }
     },
     {
       "id": "row-clip",
       "title": "采集任务编号完整显示",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["list"],
       "steps": ["核对任务编号及其所在表格行", "核对任务编号下缘"],
       "snapshots": ["row"],
       "codes": ["Image:Collection:Query"],
-      "issue": "https://github.com/lunasaw/voglander/issues/258",
-      "step": "核对任务编号下缘",
-      "checkpoint": "task-id-bottom",
-      "expected": true,
-      "observed": false,
-      "widths": [1440, 390],
-      "subject": "第一行任务 ID 下缘位于单元格内",
-      "recheck": "两屏首行 ID 和机位区划应完整可见"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/258",
+        "checkpoint": "task-id-bottom",
+        "subject": "第一行任务 ID 下缘位于单元格内",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对任务编号下缘，核对 row。"
+      }
     },
     {
       "id": "focus",
       "title": "键盘取消后焦点回到列表",
-      "kind": "defect",
+      "kind": "interaction",
       "codes": ["Image:Collection:Query", "Image:Collection:Create"],
       "responses": [
         "rules",
@@ -186,14 +183,13 @@
         "键盘取消后返回可操作列表控件"
       ],
       "snapshots": ["cancel"],
-      "issue": "https://github.com/lunasaw/voglander/issues/248",
-      "checkpoint": "return-focus",
-      "widths": [1440, 390],
-      "observed": "BODY",
-      "expected": "list",
-      "step": "键盘取消后返回可操作列表控件",
-      "subject": "取消新建采集后焦点回到触发器或可操作列表位置",
-      "recheck": "桌面与窄屏回车取消后可继续键盘操作列表"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "return-focus",
+        "subject": "取消新建采集后焦点回到触发器或可操作列表位置",
+        "expected": "list",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 键盘取消后返回可操作列表控件，核对 cancel。"
+      }
     }
   ]
 }

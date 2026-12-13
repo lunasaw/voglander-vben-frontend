@@ -64,8 +64,14 @@ export async function run({
   const link = sidebar.getByRole('menuitem', { name: title, exact: true });
   await step(scenario.steps[0], async () => {
     await expect(content).toContainText(landing);
-    if (width === 390)
+    if (width === 390) {
+      // Ant's loading notice can sit over the toggle. Hovering it pauses
+      // dismissal and blocks the click, so let it exit before moving there.
+      await page
+        .getByText('加载菜单中...', { exact: true })
+        .waitFor({ state: 'hidden' });
       await page.locator('[data-layout-action="toggle-sidebar"]').click();
+    }
     await expect(sidebar).toBeInViewport();
     if (width === 390) await expect(mask).toBeVisible();
     if (scenario.denied) {

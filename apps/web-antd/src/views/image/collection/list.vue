@@ -185,7 +185,8 @@ const [Grid, gridApi] = useVbenVxeGrid({
   },
   gridOptions: {
     columns,
-    height: 'auto',
+    // The page scrolls. Let multiline task rows determine the table height,
+    // including the region action above the horizontal scrollbar.
     keepSource: true,
     proxyConfig: {
       ajax: {
@@ -225,7 +226,8 @@ const [Grid, gridApi] = useVbenVxeGrid({
     },
     rowConfig: { keyField: 'taskId' },
     scrollX: { enabled: true },
-    scrollY: { enabled: true },
+    scrollY: { enabled: false },
+    showOverflow: false,
     toolbarConfig: {
       custom: true,
       export: false,
@@ -736,12 +738,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .collection-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-}
-
-@media (max-width: 767px) {
-  :deep(.vxe-grid) {
-    min-width: 960px;
-  }
 }
 </style>

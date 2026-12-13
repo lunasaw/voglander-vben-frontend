@@ -6,13 +6,12 @@ export async function run({
   step,
   capture,
   calls,
-  defect,
   measure,
   width,
 }) {
   if (scenario.id === 'paging')
     return paging(
-      { page, expect, step, capture, defect, measure, width, scenario },
+      { page, expect, step, capture, measure, width, scenario },
       'asset',
     );
   const gallery = page.locator('.asset-gallery').last();
@@ -160,11 +159,11 @@ export async function run({
   });
   if (scenario.id === 'copy')
     await step('核对资产复制文案', async () => {
-      await defect(scenario.checkpoint, retryLabel, '复制');
+      expect(retryLabel).toBe('复制');
     });
   if (scenario.id === 'preview')
     await step('核对原图重试中文文案', async () => {
-      await defect(scenario.checkpoint, retryLabel, '重试');
+      expect(retryLabel).toBe('重试');
     });
   if (scenario.id === 'gallery')
     await step('清空过滤后恢复第二张图', async () => {

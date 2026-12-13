@@ -1,7 +1,7 @@
 import { credentials, loginPage, overview, welcome } from '../helper.mjs';
 
 export async function run(ctx) {
-  const { page, expect, capture, step, scenario, width, defect } = ctx;
+  const { page, expect, capture, step, scenario, width } = ctx;
   if (scenario.id === 'profile') {
     await step('用户信息读取失败，重新登录恢复昵称', async () => {
       await loginPage(ctx);
@@ -25,9 +25,9 @@ export async function run(ctx) {
       expect(box.width).toBeGreaterThan(0);
       expect(box.y).toBeLessThan(60);
     });
-    await step(scenario.step, async () => {
+    await step(scenario.steps.at(-1), async () => {
       await capture('toolbar');
-      await defect(scenario.checkpoint, right <= width, true);
+      expect(right <= width).toBe(true);
     });
     return;
   }

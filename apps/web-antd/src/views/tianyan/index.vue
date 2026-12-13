@@ -66,6 +66,7 @@ const {
   pending,
   popup,
   ready,
+  recentCollapsed,
   recentRows,
   regionBusy,
   regionNext,
@@ -108,7 +109,7 @@ const resize = () => {
   narrow.value = size?.matches ?? false;
 };
 const tiles = computed(() => {
-  if (task.value || eventDetail.value) return [];
+  if (task.value || eventDetail.value || recentCollapsed.value) return [];
   const unique = [
     ...new Map(recentRows.value.map((row) => [row.cameraId, row])).values(),
   ];
@@ -708,6 +709,14 @@ onBeforeUnmount(() => {
           data-testid="tianyan-feed-status"
           >{{ followLabel[follow] }}</span
         >
+        <button
+          v-if="!task && recentCollapsed && recentRows.length"
+          type="button"
+          class="ty-panel"
+          @click="recentCollapsed = false"
+        >
+          查看近期抓拍
+        </button>
         <button
           v-if="!task && tiles.length"
           type="button"

@@ -444,6 +444,7 @@ const [Form, formApi] = useVbenForm({
 });
 
 const [Drawer, drawerApi] = useVbenDrawer<SystemMenuApi.SystemMenu>({
+  closeOnPressEscape: true,
   onConfirm: onSubmit,
   onOpenChange(isOpen) {
     if (isOpen) {
@@ -487,6 +488,8 @@ async function onSubmit() {
         : createMenu(data));
       drawerApi.close();
       emit('success');
+    } catch {
+      // requestClient 已显示失败原因，保留草稿供用户手动重试。
     } finally {
       drawerApi.unlock();
     }

@@ -7,7 +7,7 @@ export namespace SystemRoleApi {
     [key: string]: any;
     id: string;
     name: string;
-    permissions: string[];
+    permissions: Array<number | string>;
     remark?: string;
     status: 0 | 1;
   }
@@ -17,10 +17,10 @@ export namespace SystemRoleApi {
  * 获取角色列表数据
  */
 async function getRoleList(params: Recordable<any>) {
-  return requestClient.get<Array<SystemRoleApi.SystemRole>>(
-    '/system/role/list',
-    { params },
-  );
+  return requestClient.get<{
+    items: SystemRoleApi.SystemRole[];
+    total?: number;
+  }>('/system/role/list', { params });
 }
 
 /**

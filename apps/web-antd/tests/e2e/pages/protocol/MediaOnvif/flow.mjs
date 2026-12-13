@@ -8,7 +8,6 @@ export async function run(ctx) {
     capture,
     calls,
     release,
-    defect,
     scenario: { id },
   } = ctx;
   const search = page.getByPlaceholder('搜索设备名称、地址或媒体节点');
@@ -36,6 +35,14 @@ export async function run(ctx) {
       drawer.getByText(first ? '在线' : '离线', { exact: true }),
     ).toBeVisible();
   }
+  async function showDetailsStart() {
+    // Inserting the device details can anchor the scroller to a lower
+    // control. Compare the same top of the drawer on both opens.
+    const body = drawer.locator('.ant-drawer-body');
+    await body.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBe(0);
+  }
+
   async function close() {
     const closeButton = drawer.locator('.ant-drawer-close');
     if (ctx.width === 390) {
@@ -115,6 +122,7 @@ export async function run(ctx) {
       await expect(drawer).toContainText('读取失败，请检查设备连接');
       await expect(inspect).toBeEnabled();
       await expect(page.locator('.ant-message-notice')).toHaveCount(0);
+      await showDetailsStart();
       await capture('failure', drawer);
       await close();
     });
@@ -125,6 +133,7 @@ export async function run(ctx) {
       await expect(drawer).toContainText('NX-10');
       await expect(drawer).toContainText('LAB-001');
       await expect(button(drawer, '开始预览')).toBeEnabled();
+      await showDetailsStart();
       await capture('recovered', drawer);
     });
   } else if (id === 'viewer') {
@@ -264,7 +273,7 @@ export async function run(ctx) {
     }
   }
   verifySequence(ctx);
-  if (ctx.scenario.checkpoint === 'close-in-viewport') {
+  if (ctx.scenario.resolvedDefect?.checkpoint === 'close-in-viewport') {
     const closeButton = drawer.locator('.ant-drawer-close');
     await expect(closeButton).toBeVisible();
     const { x, y, width, height } = await closeButton.boundingBox();
@@ -281,7 +290,7 @@ export async function run(ctx) {
       const remainder =
         x >= 0 && right <= ctx.width ? 'inside' : 'other-overflow';
       const position = right < 0 ? 'entirely-left' : remainder;
-      await defect('close-in-viewport', position, 'inside');
+      expect(position).toBe('inside');
     });
   }
 }

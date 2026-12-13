@@ -48,7 +48,7 @@ export async function run(ctx) {
         geometry.offsets.every((top) => top >= 0);
       const visibleMessages = geometry.offsets.every((top) => top < 0);
       expect(clipped || visibleMessages).toBe(true);
-      await ctx.defect('plan-feedback-visible', !clipped, true);
+      expect(!clipped).toBe(true);
     });
   async function open() {
     await trigger.click();

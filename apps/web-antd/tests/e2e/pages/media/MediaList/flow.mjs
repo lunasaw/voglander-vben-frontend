@@ -241,7 +241,10 @@ export async function run(ctx) {
       await called('previewA');
       await expect(player).toContainText('正在等待视频流');
       await expect(player).not.toContainText(warning);
-      await capture('reconnecting', player);
+      // Keep the live spinner in viewport evidence. Compare the status text.
+      const status = player.getByRole('status');
+      await expect(status).toContainText('正在重新连接播放器');
+      await capture('reconnecting', status);
       await modal.locator('.ant-modal-close').click();
       await expect(modal).toBeHidden();
     });
@@ -265,7 +268,7 @@ export async function run(ctx) {
     });
     return next(4, async () => {
       expect(contrast).toBeGreaterThanOrEqual(1);
-      await ctx.defect(scenario.checkpoint, contrast >= 4.5, true);
+      expect(contrast >= 4.5).toBe(true);
     });
   }
   if (['format-contrast', 'toolbar-focus'].includes(scenario.id)) {
@@ -303,8 +306,6 @@ export async function run(ctx) {
         await expect(target).toBeEnabled();
         await expect(target).toHaveText('刷新数据');
         // Do not scroll the focused control into view while measuring Tab behavior.
-        await capture('focused');
-        await expect(target).toBeFocused();
         const clipped = await target.evaluate((element) => {
           const pane = element
             .closest('.detail-content')
@@ -323,7 +324,12 @@ export async function run(ctx) {
         ctx.measure('detail-right', clipped.edge);
         ctx.measure('visible-fraction', clipped.visible);
         expect(clipped.visible).toBeGreaterThan(0);
-        await ctx.defect(scenario.checkpoint, clipped.visible >= 0.99, true);
+        expect(clipped.visible >= 0.99).toBe(true);
+        await capture(
+          'focused',
+          modal.locator('.player-section .section-title'),
+        );
+        await expect(target).toBeFocused();
       });
     }
     return next(1, async () => {
@@ -367,7 +373,7 @@ export async function run(ctx) {
       ctx.measure('format-background-rgb', paper);
       ctx.measure('format-contrast', contrast);
       expect(contrast).toBeGreaterThanOrEqual(1);
-      await ctx.defect(scenario.checkpoint, contrast >= 4.5, true);
+      expect(contrast >= 4.5).toBe(true);
     });
   }
   const open = async (k, shot) => {

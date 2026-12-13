@@ -30,7 +30,7 @@ export async function run(ctx) {
       dialog.getByPlaceholder('请输入用户名'),
     );
   if (id === 'switch-aria') {
-    return step(ctx.scenario.subject, async () => {
+    return step(ctx.scenario.resolvedDefect.subject, async () => {
       const toggle = rows.first().getByRole('switch');
       await toggle.scrollIntoViewIfNeeded();
       await expect(toggle).toHaveClass(/ant-switch-checked/);
@@ -38,11 +38,11 @@ export async function run(ctx) {
       const actual = await toggle.getAttribute('aria-checked');
       if (actual === 'true') await expect(toggle).toBeChecked();
       await capture('switch', toggle);
-      await ctx.defect(id, actual, 'true');
+      expect(actual).toBe('true');
     });
   }
   if (id === 'first-focus')
-    return step(ctx.scenario.subject, async () => {
+    return step(ctx.scenario.resolvedDefect.subject, async () => {
       await button(page, /新增用户/).click();
       const input = dialog.getByPlaceholder('请输入用户名');
       await input.fill('demo');
@@ -58,7 +58,7 @@ export async function run(ctx) {
           ? 'confirm'
           : 'other';
       });
-      await ctx.defect('first-focus', active, 'username');
+      expect(active).toBe('username');
     });
   if (id === 'no-edit') {
     await step('撤销编辑权限，不提供编辑入口', async () => {

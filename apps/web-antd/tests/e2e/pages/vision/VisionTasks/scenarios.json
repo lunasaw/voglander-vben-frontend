@@ -66,7 +66,7 @@
     {
       "id": "readonly",
       "title": "计划读取被拒，恢复后仍为只读",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "readonly",
         "map",
@@ -79,14 +79,13 @@
       ],
       "snapshots": ["denied", "readonly"],
       "steps": ["切换计划模式，读取拒绝后恢复只读空态"],
-      "widths": [1440, 390],
-      "issue": "https://github.com/lunasaw/voglander/issues/239",
-      "observed": false,
-      "expected": true,
-      "subject": "刷新后计划可见区域未将只读和空态两行全部裁掉",
-      "recheck": "任务计划标题可见，刷新后两行说明均进入业务滚动区可见范围",
-      "checkpoint": "plan-feedback-visible",
-      "step": "切换计划模式，读取拒绝后恢复只读空态"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/239",
+        "checkpoint": "plan-feedback-visible",
+        "subject": "刷新后计划可见区域未将只读和空态两行全部裁掉",
+        "expected": true,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 切换计划模式，读取拒绝后恢复只读空态，核对 denied、readonly。"
+      }
     },
     {
       "id": "keyboard",

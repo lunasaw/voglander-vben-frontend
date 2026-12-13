@@ -103,11 +103,15 @@ const [Grid, gridApi] = useVbenVxeGrid({
           if (!hasDevice.value) {
             return { total: 0, items: [] };
           }
-          const resp = await getDeviceChannelPage(
-            { page: page.currentPage, size: page.pageSize },
-            buildChannelPageBody(formValues ?? {}, deviceId.value),
-          );
-          return resp;
+          try {
+            return await getDeviceChannelPage(
+              { page: page.currentPage, size: page.pageSize },
+              buildChannelPageBody(formValues ?? {}, deviceId.value),
+            );
+          } catch (error) {
+            message.error($t('device.channel.loadFailed'));
+            throw error;
+          }
         },
       },
     },
@@ -767,6 +771,17 @@ function goBack() {
 }
 
 /* 表头：等宽 + 字距，呼应态势带读数 */
+/* 首帧工具栏和筛选区可能晚于表格定高。让表格先在剩余空间内收缩，
+   保留完整分页区，最大化时仍按视口定高。 */
+.fleet-grid :deep(.vxe-grid:not(.is--maximize)) {
+  min-height: 100%;
+  max-height: 100%;
+}
+
+.fleet-grid :deep(.vxe-table) {
+  max-height: 100%;
+}
+
 .fleet-grid :deep(.vxe-header--column .vxe-cell--title) {
   font-family: var(--mono);
   font-size: 11px;
@@ -804,7 +819,8 @@ function goBack() {
 .fleet-grid :deep(.vxe-grid--form-wrapper) {
   position: relative;
   padding: 16px 18px 14px;
-  margin-bottom: 12px;
+  /* VXE 按表单高度分配表体和分页空间，不计外边距。 */
+  margin-bottom: 0;
   background: linear-gradient(
     135deg,
     hsl(var(--card)) 0%,

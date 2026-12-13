@@ -6,7 +6,6 @@ export async function run({
   calls,
   capture,
   step,
-  defect,
   origin,
 }) {
   const { target, menu } = scenario.params;
@@ -57,7 +56,10 @@ export async function run({
       await expect(main).toContainText('开源许可协议');
       await expect(main).toContainText('关于项目');
     }
-    await capture('result');
-    await defect(scenario.checkpoint, absent ? 'not-found' : 'about', 'about');
+    // The build timestamp changes on every independent build. Compare the
+    // version field and retain the viewport with all license and build details.
+    await expect(version).toBeVisible();
+    await capture('result', version.locator('..'));
+    expect(absent ? 'not-found' : 'about').toBe('about');
   });
 }

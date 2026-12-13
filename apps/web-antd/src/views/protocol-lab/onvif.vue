@@ -314,7 +314,7 @@ onMounted(refresh);
         </Card>
       </div>
         <Card title="模拟码流验收">
-          <section aria-label="模拟码流验收" class="space-y-3">
+          <section aria-label="模拟码流验收" class="flex flex-col gap-4">
             <p class="text-muted-foreground">使用设备详情同款播放器，检验主辅码流的 HTTP-FLV 和 WebRTC 出画。</p>
             <Space wrap>
               <Button :disabled="!canOperate || !server.owned || !!action" @click="previewLane('main')">预览模拟主码流</Button>

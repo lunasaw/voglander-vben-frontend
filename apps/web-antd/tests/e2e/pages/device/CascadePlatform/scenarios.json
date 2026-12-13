@@ -17,7 +17,7 @@
     {
       "id": "retry",
       "title": "保存失败后重试并读回",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": ["initial", "create", "list", "reject", "update", "saved"],
       "snapshots": ["create", "edit", "retry", "saved"],
       "steps": [
@@ -28,17 +28,12 @@
         "核对未处理的请求异常次数"
       ],
       "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"],
-      "issue": "https://github.com/lunasaw/voglander/issues/241",
-      "checkpoint": "edit-rejection",
-      "widths": [1440, 390],
-      "step": "核对未处理的请求异常次数",
-      "subject": "修改平台返回 HTTP 500 后与指定失败响应完全一致的未处理拒绝次数",
-      "recheck": "相同合成输入下提示错误、解锁保稿、重试成功读回且无未处理异常",
-      "expected": 0,
-      "observed": 1,
-      "rejection": {
-        "id": "reject",
-        "step": "保存拒绝后保稿并解锁"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/241",
+        "checkpoint": "edit-rejection",
+        "subject": "修改平台返回 HTTP 500 后与指定失败响应完全一致的未处理拒绝次数",
+        "expected": 0,
+        "evidence": "Apifox v2 · 1440×900、390×844 · 核对未处理的请求异常次数，核对 create、edit、retry、saved。"
       }
     },
     {
@@ -81,19 +76,18 @@
     {
       "id": "focus",
       "title": "取消后焦点恢复",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["list"],
       "snapshots": ["invalid", "closed"],
       "steps": ["国标编码错误时聚焦首个错误", "取消后焦点回到新增入口或列表"],
       "codes": ["Cascade:Platform:Create", "Cascade:Platform:Edit"],
-      "issue": "https://github.com/lunasaw/voglander/issues/248",
-      "widths": [1440, 390],
-      "checkpoint": "focus-target",
-      "subject": "首错后取消，焦点回到新增入口或列表",
-      "step": "取消后焦点回到新增入口或列表",
-      "observed": "BODY",
-      "expected": "grid",
-      "recheck": "关闭后焦点落在列表或新增入口且无提交"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/248",
+        "checkpoint": "focus-target",
+        "subject": "首错后取消，焦点回到新增入口或列表",
+        "expected": "grid",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 取消后焦点回到新增入口或列表，核对 invalid、closed。"
+      }
     }
   ],
   "dependencies": [

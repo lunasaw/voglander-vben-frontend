@@ -32,7 +32,7 @@
     {
       "id": "switch",
       "title": "查看北门再切换南门",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "state",
         "nodes",
@@ -53,19 +53,18 @@
         "详情关闭键完整位于视口内"
       ],
       "codes": ["Media:Onvif:Operate"],
-      "issue": "https://github.com/lunasaw/voglander/issues/234",
-      "step": "详情关闭键完整位于视口内",
-      "checkpoint": "close-in-viewport",
-      "subject": "ONVIF 详情抽屉关闭键水平边界",
-      "expected": "inside",
-      "observed": "entirely-left",
-      "widths": [390],
-      "recheck": "两种视口打开详情，标题可读，关闭键左右边界均在视口内，可点击关闭"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 list、masked、south。"
+      }
     },
     {
       "id": "inspect",
       "title": "详情读取失败后重开",
-      "kind": "defect",
+      "kind": "recovery",
       "responses": [
         "state",
         "nodes",
@@ -89,19 +88,18 @@
         "详情关闭键完整位于视口内"
       ],
       "codes": ["Media:Onvif:Operate"],
-      "issue": "https://github.com/lunasaw/voglander/issues/234",
-      "step": "详情关闭键完整位于视口内",
-      "checkpoint": "close-in-viewport",
-      "subject": "ONVIF 详情抽屉关闭键水平边界",
-      "expected": "inside",
-      "observed": "entirely-left",
-      "widths": [390],
-      "recheck": "两种视口打开详情，标题可读，关闭键左右边界均在视口内，可点击关闭"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 failure、recovered。"
+      }
     },
     {
       "id": "late",
       "title": "切换后忽略北门迟到信息",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": [
         "state",
         "nodes",
@@ -122,14 +120,13 @@
         "详情关闭键完整位于视口内"
       ],
       "codes": ["Media:Onvif:Operate"],
-      "issue": "https://github.com/lunasaw/voglander/issues/234",
-      "step": "详情关闭键完整位于视口内",
-      "checkpoint": "close-in-viewport",
-      "subject": "ONVIF 详情抽屉关闭键水平边界",
-      "expected": "inside",
-      "observed": "entirely-left",
-      "widths": [390],
-      "recheck": "两种视口打开详情，标题可读，关闭键左右边界均在视口内，可点击关闭"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 retained。"
+      }
     },
     {
       "id": "reload",
@@ -161,7 +158,7 @@
     {
       "id": "viewer",
       "title": "普通用户仅可查看详情",
-      "kind": "defect",
+      "kind": "interaction",
       "responses": ["admin", "nodes", "list", "alpha"],
       "snapshots": ["viewer"],
       "steps": [
@@ -171,14 +168,13 @@
         "详情关闭键完整位于视口内"
       ],
       "codes": [],
-      "issue": "https://github.com/lunasaw/voglander/issues/234",
-      "step": "详情关闭键完整位于视口内",
-      "checkpoint": "close-in-viewport",
-      "subject": "ONVIF 详情抽屉关闭键水平边界",
-      "expected": "inside",
-      "observed": "entirely-left",
-      "widths": [390],
-      "recheck": "两种视口打开详情，标题可读，关闭键左右边界均在视口内，可点击关闭"
+      "resolvedDefect": {
+        "issue": "https://github.com/lunasaw/voglander/issues/234",
+        "checkpoint": "close-in-viewport",
+        "subject": "ONVIF 详情抽屉关闭键水平边界",
+        "expected": "inside",
+        "evidence": "Apifox v2 · 1440×900、390×844 · 详情关闭键完整位于视口内，核对 viewer。"
+      }
     },
     {
       "id": "edit",
