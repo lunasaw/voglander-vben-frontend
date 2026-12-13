@@ -38,8 +38,19 @@ const [Modal, modalApi] = useVbenModal<SystemDeptApi.SystemDept>({
     const { valid } = await formApi.validate();
     if (valid) {
       modalApi.lock();
-      const data = await formApi.getValues();
       try {
+        const { name, status, remark, parentId } = await formApi.getValues();
+        // 清空已有上级需显式提交根节点。新建时允许省略上级。
+        const rootId = formData.value?.id ? '0' : undefined;
+        const data: SystemDeptApi.DeptReq = {
+          name,
+          status,
+          remark,
+          parentId:
+            parentId === null || parentId === undefined || parentId === ''
+              ? rootId
+              : String(parentId),
+        };
         await (formData.value?.id
           ? updateDept(formData.value.id, data)
           : createDept(data));
@@ -56,10 +67,11 @@ const [Modal, modalApi] = useVbenModal<SystemDeptApi.SystemDept>({
     if (isOpen) {
       const data = modalApi.getData();
       if (data) {
-        if (data.pid === 0) {
-          data.pid = undefined;
-        }
-        formData.value = data;
+        const parentId = data.parentId ?? data.pid;
+        formData.value = {
+          ...data,
+          parentId: String(parentId) === '0' ? undefined : parentId,
+        };
         formApi.setValues(formData.value);
       }
     }

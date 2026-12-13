@@ -1,10 +1,18 @@
 import { requestClient } from '#/api/request';
 
 export namespace SystemDeptApi {
+  export interface DeptReq {
+    name: string;
+    parentId?: string;
+    remark?: string;
+    status: 0 | 1;
+  }
+
   export interface SystemDept {
     [key: string]: any;
     children?: SystemDept[];
     id: string;
+    parentId?: string;
     name: string;
     remark?: string;
     status: 0 | 1;
@@ -24,9 +32,7 @@ async function getDeptList() {
  * 创建部门
  * @param data 部门数据
  */
-async function createDept(
-  data: Omit<SystemDeptApi.SystemDept, 'children' | 'id'>,
-) {
+async function createDept(data: SystemDeptApi.DeptReq) {
   return requestClient.post('/system/dept', data);
 }
 
@@ -36,10 +42,7 @@ async function createDept(
  * @param id 部门 ID
  * @param data 部门数据
  */
-async function updateDept(
-  id: string,
-  data: Omit<SystemDeptApi.SystemDept, 'children' | 'id'>,
-) {
+async function updateDept(id: string, data: SystemDeptApi.DeptReq) {
   return requestClient.put(`/system/dept/${id}`, data);
 }
 

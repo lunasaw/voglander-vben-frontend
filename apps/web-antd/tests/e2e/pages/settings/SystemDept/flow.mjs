@@ -35,6 +35,10 @@ export async function run(ctx) {
         await capture('rejected', dialog);
       }
       await retry();
+      for (const call of ctx.calls.filter((c) => c.method === 'POST')) {
+        expect(call.body.parentId).toBe(String(ctx.readFixture('list')[0].id));
+        expect(Object.hasOwn(call.body, 'pid')).toBe(false);
+      }
       await expand('测试组');
       await expect(rows).toHaveCount(4);
       await expect(rows.nth(2)).toContainText('测试组');

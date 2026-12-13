@@ -5,9 +5,12 @@ import type {
 } from '#/adapter/vxe-table';
 import type { SystemDeptApi } from '#/api/system/dept';
 
+import { computed, useTemplateRef, watch } from 'vue';
+
 import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
 
+import { useElementSize } from '@vueuse/core';
 import { Button, message } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -35,7 +38,7 @@ function onEdit(row: SystemDeptApi.SystemDept) {
  * @param row
  */
 function onAppend(row: SystemDeptApi.SystemDept) {
-  formModalApi.setData({ pid: row.id }).open();
+  formModalApi.setData({ parentId: row.id }).open();
 }
 
 /**
@@ -91,10 +94,15 @@ function onActionClick({
   }
 }
 
+// Reserve enough room between the two pinned columns to read a complete
+// timestamp even when the sidebar or a split view narrows the grid.
+const { width } = useElementSize(useTemplateRef('departmentGrid'));
+const pinColumns = computed(() => width.value >= 150 + 200 + 180 + 16);
+
 const [Grid, gridApi] = useVbenVxeGrid({
   gridEvents: {},
   gridOptions: {
-    columns: useColumns(onActionClick),
+    columns: useColumns(onActionClick, pinColumns.value),
     height: 'auto',
     keepSource: true,
     pagerConfig: {
@@ -117,12 +125,16 @@ const [Grid, gridApi] = useVbenVxeGrid({
       zoom: true,
     },
     treeConfig: {
-      parentField: 'pid',
+      parentField: 'parentId',
       rowField: 'id',
       childrenField: 'children',
       transform: false,
     },
   } as VxeTableGridOptions,
+});
+
+watch(pinColumns, (pinned) => {
+  gridApi.setGridOptions({ columns: useColumns(onActionClick, pinned) });
 });
 
 /**
@@ -135,7 +147,7 @@ function refreshGrid() {
 <template>
   <Page auto-content-height>
     <FormModal @success="refreshGrid" />
-    <Grid table-title="部门列表">
+    <Grid ref="departmentGrid" table-title="部门列表">
       <template #toolbar-tools>
         <Button type="primary" @click="onCreate">
           <Plus class="size-5" />

@@ -1,5 +1,8 @@
 {
   "auth": {
+    "invalidCredentials": "用户名或密码错误，请重新输入。",
+    "disabledAccount": "此账号已停用，请联系管理员。",
+    "loginFailed": "登录失败，请检查登录信息后重试。",
     "login": "登录",
     "register": "注册",
     "codeLogin": "验证码登录",

@@ -127,6 +127,18 @@ export function bindPage(snapshot, page, scenario, input) {
       `Wrong body type ${key}`,
     );
     responses[id] = { ...item, ...record };
+    // #296: retain the old fixture as evidence, but validate the current
+    // DeptReq on both attempts, including when replaying historical IDs.
+    if (
+      page === 'SystemDept' &&
+      item.method === 'POST' &&
+      item.request?.pid !== undefined
+    ) {
+      const { pid, ...rest } = item.request;
+      const [parent] = responses.list.body.data;
+      assert.equal(String(parent.id), String(pid));
+      responses[id].request = { ...rest, parentId: String(parent.id) };
+    }
   }
   const globalResponses = {};
   for (const request of [

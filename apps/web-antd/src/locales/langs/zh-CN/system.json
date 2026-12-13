@@ -89,6 +89,8 @@
     "delete": "删除菜单"
   },
   "role": {
+    "menuUnavailable": "菜单暂不可用，请重试。",
+    "retryMenu": "重新加载",
     "missingPermissions": "未能读取原有权限，请刷新角色列表后重试。",
     "title": "角色管理",
     "list": "角色列表",
