@@ -42,6 +42,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           pnpm test:pages:unit
+          pnpm test:offline
           if [[ "$GITHUB_EVENT_NAME" == push && "$BASE_SHA" =~ ^0{40}$ ]]; then
             echo 'First push to a new branch. Checking the current snapshot only.'
             pnpm test:pages:check

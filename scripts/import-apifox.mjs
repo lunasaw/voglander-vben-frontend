@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
+
+import {
+  loadApifox,
+  loadBundledApifox,
+} from '../apps/web-antd/tests/e2e/apifox.mjs';
+import { digest } from '../apps/web-antd/tests/e2e/page-suite.mjs';
+
+const [file, expected] = process.argv.slice(2);
+assert.ok(
+  file && /^[a-f0-9]{64}$/.test(expected),
+  'Usage: pnpm apifox:import <reviewed-export.json> <sha256>',
+);
+const { source, endpoints, mocks, bindings, preview } = loadApifox(
+  file,
+  expected,
+);
+const { projectId, branchId, version, sha256: exportSha256 } = source;
+const metadata = { projectId, branchId, version, exportSha256 };
+const login = endpoints.find(
+  (op) => op.path === '/auth/login' && op.method.toUpperCase() === 'POST',
+);
+assert.ok(login, 'Missing Apifox login endpoint');
+
+// Select only fields used in the frontend. Never copy scripts, examples,
+// request variables or other private metadata from the full export.
+const contract = {
+  ...metadata,
+  endpoints: endpoints.map(({ id, method, path, parameters }) => ({
+    id,
+    method,
+    path,
+    parameters: {
+      path: parameters.path.map(({ name, schema }) => ({
+        name,
+        schema: { pattern: schema?.pattern },
+      })),
+    },
+  })),
+  mocks: mocks.map(({ id, apiDetailId, conditions, response }) => {
+    const {
+      code,
+      bodyType,
+      bodyData,
+      headers,
+      disableMockJs,
+      disableTemplating,
+    } = response;
+    assert.ok(
+      disableMockJs === true && disableTemplating === true,
+      `Expected fixed Apifox response ${id}`,
+    );
+    return {
+      id,
+      apiDetailId,
+      conditions: conditions
+        .filter(
+          (c) => apiDetailId === login.id && c.enable && c.location === 'body',
+        )
+        .map(({ location, enable, comparison, name, value }) => ({
+          location,
+          enable,
+          comparison,
+          name,
+          value,
+        })),
+      response: {
+        code,
+        bodyType,
+        bodyData,
+        headers: headers
+          .filter((h) =>
+            /^(?:content-type|content-transfer-encoding|x-fixture-sha256)$/i.test(
+              h.key,
+            ),
+          )
+          .map(({ key, value }) => ({ key, value })),
+      },
+    };
+  }),
+  bindings,
+  preview: {
+    login: preview.login,
+    routes: preview.routes.map(({ method, path, id, key }) => ({
+      method,
+      path,
+      id,
+      key,
+    })),
+    transitions: preview.transitions.map(([write, read]) => [write, read]),
+  },
+};
+
+const serialize = (value) => `${JSON.stringify(value, null, 2)}\n`;
+const json = serialize(contract);
+const sha256 = digest(json);
+const directory = join(
+  import.meta.dirname,
+  '../apps/web-antd/tests/e2e/apifox',
+);
+mkdirSync(directory, { recursive: true });
+const stage = mkdtempSync(join(directory, '.import-'));
+try {
+  const candidate = join(stage, 'contract.json');
+  writeFileSync(candidate, json);
+  writeFileSync(join(stage, 'lock.json'), serialize({ ...metadata, sha256 }));
+  loadBundledApifox(pathToFileURL(`${stage}/`));
+  // Check all registered bindings and offline routes before replacing either file.
+  execFileSync(
+    process.execPath,
+    [
+      '--test',
+      'scripts/check-offline.mjs',
+      'apps/web-antd/tests/e2e/apifox.test.mjs',
+    ],
+    {
+      cwd: join(import.meta.dirname, '..'),
+      env: {
+        ...process.env,
+        VOG_APIFOX_CONTRACT: candidate,
+        VOG_APIFOX_SHA256: sha256,
+      },
+      stdio: 'inherit',
+    },
+  );
+  for (const name of ['contract.json', 'lock.json'])
+    renameSync(join(stage, name), join(directory, name));
+  console.log({ ...metadata, sha256 });
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}

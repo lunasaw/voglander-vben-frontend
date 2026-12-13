@@ -13,8 +13,27 @@ import { accessCases } from './pages/access.mjs';
 
 const file = process.env.VOG_APIFOX_CONTRACT;
 const snapshot = loadApifox();
-const data = JSON.parse(readFileSync(file, 'utf8'));
+const { projectId, branchId, version } = snapshot.source;
+const data = {
+  projectId,
+  branchId,
+  version,
+  endpoints: snapshot.endpoints,
+  mocks: snapshot.mocks,
+  bindings: snapshot.bindings,
+};
 const directory = new URL('../../', import.meta.url);
+
+await test('every bound response can be read on its declared endpoint', () => {
+  const operations = new Map(data.endpoints.map((op) => [op.id, op]));
+  const byRule = new Map(
+    data.mocks.map((mock) => [mock.id, operations.get(mock.apiDetailId)]),
+  );
+  for (const [key, id] of Object.entries(data.bindings)) {
+    const { method, path } = byRule.get(id);
+    snapshot.response(key, method.toUpperCase(), path);
+  }
+});
 
 await test('all registered page and component bindings resolve without reading legacy response values', () => {
   const cases = inspectPages(fileURLToPath(directory), accessCases, {

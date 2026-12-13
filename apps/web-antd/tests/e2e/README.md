@@ -4,7 +4,7 @@
 
 从前端仓库根运行。使用项目指定的 Node、pnpm 和 `pnpm install --frozen-lockfile`。浏览器使用本机 Google Chrome，也可通过 `COMPONENT_CHROME_PATH` 指定绝对路径。基线在 macOS 上生成，复验时保持 Chrome、系统字体和渲染环境一致。无需真实账号、设备或后端。
 
-浏览器测试需按[冻结输入](PAGES.md#冻结输入)配置 `VOG_APIFOX_CONTRACT`，建议同时填写 `VOG_APIFOX_SHA256`。组件单测、清单和静态检查无需导出。
+浏览器测试默认使用仓库内的 Apifox 快照，无需配置本机路径。更新快照或临时指定另一份冻结导出见[冻结输入](PAGES.md#冻结输入)。
 
 [国标 SIP 组件](components/SipServerSettings/scenarios.json)复用同一版 Apifox 的业务设置页面响应。`contract.json` 中的 `pageBinding` 指定页面 ID，`cases` 只列响应 ID。运行时严格匹配 `page:BusinessSettings:configured` 和 `page:BusinessSettings:forbidden` 的方法与路径，缺少绑定直接失败。未声明 `pageBinding` 的组件仍只读自己的 `component:<组件 ID>:<响应 ID>`。
 
