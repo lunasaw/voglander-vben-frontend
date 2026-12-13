@@ -122,6 +122,18 @@ export async function paging(context, kind) {
       if (kind === 'collection') await recordClipping(active, context.measure);
       throw error;
     }
+    // Only after checking the unassisted page turn, align the vertical
+    // scroll position for the screenshot. Do not scroll horizontally.
+    if (asset && context.width === 390) {
+      await pager.evaluate((el) =>
+        el.scrollIntoView({
+          block: 'center',
+          inline: 'nearest',
+          behavior: 'instant',
+        }),
+      );
+      await expect(active).toBeInViewport({ ratio: 1 });
+    }
     if (!kind) await capture('next', pager);
   });
   if (kind)
