@@ -11,11 +11,32 @@ export async function run({
   width,
   measure,
 }) {
-  if (scenario.id === 'paging')
-    return paging(
+  async function checkRegionAction() {
+    const action = page
+      .locator('.collection-page .vxe-table--main-wrapper')
+      .getByRole('button', { name: '按创建时区划筛选' })
+      .first();
+    await expect(action).toBeVisible();
+    const remaining = await action.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const cell = button.closest('td');
+      const body = button.closest('.vxe-table--body-wrapper');
+      const bottom = Math.min(
+        cell.getBoundingClientRect().bottom,
+        body.getBoundingClientRect().top + body.clientHeight,
+      );
+      return bottom - rect.bottom;
+    });
+    measure('regionActionSpace', remaining);
+    expect(remaining).toBeGreaterThanOrEqual(0);
+  }
+  if (scenario.id === 'paging') {
+    await paging(
       { page, expect, step, capture, width, measure, scenario },
       'collection',
     );
+    return checkRegionAction();
+  }
   const list = page.locator('.collection-page').last();
   const drawer = page.getByRole('dialog');
   const create = page.getByTestId('image-collection-create');
@@ -78,6 +99,7 @@ export async function run({
       measure('cellBottom', bounds.y + bounds.height);
       measure('idBottom', label.y + label.height);
       fits = label.y + label.height <= bounds.y + bounds.height;
+      await checkRegionAction();
       await capture('row', cell);
     });
     return step('核对任务编号下缘', async () => {
