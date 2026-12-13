@@ -303,6 +303,17 @@ export function useWorkbench() {
     } else void loadRegions();
   }
   async function setRegion(region?: Region) {
+    if (selectedRegion.value?.code !== region?.code) {
+      // The replacement directory may be slow or fail. Don't leave old
+      // evidence or selectable events under the new region in the meantime.
+      eventDetail.value = undefined;
+      eventRevision.clear();
+      eventRows.value = [];
+      recentRows.value = [];
+      buckets.value = [];
+      if (mapTarget.value?.reason === 'focus' && !task.value)
+        mapTarget.value = undefined;
+    }
     selectedRegion.value = region;
     viewport = undefined;
     clearTimeout(viewportTimer);

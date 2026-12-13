@@ -226,6 +226,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
     rowConfig: { keyField: 'taskId' },
     scrollX: { enabled: true },
     scrollY: { enabled: true },
+    showOverflow: false,
     toolbarConfig: {
       custom: true,
       export: false,
@@ -736,12 +737,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .collection-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-}
-
-@media (max-width: 767px) {
-  :deep(.vxe-grid) {
-    min-width: 960px;
-  }
 }
 </style>

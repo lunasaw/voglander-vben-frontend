@@ -44,7 +44,9 @@ const roster=ref<Roster>();
 const names=ref<Record<string,string>>({});
 const selected=ref('');
 const filter=ref('');
-const failure=ref('');
+const actionFailure=ref('');
+const statusFailure=ref('');
+const failure=computed(()=>actionFailure.value || statusFailure.value);
 const mapAlert=ref('');
 const missingMapKey=ref(false);
 const routingUnavailable=ref(false);
@@ -153,12 +155,14 @@ async function updateRoster(s:Roster) {
 async function status(){
   if(reading)return;
   reading=true;
+  const target=runId.value;
   try{
     if(!roster.value) await updateRoster(await requestClient.get<Roster>(PREFIX,{suppressGlobalError:true}));
-    if(runId.value){
-      const target=runId.value;
+    if(runId.value!==target||!serving)return;
+    if(target){
       const result=await requestClient.get<Run>(`${PREFIX}/${target}`,{suppressGlobalError:true});
       if(runId.value!==target||!serving)return;
+      statusFailure.value=result.status==='failed' ? result.error??'任务未完成' : '';
       job.value=result;
       for(const known of result.events??[]){
         if(routeHit(known)&&!observedPoints.has(known.id)) void locate(known,false);
@@ -174,20 +178,21 @@ async function status(){
           active.value=last;
         }
       }
-      if(result.status==='failed')failure.value=result.error??'任务未完成';
-    }
-  }catch{failure.value='演练服务未启用或任务已经过期。';}
+    }else statusFailure.value='';
+  }catch{
+    if(serving&&runId.value===target)statusFailure.value='演练服务未启用或任务已经过期。';
+  }
   finally{reading=false;}
 }
 async function prepare(){
-  busy.value=true;failure.value='';
+  busy.value=true;actionFailure.value='';statusFailure.value='';
   try{
     await updateRoster(await requestClient.post<Roster>(`${PREFIX}/prepare`,{}));
-  }catch{failure.value='无法登记固定合成样本，请检查模型、素材和证据存储。';}
+  }catch{actionFailure.value='无法登记固定合成样本，请检查模型、素材和证据存储。';}
   finally{busy.value=false;}
 }
 async function start(){
-  busy.value=true;failure.value='';
+  busy.value=true;actionFailure.value='';statusFailure.value='';
   try{
     const r=await requestClient.post<{id:string}>(`${PREFIX}/search`,{subject:selected.value});
     runId.value=r.id;
@@ -204,7 +209,7 @@ async function start(){
     observedPoints.clear();
     requestedPins.clear();
     await status();
-  }catch{failure.value='任务创建失败，请稍后重试。';}
+  }catch{actionFailure.value='任务创建失败，请稍后重试。';}
   finally{busy.value=false;}
 }
 
