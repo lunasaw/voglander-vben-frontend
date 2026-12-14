@@ -1,10 +1,9 @@
 # 用 Apifox 导出离线浏览 Voglander
 
-从前端仓库根目录运行。先安装锁文件依赖，准备交接记录中的前端私有副本和 SHA-256。导出必须带有 `bindings`、`preview.routes`、`preview.login` 和 `preview.transitions`。只含接口定义的 OpenAPI 文件无法提供场景响应。
+从前端仓库根目录运行。默认使用[仓库内的 Apifox 快照](../apps/web-antd/tests/e2e/PAGES.md#冻结输入)。临时改用外部导出启动预览时，同时设置 `VOG_APIFOX_CONTRACT` 和 `VOG_APIFOX_SHA256`。导出必须带有 `bindings`、`preview.routes`、`preview.login` 和 `preview.transitions`。只含接口定义的 OpenAPI 文件无法提供场景响应。
 
 ```sh
-export VOG_APIFOX_CONTRACT="/path/to/fe/contract.json"
-export VOG_APIFOX_SHA256="<本次交接记录中的小写摘要>"
+pnpm install --frozen-lockfile
 pnpm test:offline
 pnpm dev:offline
 ```
@@ -15,4 +14,4 @@ pnpm dev:offline
 - 单进程模拟一个用户。登录重置内存状态。刷新、退出检查会话凭据，未带当前凭据的请求会进入拒绝场景。凭据均为合成值。
 - 每个操作选一个固定结果，已登记的写入会切换后续查询的规则。预览不保存自由编辑的数据，也不根据任意请求体、查询条件生成新结果。测试权限、筛选、分页、顺序和失败重试请用[页面套件](../apps/web-antd/tests/e2e/PAGES.md)与[组件套件](../apps/web-antd/tests/e2e/README.md)。
 - 事件流保持本地连接，图像、短录像、FLV 和静音音频可使用合成资源。导出规则中标记为 Base64 的原始媒体会在本机还原为字节。依赖实时媒体和设备的部分操作返回已登记的离线或拒绝响应。在线地图、外部头像、图标和真实音视频可能不可用。实网专项独立执行。
-- 新增请求应先在 Apifox 中核对实现、补齐场景并读回。用新版本导出，更新绑定和私有摘要，再运行检查。不要在仓库提交私有导出或新增内联响应。
+- 新增请求应先在 Apifox 中核对实现、补齐场景并读回。同一轮变更可合并[更新快照](../apps/web-antd/tests/e2e/PAGES.md#什么时候更新)，再运行检查。不要在仓库提交私有导出或新增内联响应。

@@ -152,7 +152,7 @@ function authorizedStream({ scenario, p }, item) {
 
 // Distinct selectors can share a URL. Their poll counters and clocks are
 // independent, keyed by the response IDs from the scenario.
-function requestEvidence({ p, scenario }, requests) {
+export function requestEvidence({ p, scenario }, requests) {
   if (!Array.isArray(requests))
     return { error: 'Unexpected request', evidence: [] };
   const queue = [...scenario.responses];

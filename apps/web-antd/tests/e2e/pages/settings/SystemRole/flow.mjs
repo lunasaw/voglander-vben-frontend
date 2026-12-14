@@ -1,4 +1,35 @@
+import { assertCapturedPager } from '../../../page-grid.mjs';
 import { controls } from '../helper.mjs';
+
+// The dismiss snapshot only covers the table. Check the surrounding pager
+// and the restored list without clicking, scrolling or reloading the grid.
+async function checkClosedList(ctx, trigger) {
+  const { expect, measure, calls, scenario, page } = ctx;
+  const { rows, writes } = controls(ctx);
+  await assertCapturedPager(ctx, scenario.id);
+  const focused = await trigger.evaluate(
+    (button) => document.activeElement === button,
+  );
+  measure('trigger-focused', focused);
+  expect(focused).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const pager = page.locator('.vxe-grid--pager-wrapper');
+  await expect(pager.locator('.vxe-pager--prev-btn')).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(pager.locator('.vxe-pager--next-btn')).toBeInViewport({
+    ratio: 1,
+  });
+
+  const { items } = ctx.readFixture('unassigned');
+  const records = await rows.allTextContents();
+  expect(records).toHaveLength(items.length);
+  for (const [index, role] of items.entries())
+    expect(records[index]).toContain(role.name);
+  expect(calls.map((call) => call.id)).toEqual(scenario.responses);
+  expect(writes()).toEqual([]);
+}
+
 export async function run(ctx) {
   const { expect, step, capture } = ctx;
   await controls(ctx).ready();
@@ -11,11 +42,18 @@ export async function run(ctx) {
       .getByRole('checkbox');
   const name = dialog.getByRole('textbox', { name: '角色名称' });
   const { scenario, calls } = ctx;
-  if (['dismiss', 'escape'].includes(ctx.scenario.id))
-    return controls(ctx).dismiss(
-      controls(ctx).button(ctx.page, /新增角色/),
-      name,
-    );
+  if (['dismiss', 'escape'].includes(scenario.id)) {
+    const trigger = controls(ctx).button(ctx.page, /新增角色/);
+    // Keep the original captures and focus checks in their existing step.
+    return controls({
+      ...ctx,
+      step: (title, dismiss) =>
+        step(title, async () => {
+          await dismiss();
+          await checkClosedList(ctx, trigger);
+        }),
+    }).dismiss(trigger, name);
+  }
   const edit = action(/修\s*改/);
   async function settled() {
     await expect

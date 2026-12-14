@@ -2,15 +2,15 @@ name: Voglander frontend quality
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, master]
   push:
-    branches: [dev, main]
+    branches: [dev, main, master]
 
 permissions:
   contents: read
 
 concurrency:
-  group: voglander-quality-${{ github.event.pull_request.number || github.ref }}
+  group: voglander-quality-${{ (github.base_ref == 'dev' || github.ref == 'refs/heads/dev') && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +42,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           pnpm test:pages:unit
+          pnpm test:offline
           if [[ "$GITHUB_EVENT_NAME" == push && "$BASE_SHA" =~ ^0{40}$ ]]; then
             echo 'First push to a new branch. Checking the current snapshot only.'
             pnpm test:pages:check

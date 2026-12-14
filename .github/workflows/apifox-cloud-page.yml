@@ -1,0 +1,84 @@
+name: Apifox page regression
+
+on:
+  pull_request:
+    branches: [dev, main, master]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      page:
+        description: 'Single page ID for a non-release branch. Release branches always run all pages.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# Every release gets its own run, including successive pushes to the same ref.
+jobs:
+  pages:
+    name: Apifox browser regression
+    if: >-
+      github.repository == 'lunasaw/voglander-vben-frontend' &&
+      !github.event.deleted &&
+      (github.base_ref != 'dev' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(github.event.pull_request.body, 'Page-ID:')))
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - name: Select release or single-page scope
+        run: node apps/web-antd/tests/e2e/apifox-cloud-scope.mjs
+      - name: Check selection, cloud rules and replay validation
+        run: node --test apps/web-antd/tests/e2e/apifox-cloud*.test.mjs
+      - name: Check release inventory and locked snapshot
+        if: env.PAGE_SCOPE == 'release'
+        run: |
+          pnpm test:offline
+          pnpm test:pages:check
+      - name: Fetch and verify online Apifox responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          file="$RUNNER_TEMP/cloud-pages.json"
+          hash=$(node apps/web-antd/tests/e2e/apifox-cloud.mjs fetch "$file" ${PAGE_ID:+"$PAGE_ID"})
+          [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
+          echo "VOG_APIFOX_CONTRACT=$file" >> "$GITHUB_ENV"
+          echo "VOG_APIFOX_SHA256=$hash" >> "$GITHUB_ENV"
+          printf 'Snapshot SHA-256 `%s`\n' "$hash" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build isolated web-antd
+        run: pnpm test:pages:build
+      - name: Match macOS native date controls to the zh-CN browser locale
+        shell: bash
+        run: |
+          set -euo pipefail
+          defaults write NSGlobalDomain AppleLanguages -array zh-Hans-CN en-US
+          defaults write NSGlobalDomain AppleLocale -string zh_CN
+          languages=$(defaults read NSGlobalDomain AppleLanguages | tr -d '[:space:]"')
+          locale=$(defaults read NSGlobalDomain AppleLocale)
+          echo "AppleLanguages=$languages AppleLocale=$locale"
+          [[ "$languages" == "(zh-Hans-CN,en-US)" && "$locale" == "zh_CN" ]]
+      - name: Replay selected pages on desktop and narrow screens
+        id: replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PAGE_SCOPE" in
+            release) pnpm test:pages:all --workers 2 ;;
+            single) pnpm test:pages "${PAGE_ID:?}" ;;
+            *) exit 1 ;;
+          esac
+      - name: Verify coverage and summarize without payloads
+        if: ${{ !cancelled() && (steps.replay.outcome == 'success' || steps.replay.outcome == 'failure') }}
+        shell: bash
+        run: node apps/web-antd/tests/e2e/apifox-cloud-report.mjs ${PAGE_ID:+"$PAGE_ID"}
+      - name: Remove temporary snapshot
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cloud-pages.json"

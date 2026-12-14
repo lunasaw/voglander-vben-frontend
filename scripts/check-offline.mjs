@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import process from 'node:process';
 // oxlint-disable-next-line vitest/no-import-node-test
 import test from 'node:test';
 
+import { loadApifox } from '../apps/web-antd/tests/e2e/apifox.mjs';
 import { offlineRouter } from './offline.mjs';
 
-const file = process.env.VOG_APIFOX_CONTRACT;
-const fixture = JSON.parse(readFileSync(file, 'utf8'));
-const router = () => offlineRouter(file, process.env.VOG_APIFOX_SHA256);
+const fixture = loadApifox();
+const router = () => offlineRouter();
 const mock = (key) =>
   fixture.mocks.find((item) => item.id === fixture.bindings[key]);
 const credentials = Object.fromEntries(

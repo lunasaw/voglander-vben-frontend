@@ -1,7 +1,11 @@
 {
   "version": 1,
   "deferredPages": {
+    "SyntheticFaceRoute": "本轮发布暂缓天眼演练",
     "TianyanWorkbench": "天眼工作台业务规则待确认",
+    "VisionOffline": "本轮发布暂缓视觉离线检索",
+    "VisionOnline": "本轮发布暂缓视觉在线检索",
+    "VisionPlugins": "本轮发布暂缓视觉插件管理",
     "VisionTasks": "视觉任务业务规则待确认"
   },
   "pages": [

@@ -228,7 +228,7 @@ if (
 ) {
   const file = process.env.VOG_APIFOX_CONTRACT;
   assert.ok(
-    file && process.env.VOG_APIFOX_SHA256,
+    file === undefined || (file && process.env.VOG_APIFOX_SHA256),
     'Set VOG_APIFOX_CONTRACT and VOG_APIFOX_SHA256',
   );
   const router = offlineRouter(file, process.env.VOG_APIFOX_SHA256);

@@ -10,41 +10,99 @@
 
 ## 冻结输入
 
-浏览器回放前，请将 `VOG_APIFOX_CONTRACT` 指向本轮前端持有的脱敏导出。填写交接记录中的 `VOG_APIFOX_SHA256` 可校验原始字节。导出需包含 Voglander 项目 6629203、分支 6336767、版本、接口、Mock 和 `bindings`。未提供导出、引用缺失、方法或路径不符时停止回放。清单、静态检查、构建、单测和预览选例可以独立运行。
+安装本机 Google Chrome，在前端仓库根目录使用 `package.json` 指定的 Node 和 pnpm。需要启用 pnpm 时可先运行 `corepack enable pnpm`。项目使用 pnpm 工作区的 `catalog:`，请用 pnpm 安装依赖。日常运行无需自行导出数据或配置本机 Mock 路径。
 
 ```sh
-export VOG_APIFOX_CONTRACT="/path/to/fe/contract.json"
-export VOG_APIFOX_SHA256="<交接记录中的小写 SHA-256>"
-node --test apps/web-antd/tests/e2e/apifox.test.mjs
+pnpm install --frozen-lockfile
+pnpm test:pages SystemDept
 ```
+
+页面、组件和离线预览默认使用 [Apifox 前端快照](apifox/contract.json)。[锁文件](apifox/lock.json)记录 Voglander 项目 6629203、分支 6336767、版本、原件和快照各自的 SHA-256。启动时校验锁与快照。校验失败、缺失绑定或方法路径不符时停止回放。`pnpm test:offline` 在本地和 CI 核对快照、已登记绑定及离线路由，无需浏览器。清单、预览选例和构建均可独立运行。
+
+临时验证另一份冻结原件时可显式设置 `VOG_APIFOX_CONTRACT`，建议同时设置其小写 SHA-256 `VOG_APIFOX_SHA256`。路径或摘要错误时直接失败。只设摘要时额外校验仓库快照，仍须通过锁校验。恢复默认输入前清除这两个环境变量。
+
+### 什么时候更新
+
+只有测试用到的接口、固定响应、场景绑定或离线路由有变化时才更新。一次迭代可合并多项变更，统一在 Apifox 修订、回读并冻结一次。仅修改界面、操作断言或未影响回放的接口时复用现有快照。
+
+1. 维护者只导入私有交接中已审核脱敏的 Voglander 归档，核对原始 SHA-256。导出需含 `endpoints`、禁用 Mock.js 和模板的 `mocks`、`bindings` 和 `preview`。完整导出留在仓库外。
+2. 在仓库根运行 `pnpm apifox:import <导出文件路径> <原件小写SHA256>`。脚本仅选取前端回放所需字段，保留响应体原始字符串。候选通过锁、绑定和预览检查后才覆盖同一组文件。
+3. 审查 `git diff -- apps/web-antd/tests/e2e/apifox`，核实变更范围和脱敏结果。运行 `pnpm test:offline` 和对应单页回归。同时审查同一原件生成的 [云端选择值索引](apifox-cloud-index.json)，将索引、快照和锁一起提交。禁止手改响应、索引和锁。
+
+### 绑定与报告
 
 页面用 `page:<页面 ID>:<响应 ID>` 选择规则，共享启动用 `bootstrap:<页面 ID>:<场景 ID>:<方法> <浏览器路径>`，组件用 `component:<组件 ID>:<响应 ID>`。显式登录或菜单场景优先。页面路径只剥离一层代理前缀，组件路径直接匹配。旧 `contract.json` 保留请求匹配、时序、二进制和静态资源及历史复现输入。当前运行器从冻结规则取 HTTP 状态、JSON 及携带业务消息的 SSE，禁止直接修改仓库响应。历史响应在 Apifox 有单独分类，回放成功仍须区分历史复现和正式契约。
 
-页面和组件的 `run.json` 均记录 `apifox.sha256` 及来源版本。页面 `results[].apifox` 和组件附件 `replay.json` 记录命中的绑定键及 Mock ID。页面的 `inputSha256` 继续用于本地操作和输入变动核对，不能代替导出摘要。
+页面和组件的 `run.json` 记录 `apifox.origin`（`bundled` 或 `external`）、来源版本、原件摘要 `apifox.exportSha256` 和实际读取文件的摘要 `apifox.sha256`。页面 `results[].apifox` 和组件附件 `replay.json` 记录命中的绑定键及 Mock ID。页面的 `inputSha256` 继续用于本地操作和输入变动核对，不能代替导出摘要。
 
 ## 管理端契约回归
 
 用含 `fix296`、`fix297`、`fix302` 和对应 `pair` 绑定的冻结导出运行 `pnpm test:pages:management`。沿用页面入口、隔离请求、生产构建与浏览器设置，按桌面和窄屏检查登录拒绝与恢复、角色授权加载、部门父级与横向操作、角色及用户和媒体节点的列表翻页。每项检查精确请求次数与顺序。操作、断言及整屏截图摘要保存在 `.page-reports/management-*/run.json`，同目录的截图用于双视口人工对照。原有页面的自动像素比对仍由 `pnpm test:pages <页面 ID>` 执行。
 
-## 一次迭代
+## GitHub Actions 在线回归
 
-单次功能迭代只运行目标页面，覆盖桌面和窄屏。以下以角色管理为例。切换菜单集合、增量或全量回归均按需选择。
+[页面工作流](../../../../.github/workflows/apifox-cloud-page.yml)与原有 [质量检查](../../../../.github/workflows/voglander-quality.yml)分开运行。日常单页 PR 在正文单独写一行，例如 `Page-ID: SystemDept`。只接受一个已登记且未暂缓的页面 ID。说明文字不作为命令执行。
+
+| 入口 | 浏览器范围 |
+| --- | --- |
+| 同仓库 PR 指向 `dev` | 按正文指定的页面执行。没有标记时跳过浏览器任务，错误或重复标记会报错 |
+| 推送到 `dev` | 保留质量检查，不重复回放 |
+| PR 指向 `main` 或 `master` | 每个发布候选运行全量，忽略单页标记 |
+| 推送到 `main` 或 `master` | 每次推送按该提交运行全量，包含合并结果和直接推送 |
+| 手动运行 | 主分支固定全量，其他分支必须填 `page` |
+
+测试从 Apifox 默认服务按所选场景获取固定响应，检查错误选择值、状态码、内容类型、规范化 JSON 或原始事件流。快照与同版脱敏输入不一致时失败。浏览器仅消费本次验证后的临时文件，不调用业务服务。索引绑定原件摘要，仓库快照有独立的锁，运行快照使用单独的 SHA-256。临时文件在任务结束时清理，公开摘要只列范围、结果和计数。
+
+回放按登记表和授权场景自动选取双视口。匿名入口、挂起的连接和重复读取会导致加载的绑定数和实际命中数不同。工作流逐场检查请求、预期响应、交互和截图，漏跑或视觉差异均失败。图片、完整报告和响应不上传。
+
+需要在本地核对在线输入时，从干净的前端仓库根运行以下单页示例。报告核验要求工作树中只有这一次页面运行记录。
 
 ```sh
-pnpm test:pages:list
-pnpm test:pages SystemRole --dry-run
-pnpm test:pages SystemRole
-pnpm test:pages:report
+(
+  set -eu
+  umask 077
+  work=$(mktemp -d)
+  trap 'rm -f "$work/pages.json" && rmdir "$work"' EXIT
+  export VOG_APIFOX_CONTRACT="$work/pages.json"
+  VOG_APIFOX_SHA256=$(node apps/web-antd/tests/e2e/apifox-cloud.mjs fetch "$VOG_APIFOX_CONTRACT" SystemDept)
+  export VOG_APIFOX_SHA256
+  pnpm test:pages SystemDept
+  node apps/web-antd/tests/e2e/apifox-cloud-report.mjs SystemDept
+)
 ```
+
+## 一次迭代
+
+日常小改动、单页功能迭代和缺陷修复，开发与独立 QA 在同一候选上各运行一次 `pnpm test:pages <PageId>`，覆盖目标页的桌面和窄屏常规场景。提交、提 PR 和合入 `dev` 都不自动追加菜单、目录、依赖页、增量、组件或全站回归，也不要求用 `--workers 2` 再跑一轮。保留 GitHub 必需检查。
+
+例如修改部门管理时，只运行以下命令。
+
+```sh
+pnpm test:pages SystemDept
+```
+
+### 主分支合并前
+
+仅在获准合入主分支时，合并前对候选版本运行全量页面回归，覆盖所有未暂缓的常规场景。前端主分支为 `main`，同时兼容前端仓的 `master` 分支。后端仓库的 `master` 独立管理。合并前核对当前候选的 `Apifox browser regression` 与 `verify` 均通过。合并后检查实际提交的运行结果。
+
+```sh
+pnpm test:pages:all --workers 2
+```
+
+发布回归的在线复跑需要在上面的单页示例中同时去掉取数和报告命令的页面 ID，并将中间的页面命令换为上述全量命令。
+
+### 手动命令速查
+
+以下命令供单独排查或专项验证使用。增量选页可能覆盖整站，使用前先加 `--dry-run` 核对范围。
 
 | 范围 | 命令 |
 | --- | --- |
+| 页面清单 | `pnpm test:pages:list` |
 | 单例双视口 | `pnpm test:pages BusinessSettings --case access-menu` |
 | 单页 | `pnpm test:pages BusinessSettings` |
 | 一级菜单集合 | `pnpm test:pages --menu System` |
 | 原业务域目录 | `pnpm test:pages --module settings` |
 | 按变更和依赖选页 | `pnpm test:pages:changed --base origin/dev` |
-| 全部未暂缓的常规场景 | `pnpm test:pages:all` |
 | 已知缺陷（有登记时） | `pnpm test:pages:bugs`，也可用 `--module settings` 或省略过滤条件 |
 | 页面、操作、场景、缺图和摘要 | `pnpm test:pages:list --json` |
 | 强制独立构建 | `pnpm test:pages:build` |
