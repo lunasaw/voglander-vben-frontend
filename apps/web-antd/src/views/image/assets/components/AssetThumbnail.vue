@@ -77,8 +77,11 @@ onMounted(() => {
     return;
   }
   observer = new IntersectionObserver(
-    ([entry]) => {
-      visible.value = Boolean(entry?.isIntersecting);
+    (entries) => {
+      // A layout shift can queue both exit and entry for this one thumbnail.
+      const latest = entries.at(-1);
+      if (!latest) return;
+      visible.value = latest.isIntersecting;
       if (visible.value) void loadCurrent();
       else releaseCurrent();
     },
