@@ -108,6 +108,7 @@ function run(mode, selected, context) {
     head: git(root, 'rev-parse', 'HEAD').trim(),
     dirty: Boolean(git(root, 'status', '--porcelain', '--untracked-files=all')),
     mode,
+    visual: mode === 'visual',
     ...context,
     selected: inputs,
     expectedTests: expected.length,
@@ -125,6 +126,7 @@ function run(mode, selected, context) {
   try {
     process.env.COMPONENT_IDS = selected.map((entry) => entry.id).join(',');
     process.env.COMPONENT_REPORT_DIR = dir;
+    process.env.COMPONENT_VISUAL = run.visual ? '1' : '0';
     process.env.COMPONENT_REPRODUCE_DEFECTS = reproduce ? '1' : '0';
     playwright('test', '--config', config);
     checkResults(read(join(dir, 'results.json')), expected);

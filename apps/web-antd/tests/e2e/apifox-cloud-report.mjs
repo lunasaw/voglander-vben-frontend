@@ -61,7 +61,6 @@ export function checkCoverage(plan, report) {
 
 function summarize(plan, report) {
   const { results } = report;
-  const images = results.flatMap((r) => r.images ?? []);
   const hits = results.flatMap((r) => r.apifox ?? []);
   const replay = new Set(
     hits.filter((hit) => hit.replayOnly).map((hit) => hit.mockId),
@@ -72,8 +71,7 @@ function summarize(plan, report) {
     `- Planned: ${plan.selected.length} pages, ${plan.scenarios.size} scenarios, ${plan.jobs.length} viewport checks`,
     `- Deferred: ${plan.deferredCases.length} scenarios`,
     `- Interactions passed: ${results.filter((r) => r.interaction === 'passed').length}/${plan.jobs.length}`,
-    `- Screens matched: ${results.filter((r) => r.visual === 'matched').length}/${plan.jobs.length}`,
-    `- Images matched: ${images.filter((img) => img.status === 'matched').length}/${images.length}`,
+    '- Functional replay only. Screenshots retained as evidence.',
     `- Replay-only rules excluded from contract evidence: ${replay.size}`,
     `- Responses: ${hits.length}, consumed ${new Set(hits.map((hit) => hit.key)).size} distinct bindings and ${new Set(hits.map((hit) => hit.mockId)).size} rules`,
     '',
@@ -82,12 +80,6 @@ function summarize(plan, report) {
     process.stdout.write(
       `${row.page} ${row.caseId} ${row.width} · ${row.status}\n`,
     );
-    for (const img of row.images ?? []) {
-      if (img.status !== 'matched')
-        process.stdout.write(
-          `Image ${img.name} · ${img.status} · pixels ${img.pixels ?? 'unknown'}\n`,
-        );
-    }
   }
   process.stdout.write(lines);
   if (process.env.GITHUB_STEP_SUMMARY)
@@ -111,6 +103,7 @@ if (import.meta.main) {
   summarize(plan, report);
   const snapshot = loadApifox();
   assert.equal(report.mode, page ? 'pages' : 'all');
+  assert.equal(report.replay, true, 'Expected functional replay');
   assert.equal(report.dirty, false);
   if (GITHUB_SHA) assert.equal(report.head, GITHUB_SHA);
   assert.equal(report.build.head, report.head);
