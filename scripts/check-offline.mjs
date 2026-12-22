@@ -88,3 +88,27 @@ await test('an opened evidence ticket resolves to local media', () => {
   assert.equal(media.status, 200);
   assert.match(media.contentType, /^image\//);
 });
+
+await test('device export and the downloaded CSV come from the shared Apifox release', () => {
+  const { dispatch } = router();
+  const submit = dispatch('POST', '/api/v1/device-exports');
+  assert.equal(submit?.status, 200);
+  assert.equal(submit.body.code, 0);
+  const file = dispatch('GET', '/api/v1/device-exports/1/file');
+  assert.equal(file?.status, 200);
+  assert.match(file.contentType, /^text\/csv/);
+  assert.ok(file.text.endsWith('\r\n'));
+  assert.equal(dispatch('POST', '/api/v1/device-exports/1/file'), undefined);
+});
+
+await test('new recording and region operations have offline responses', () => {
+  const { dispatch } = router();
+  for (const path of [
+    '/api/v1/recording-plans',
+    '/api/v1/recording-archives/list',
+    '/api/v1/recording-storage/1/policy',
+    '/api/v1/administrative-regions/coverage',
+  ]) {
+    assert.equal(dispatch('GET', path)?.status, 200, path);
+  }
+});

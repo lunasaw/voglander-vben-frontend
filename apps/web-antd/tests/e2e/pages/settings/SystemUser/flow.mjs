@@ -150,8 +150,11 @@ export async function run(ctx) {
       ).toBeVisible();
       await capture('rejected', dialog);
       await retry();
-      for (const call of calls.filter((c) => c.method === 'PUT'))
+      for (const call of calls.filter((c) => c.method === 'PUT')) {
         expect('password' in call.body).toBe(false);
+        expect('username' in call.body).toBe(false);
+        expect(call.body.id).toBe(ctx.readFixture('list').items[0].id);
+      }
       await expect(rows.first()).toContainText('东区复核');
       await expect(rows.last()).toContainText('西区巡检');
       await edit.click();

@@ -1,0 +1,83 @@
+name: Apifox contract
+
+on:
+  pull_request:
+    branches: [dev, main, master]
+  push:
+    branches: [dev, main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consistency:
+    name: Apifox cross-repository consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LOCAL: apps/web-antd/tests/e2e/apifox
+      PEER: voglander-web/src/test/resources/apifox/shared
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/setup-node
+      - name: Check the locked export, schema and offline bindings
+        run: |
+          pnpm test:offline
+          node --test scripts/freeze-apifox.test.mjs
+      - name: Select the corresponding contract
+        id: target
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TARGET: ${{ github.base_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            main|master) ref=master ;;
+            *) ref=dev ;;
+          esac
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # The default checkout is the PR merge commit with the base as its first parent.
+            test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+            if ! git diff --quiet "$BASE_SHA" HEAD -- "$LOCAL"; then
+              if [[ "$TARGET" == dev ]]; then
+                if ! git diff --quiet "$BASE_SHA" HEAD -- apps/web-antd/src; then
+                  echo "::error::Publish the contract separately before implementing it."
+                  exit 1
+                fi
+                # Both contract PRs can be verified before either one merges.
+                version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$LOCAL/lock.json")
+                [[ "$version" =~ ^vog-shared-[a-f0-9]{16}$ ]]
+                ref="contract/$version"
+              else
+                # Release PRs promote the contract already agreed on dev.
+                ref=dev
+              fi
+            fi
+          fi
+          echo "ref=refs/heads/$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: lunasaw/voglander
+          ref: ${{ steps.target.outputs.ref }}
+          path: peer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /voglander-web/src/test/resources/apifox/shared/contract.json
+            /voglander-web/src/test/resources/apifox/shared/lock.json
+      - name: Compare the actual files from both commits
+        run: |
+          set -euo pipefail
+          echo "Local $(git rev-parse HEAD), peer $(git -C peer rev-parse HEAD)"
+          for name in lock.json contract.json; do
+            a="$LOCAL/$name"
+            b="peer/$PEER/$name"
+            test -f "$a" && test ! -L "$a" || exit 1
+            test -f "$b" && test ! -L "$b" || exit 1
+            sha256sum "$a" "$b"
+            cmp -s "$a" "$b" || { echo "::error::Apifox $name differs across repositories"; exit 1; }
+          done

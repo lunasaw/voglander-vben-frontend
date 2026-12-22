@@ -31,6 +31,8 @@ pnpm test:report
 | 仅跑开发单测 | `pnpm test:components:unit DeviceCommandPanel`，可换模块或省略过滤条件 |
 | 打开指定报告 | `pnpm test:report .component-reports/<运行目录>`，默认最近一次 |
 
+普通组件回放按操作、权限、断言及请求消费验收。截图作为定位证据，默认不做像素比较。只有 `pnpm test:visual` 明确启动独立的视觉复验，仍使用原有基线和阈值。
+
 独立 QA 按 Issue 约定的范围在干净副本验证。检查 `.component-reports/<运行目录>/run.json` 的完整提交、`dirty=false`、组件、场景、视口、未覆盖文件和状态。每个组件的 `scenarioSha256` 为 UI 输入摘要，`contractSha256` 为公共契约原始字节的 SHA-256，纯事件组件为 null。保留同一目录的 `results.json`、`html/`、`artifacts/` 中的断言、截图、失败差异与 Trace。公开回执仅写脱敏摘要。运行间互不覆盖。
 
 ## 管理表单和设置面板怎么验

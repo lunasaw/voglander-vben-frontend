@@ -26,13 +26,23 @@ jobs:
       (github.base_ref != 'dev' ||
        (github.event.pull_request.head.repo.full_name == github.repository &&
         contains(github.event.pull_request.body, 'Page-ID:')))
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node
+      - name: Provide Chinese text for narrow-screen controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Text width affects which channel labels and controls can be clicked.
+          if ! fc-match -f '%{family}\n' 'Noto Sans CJK SC:lang=zh-cn' | grep -Fq 'Noto Sans CJK SC'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-match -f '%{family}\n' 'Noto Sans CJK SC:lang=zh-cn' | grep -F 'Noto Sans CJK SC'
       - name: Select release or single-page scope
         run: node apps/web-antd/tests/e2e/apifox-cloud-scope.mjs
       - name: Check selection, cloud rules and replay validation
@@ -55,17 +65,7 @@ jobs:
           printf 'Snapshot SHA-256 `%s`\n' "$hash" >> "$GITHUB_STEP_SUMMARY"
       - name: Build isolated web-antd
         run: pnpm test:pages:build
-      - name: Match macOS native date controls to the zh-CN browser locale
-        shell: bash
-        run: |
-          set -euo pipefail
-          defaults write NSGlobalDomain AppleLanguages -array zh-Hans-CN en-US
-          defaults write NSGlobalDomain AppleLocale -string zh_CN
-          languages=$(defaults read NSGlobalDomain AppleLanguages | tr -d '[:space:]"')
-          locale=$(defaults read NSGlobalDomain AppleLocale)
-          echo "AppleLanguages=$languages AppleLocale=$locale"
-          [[ "$languages" == "(zh-Hans-CN,en-US)" && "$locale" == "zh_CN" ]]
-      - name: Replay selected pages on desktop and narrow screens
+      - name: Replay interactions and contracts on desktop and narrow screens
         id: replay
         shell: bash
         run: |

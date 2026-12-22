@@ -25,6 +25,7 @@
         "path",
         "name",
         "path",
+        "path",
         "save",
         "updated"
       ],
@@ -50,6 +51,7 @@
         "name",
         "path",
         "name",
+        "path",
         "path",
         "reject",
         "name",

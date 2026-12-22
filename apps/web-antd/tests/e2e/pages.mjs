@@ -120,7 +120,7 @@ function menuSummary({ id, title, pages, caseCount }) {
 
 function plan(mode, argv, suite) {
   assert.ok(['all', 'bugs', 'changed', 'pages'].includes(mode), 'Unknown mode');
-  const { args, dry, caseId, workers } = parseOptions(mode, argv);
+  const { args, dry, caseId, visual, workers } = parseOptions(mode, argv);
   let delta = { base: null, changed: [] };
   if (mode === 'changed') {
     assert.ok(
@@ -173,6 +173,7 @@ function plan(mode, argv, suite) {
       mode,
       unmapped,
       workers,
+      replay: mode !== 'bugs' && !visual,
       caseId,
       menuId,
       deferredCases,
@@ -255,7 +256,9 @@ async function run(suite, access, { jobs, selected, context }, source) {
           ...callbacks,
         });
       };
-      const row = await executeJob(job, dir, play, compare);
+      const row = await executeJob(job, dir, play, compare, {
+        replay: context.replay,
+      });
       report.results[index] = row;
       if (row.disconnected) interrupted = true;
       saveReport(dir, report);
@@ -315,6 +318,7 @@ pnpm test:pages:bugs [<PageId> [--case <id>] | --menu <id> | --module <domain>]
 pnpm test:pages:changed [--base <frontend-ref>]
 pnpm test:pages:all
 单页需求直接指定 PageId。--menu 按一级菜单选集合。常规回归跳过暂缓页面和进入这些页面的场景。
+常规回放只验交互和契约。另加 --visual 才逐像素比图。
 上述浏览器入口支持 --dry-run 与 --workers 1|2，默认串行。
 pnpm test:pages:list [--json]
 pnpm test:pages:check [--base <frontend-ref>]
@@ -335,7 +339,8 @@ pnpm test:pages:report [directory]
   const source = currentSource(root);
   const suite = inspectPages(web, access.accessCases, {
     strictImages: mode === 'check',
-    readImages: mode !== 'bugs',
+    readImages:
+      mode === 'check' || mode === 'list' || args.includes('--visual'),
   });
   if (mode === 'list') return list(suite, args);
   if (mode === 'check') {

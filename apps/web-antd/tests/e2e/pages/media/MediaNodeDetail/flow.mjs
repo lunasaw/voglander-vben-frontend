@@ -116,7 +116,9 @@ export async function run(ctx) {
     // The value cell is wider than the mobile viewport. Check the text itself.
     const scroller = card(search).locator('.ant-table-body');
     await scroller.hover();
-    await page.mouse.wheel(-300, 0);
+    // A leftward wheel at the left edge can navigate back to node-A.
+    const offset = await scroller.evaluate((el) => el.scrollLeft);
+    if (offset > 0) await page.mouse.wheel(-Math.min(300, offset), 0);
     await expect
       .poll(() =>
         restored.evaluate((el) => {
@@ -130,6 +132,7 @@ export async function run(ctx) {
         }),
       )
       .toBe(true);
+    await expect(page).toHaveURL(/media\/node\/detail\/node-B/);
     await capture('config', card(search));
   });
   return undefined;

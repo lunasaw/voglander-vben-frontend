@@ -50,6 +50,7 @@ export async function run(ctx) {
     // The menu form scrolls inside a full-height drawer. Retain the viewport
     // and compare the focused field containing the draft.
     return controls(ctx).dismiss(create, title, title);
+  const permission = 'QA:DemoZone';
   const badge = input('徽章内容');
   await step('展开菜单，验证按钮和目录类型条件字段', async () => {
     await expect(rows.first()).toContainText('设备中心');
@@ -61,8 +62,10 @@ export async function run(ctx) {
     await dialog.getByText('按钮', { exact: true }).click();
     await expect(badge).toBeHidden();
     await expect(input('路由地址')).toBeHidden();
+    await expect(input('操作路径')).toBeVisible();
     await expect(input('权限标识')).toBeVisible();
     await dialog.getByText('目录', { exact: true }).click();
+    await expect(input('操作路径')).toBeHidden();
     await expect(
       dialog.getByRole('combobox', { name: '页面组件' }),
     ).toBeHidden();
@@ -86,6 +89,7 @@ export async function run(ctx) {
       ? '保存后刷新并核对新增项'
       : '失败保稿，修正标题后刷新树',
     async () => {
+      await input('权限标识').fill(permission);
       if (scenario.resolvedDefect) {
         await reject();
         await expect(badge).toHaveValue('试用');
@@ -94,6 +98,13 @@ export async function run(ctx) {
         await title.fill('演示目录');
       }
       await retry();
+      for (const call of ctx.calls.filter((c) => c.method === 'POST')) {
+        expect(call.body.authCode).toBe(permission);
+        expect(call.body.pid).toBe('0');
+        expect(call.body.status).toBe(1);
+        expect(call.body.name).toBe('DemoZone');
+        expect('activePath' in call.body).toBe(false);
+      }
       await expect(rows.filter({ hasText: '演示目录' })).toHaveCount(1);
       if (scenario.id === 'create') {
         await expect(rows).toHaveCount(6);

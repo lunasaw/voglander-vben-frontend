@@ -75,6 +75,7 @@
     "name": "菜单",
     "operation": "操作",
     "parent": "上级菜单",
+    "actionPath": "操作路径",
     "path": "路由地址",
     "status": "状态",
     "title": "菜单管理",

@@ -90,10 +90,16 @@ export function conclude(report, jobs) {
       (r) =>
         r.status === 'passed' &&
         r.interaction === 'passed' &&
-        r.visual === 'matched' &&
-        r.images.every(
-          (image) => image.compared === true && image.status === 'matched',
-        ),
+        (report.replay === true
+          ? r.visual === 'evidence' &&
+            r.images.every(
+              (image) =>
+                image.compared === false && image.status === 'evidence',
+            )
+          : r.visual === 'matched' &&
+            r.images.every(
+              (image) => image.compared === true && image.status === 'matched',
+            )),
     )
       ? 'passed'
       : 'failed';
@@ -290,10 +296,11 @@ export function render(report) {
   const rendering = env
     ? `<details><summary>Chrome ${escape(env.version)} · Playwright ${escape(env.playwrightVersion)} · Node ${escape(env.nodeVersion)} · ${escape(env.platform)}/${escape(env.arch)}</summary><p>渲染 SHA-256 ${escape(env.sha256)}</p><p>${escape(env.channel)} · ${escape(env.theme)} · DPR ${escape(env.deviceScaleFactor)} · ${escape(env.reducedMotion)} · ${escape(env.language)} · ${escape(env.timezone)} · ${escape(env.now)}</p><code>${escape(env.args.join(' '))}</code></details>`
     : '';
-  const scope =
-    report.mode === 'bugs'
-      ? '只回放缺陷。故障复现、对照和待复核均不计入常规通过。'
-      : '只运行常规用例。已知缺陷需单独复验。';
+  let scope = '视觉复验。已知缺陷需单独复验。';
+  if (report.mode === 'bugs')
+    scope = '只回放缺陷。故障复现、对照和待复核均不计入常规通过。';
+  else if (report.replay)
+    scope = '功能回放。截图仅留证，不做视觉验收。已知缺陷需单独复验。';
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>页面回归</title>
   <style>
     body{max-width:78rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 system-ui;color:#182332;overflow-wrap:anywhere}

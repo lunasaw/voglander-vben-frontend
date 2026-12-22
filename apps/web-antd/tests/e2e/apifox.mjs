@@ -54,6 +54,67 @@ export function loadBundledApifox(
   return readSnapshot(new URL('contract.json', directory), expected, lock);
 }
 
+export function checkSpec(spec, endpoints) {
+  const { definitions, operations } = spec;
+  assert.ok(
+    Object.keys(definitions).length,
+    'Missing shared schema definitions',
+  );
+  assert.equal(Object.keys(operations).length, endpoints.length);
+  const routes = new Set();
+  for (const { id, method, path } of endpoints) {
+    const op = operations[id];
+    assert.ok(
+      op?.requestBody && op.parameters && op.responses.length > 0,
+      `Missing schema for endpoint ${id}`,
+    );
+    const route = `${method.toUpperCase()} ${path}`;
+    assert.ok(!routes.has(route), `Duplicate operation ${route}`);
+    routes.add(route);
+  }
+  function visit(item) {
+    if (!item || typeof item !== 'object') return;
+    if (typeof item.$ref === 'string') {
+      const match = item.$ref.match(/^#\/definitions\/(\d+)$/);
+      assert.ok(
+        match && Object.hasOwn(definitions, match[1]),
+        'Unresolved shared schema reference',
+      );
+    }
+    for (const value of Object.values(item)) visit(value);
+  }
+  visit(spec);
+}
+
+export function checkMockStatuses(spec, endpoints, mocks) {
+  const operations = indexById(endpoints, 'endpoint');
+  for (const { id, apiDetailId, response, replayOnly } of mocks) {
+    const op = operations.get(apiDetailId);
+    assert.ok(op, `Unknown endpoint for Mock ${id}`);
+    if (replayOnly !== undefined) {
+      assert.ok(
+        ['fault', 'history', 'legacy', 'preview', 'projection'].includes(
+          replayOnly,
+        ),
+        `Unknown replay category for Mock ${id}`,
+      );
+      continue;
+    }
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        op.path,
+      )
+    )
+      continue;
+    assert.ok(
+      spec.operations[apiDetailId].responses.some(
+        (r) => r.code === response.code,
+      ),
+      `Undeclared HTTP status for Mock ${id} on ${op.method} ${op.path}`,
+    );
+  }
+}
+
 function readSnapshot(file, expected, lock) {
   const bytes = readFileSync(file);
   const sha256 = digest(bytes);
@@ -69,6 +130,7 @@ function readSnapshot(file, expected, lock) {
     mocks,
     preview,
     exportSha256,
+    spec,
   } = parseInput(bytes, 'Apifox export');
   if (lock) {
     assert.match(
@@ -92,6 +154,17 @@ function readSnapshot(file, expected, lock) {
       !Array.isArray(bindings),
     'Expected versioned Apifox bindings',
   );
+  // A cloud page projection only contains the selected replay rules.
+  if (lock) {
+    assert.match(version, /^vog-shared-[a-f0-9]{16}$/);
+    checkSpec(spec, endpoints);
+    checkMockStatuses(spec, endpoints, mocks);
+    assert.equal(
+      new Set(Object.values(bindings)).size,
+      mocks.length,
+      'Unbound shared Mock',
+    );
+  }
   const operations = indexById(endpoints, 'endpoint');
   const rules = indexById(mocks, 'Mock');
   const literal = new Set(
@@ -106,7 +179,7 @@ function readSnapshot(file, expected, lock) {
   function response(key, method, path) {
     assert.ok(Object.hasOwn(bindings, key), `Missing Apifox binding ${key}`);
     const mockId = bindings[key];
-    const { apiDetailId, response: r } = rules.get(mockId);
+    const { apiDetailId, response: r, replayOnly } = rules.get(mockId);
     const operation = operations.get(apiDetailId);
     assert.equal(
       operation.method.toUpperCase(),
@@ -129,12 +202,15 @@ function readSnapshot(file, expected, lock) {
     const contentType = r.headers?.find(
       (h) => h.key.toLowerCase() === 'content-type',
     )?.value;
-    const meta = { status: r.code, contentType, apifox: { key, mockId } };
+    const apifox = { key, mockId };
+    if (replayOnly) apifox.replayOnly = replayOnly;
+    const meta = { status: r.code, contentType, apifox };
     if (r.bodyType === 'raw') return { ...meta, text: r.bodyData };
     assert.equal(r.bodyType, 'json', `Unsupported Apifox body ${key}`);
     return { ...meta, body: parseInput(r.bodyData, key) };
   }
   return {
+    spec,
     source: {
       projectId,
       branchId,

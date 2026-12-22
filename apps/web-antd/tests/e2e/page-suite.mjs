@@ -931,6 +931,15 @@ export function checkMenu(registry, shared) {
 
 export function parseOptions(mode, argv) {
   const args = [...argv];
+  const visual = args.includes('--visual');
+  if (visual) {
+    assert.ok(
+      mode !== 'bugs' &&
+        args.indexOf('--visual') === args.lastIndexOf('--visual'),
+      'Invalid --visual',
+    );
+    args.splice(args.indexOf('--visual'), 1);
+  }
   const dry = args.includes('--dry-run');
   if (dry) args.splice(args.indexOf('--dry-run'), 1);
   function take(flag, fallback) {
@@ -960,7 +969,7 @@ export function parseOptions(mode, argv) {
         identifier(caseId),
       'Use <PageId> --case <caseId>',
     );
-  return { args, dry, caseId, workers: Number(workers) };
+  return { args, dry, caseId, visual, workers: Number(workers) };
 }
 
 // Keep result indexes stable even when the second context finishes first.

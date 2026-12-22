@@ -113,6 +113,13 @@ export async function run({
     await expect(heading).toContainText('资产详情');
     await closeButton.hover();
     await expect(closeButton).toBeInViewport({ ratio: 1 });
+    // The close button enters the viewport before the sliding panel's right edge.
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box ? box.x + box.width : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(width);
     const bounds = await dialog.boundingBox();
     const end = await closeButton.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);

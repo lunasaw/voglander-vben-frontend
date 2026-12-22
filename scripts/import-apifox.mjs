@@ -18,13 +18,14 @@ import {
   loadBundledApifox,
 } from '../apps/web-antd/tests/e2e/apifox.mjs';
 import { digest } from '../apps/web-antd/tests/e2e/page-suite.mjs';
+import { versionOf } from './freeze-apifox.mjs';
 
-const [file, expected] = process.argv.slice(2);
+const [file, expected, output] = process.argv.slice(2);
 assert.ok(
   file && /^[a-f0-9]{64}$/.test(expected),
-  'Usage: pnpm apifox:import <reviewed-export.json> <sha256>',
+  'Usage: pnpm apifox:import <reviewed-export.json> <sha256> [new-bundle-directory]',
 );
-const { source, endpoints, mocks, bindings, preview } = loadApifox(
+const { source, endpoints, mocks, bindings, preview, spec } = loadApifox(
   file,
   expected,
 );
@@ -35,8 +36,16 @@ const login = endpoints.find(
 );
 assert.ok(login, 'Missing Apifox login endpoint');
 
-// Select only fields used in the frontend. Never copy scripts, examples,
-// request variables or other private metadata from the full export.
+// Only accept the reviewed structural projection and fixed responses.
+assert.equal(
+  version,
+  versionOf({ projectId, branchId, endpoints, mocks, bindings, preview, spec }),
+  'Review a new freeze after modifying any input',
+);
+assert.ok(
+  spec?.operations && spec.definitions,
+  'Expected the shared Apifox schema',
+);
 const contract = {
   ...metadata,
   endpoints: endpoints.map(({ id, method, path, parameters }) => ({
@@ -50,7 +59,7 @@ const contract = {
       })),
     },
   })),
-  mocks: mocks.map(({ id, apiDetailId, conditions, response }) => {
+  mocks: mocks.map(({ id, apiDetailId, conditions, response, replayOnly }) => {
     const {
       code,
       bodyType,
@@ -66,6 +75,7 @@ const contract = {
     return {
       id,
       apiDetailId,
+      replayOnly,
       conditions: conditions
         .filter(
           (c) => apiDetailId === login.id && c.enable && c.location === 'body',
@@ -83,7 +93,7 @@ const contract = {
         bodyData,
         headers: headers
           .filter((h) =>
-            /^(?:content-type|content-transfer-encoding|x-fixture-sha256)$/i.test(
+            /^(?:content-type|content-transfer-encoding|content-disposition|cache-control|x-fixture-sha256)$/i.test(
               h.key,
             ),
           )
@@ -102,6 +112,7 @@ const contract = {
     })),
     transitions: preview.transitions.map(([write, read]) => [write, read]),
   },
+  spec,
 };
 
 const serialize = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -141,6 +152,13 @@ try {
       stdio: 'inherit',
     },
   );
+  if (output) {
+    mkdirSync(output, { mode: 0o700 });
+    for (const name of ['contract.json', 'lock.json'])
+      writeFileSync(join(output, name), readFileSync(join(stage, name)), {
+        flag: 'wx',
+      });
+  }
   for (const name of ['contract.json', 'lock.json'])
     renameSync(join(stage, name), join(directory, name));
   renameSync(join(stage, index), join(directory, '..', index));

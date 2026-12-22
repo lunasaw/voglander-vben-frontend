@@ -94,7 +94,11 @@ export function validate(index, snapshot) {
     const value = selectors[id];
     assert.ok(
       typeof value === 'string' &&
-        /^(?:fe37|fe-offline):[-\w:]+$/.test(value) &&
+        (/^(?:fe37|fe-offline):[-\w:]+$/.test(value) ||
+          (/^v287:pair:(?:align:\d+|gb:reject|role:(?:menus|updated))$/.test(
+            value,
+          ) &&
+            snapshot.bindings[value.slice(5)] === id)) &&
         !seen.has(value),
       `Missing or duplicate selector for Mock ${id}`,
     );
@@ -169,7 +173,7 @@ export function project(plan, bodies) {
   const operations = new Set();
   const mocks = snapshot.mocks
     .filter((m) => ids.has(m.id))
-    .map(({ id, apiDetailId, response }) => {
+    .map(({ id, apiDetailId, response, replayOnly }) => {
       operations.add(apiDetailId);
       const { code, bodyType, headers } = response;
       const bodyData = bodies.get(id);
@@ -181,6 +185,7 @@ export function project(plan, bodies) {
       return {
         id,
         apiDetailId,
+        replayOnly,
         response: { code, bodyType, bodyData, headers },
       };
     });
