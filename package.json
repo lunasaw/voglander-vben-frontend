@@ -45,6 +45,7 @@
     "commit": "czg",
     "dev": "turbo-run dev",
     "dev:offline": "node scripts/offline.mjs",
+    "apifox:freeze": "node scripts/freeze-apifox.mjs",
     "apifox:import": "node scripts/import-apifox.mjs",
     "test:offline": "node --test scripts/check-offline.mjs apps/web-antd/tests/e2e/apifox.test.mjs apps/web-antd/tests/e2e/apifox-lock.test.mjs",
     "dev:antd": "pnpm -F @vben/web-antd run dev",

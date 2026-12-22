@@ -23,11 +23,9 @@ pnpm test:pages SystemDept
 
 ### 什么时候更新
 
-只有测试用到的接口、固定响应、场景绑定或离线路由有变化时才更新。一次迭代可合并多项变更，统一在 Apifox 修订、回读并冻结一次。仅修改界面、操作断言或未影响回放的接口时复用现有快照。
+共享接口定义、字段结构、固定响应、场景绑定或预览路由变更时，按[契约发布流程](../../../../docs/apifox-contract.md)从 Apifox 原生导出和 Mock 清单生成冻结输入。新增业务先发布契约，再分别开发。纯交互和界面改动可复用已发布版本。
 
-1. 维护者只导入私有交接中已审核脱敏的 Voglander 归档，核对原始 SHA-256。导出需含 `endpoints`、禁用 Mock.js 和模板的 `mocks`、`bindings` 和 `preview`。完整导出留在仓库外。
-2. 在仓库根运行 `pnpm apifox:import <导出文件路径> <原件小写SHA256>`。脚本仅选取前端回放所需字段，保留响应体原始字符串。候选通过锁、绑定和预览检查后才覆盖同一组文件。
-3. 审查 `git diff -- apps/web-antd/tests/e2e/apifox`，核实变更范围和脱敏结果。运行 `pnpm test:offline` 和对应单页回归。同时审查同一原件生成的 [云端选择值索引](apifox-cloud-index.json)，将索引、快照和锁一起提交。禁止手改响应、索引和锁。
+审核后用 `pnpm apifox:import` 一次生成 [前端快照](apifox/contract.json)、[锁](apifox/lock.json)、[云端选择值索引](apifox-cloud-index.json)和后端可独立安装的发布包。每次检查 `pnpm test:offline` 和受影响的页面。完整原件留在仓库外，禁止手改样例、索引和锁。
 
 ### 绑定与报告
 
