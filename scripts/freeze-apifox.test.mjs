@@ -291,3 +291,23 @@ test('formal JSON responses satisfy declared fields, types, enums and nullabilit
   assert.ok(checked > 0);
   t.diagnostic(`${checked} formal JSON responses`);
 });
+
+test('successful component and preview bindings use complete contract responses', () => {
+  const mocks = new Map(snapshot.mocks.map((m) => [m.id, m]));
+  const routes = new Map(endpoints.map((e) => [e.id, e.path]));
+  for (const [key, id] of Object.entries(snapshot.bindings)) {
+    if (!/^(?:component|preview|sample):/.test(key)) continue;
+    const { apiDetailId, response, replayOnly } = mocks.get(id);
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        routes.get(apiDetailId),
+      )
+    )
+      continue;
+    if (!replayOnly || response.code >= 400) continue;
+    assert.ok(
+      response.bodyType === 'json' && JSON.parse(response.bodyData).code > 0,
+      key,
+    );
+  }
+});
