@@ -46,7 +46,7 @@ pnpm test:report
 
 ### 业务设置示例
 
-- 执行 `pnpm test:components AmapPanel`。以 [drawer-description、validation 和 save](components/AmapPanel/scenarios.json) 为例，`below` 核验说明位于标题下方，`focused` 检查焦点，`visible` 检查状态，`snapshot` 记录当时画面。执行器在用例末尾核对页面横向溢出。另看双视口实图，确认左对齐、说明换行、错误位置和按钮可达性。要增加新的自动断言，先补齐执行器、场景校验和测试。
+- 执行 `pnpm test:components AmapPanel`。以 [drawer-description、validation 和 save](components/AmapPanel/scenarios.json) 为例，`below` 核验说明位于标题下方，`focused` 检查焦点，`visible` 检查状态，`snapshot` 记录当时画面。执行器在用例末尾核对页面横向溢出。单独进行设计复核时才看双视口实图，确认左对齐、说明换行、错误位置和按钮可达性。要增加新的自动断言，先补齐执行器、场景校验和测试。
 - 验收[国标 SIP](../../src/views/system/business-settings/SipServerSettings.vue)时，先在 [组件清单](component-registry.json) 查找该面板和[业务设置整页](../../src/views/system/business-settings/index.vue)。若缺少登记，记录缺口并补充所需场景。通过实际分类入口切换国标 SIP 与 ONVIF 网络或插件管理，比较组标题与面板状态、参数分组和操作区，再检查编辑抽屉。高德路线用例通过只覆盖高德组件。SIP 的单测也不能证明页面切换或其视觉符合要求。
 
 ## 从历史资产补齐场景
@@ -64,7 +64,7 @@ pnpm test:report
 1. 在 [component-registry.json](component-registry.json) 登记唯一 `id`、`module`、`source`、`unit`、`dependencies` 和布尔 `contract`。源码路径相对 `apps/web-antd`。共享文件列到每一个使用方。保留原单测，新增业务组件补单测，Bug 修复先用相同输入重现。
 2. 在 [components](components/) 的隔离入口挂载真实组件及控件，使用合成输入。按组件名建目录，涉及 API 时按[接口 JSON Mock 规则](../../../../AGENTS.md#接口-json-mock)从 Apifox 的同版脱敏导出生成 `contract.json`，在 `scenarios.json` 声明 `"contract": "contract.json"` 并以有序 `responses` 引用契约场景 ID。禁用对外网络，未匹配、重复和未消费请求均须失败。仅发事件的控件不填写契约或响应队列。
 3. 为每个场景登记稳定 `id`、`props`、`steps`，至少一条业务断言和一项独立命名的 `snapshot`。用 `viewports` 声明桌面和窄屏。ID 和截图名仅用英文字母、数字、下划线和连字符。按适用性补充加载、空态、权限、失败、重试、键盘、焦点、取消、防重复和成功刷新。扩展动作时同步维护输入校验和浏览器执行器。
-4. 运行单组件。首次缺少基线时人工对照参照实图，确认后按 `snapshots/<name>-<width>x<height>.png` 提交。普通执行禁止写基线。设计调整需复核前后差异再替换。错误按同一场景登记 Bug，保留复现输入和复验条件。
+4. 运行单组件。在单独的首次基线登记中人工对照参照实图，确认后按 `snapshots/<name>-<width>x<height>.png` 提交。普通执行禁止写基线。设计调整需复核前后差异再替换。错误按同一场景登记 Bug，保留复现输入和复验条件。
 5. 将脚本、场景及已确认的基线随原 PR 提交。CI 运行清单、场景、快照存在性和执行器检查，核对新增业务 Vue 文件的登记。独立验收仍需实际浏览器报告。可在仓库根复跑静态检查。
 
 ```sh
@@ -97,4 +97,4 @@ node apps/web-antd/tests/region-capture-rule-browser.mjs
 node apps/web-antd/tests/regional-workbench-contract.mjs
 ```
 
-`vision-tasks-smoke.mjs` 检查已持久化的录像和可选的高德在线瓦片，单独用于隔离环境联调。其空地图故障使用冻结规则。离线验收使用 `pnpm test:pages VisionTasks`，不调用该实网脚本。
+`vision-tasks-smoke.mjs` 检查已持久化的录像和可选的高德在线瓦片，单独用于隔离环境联调。其空地图故障使用冻结规则。该页当前暂缓，常规离线验收不运行此页或实网脚本。解除暂缓后，按登记表用 `pnpm test:pages VisionTasks` 离线回放。
