@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 // oxlint-disable-next-line vitest/no-import-node-test
 import test from 'node:test';
 
+import { cloudPlan } from '../apps/web-antd/tests/e2e/apifox-cloud-plan.mjs';
 import { validate } from '../apps/web-antd/tests/e2e/apifox-cloud.mjs';
 import {
+  checkMockStatuses,
   checkSpec,
   loadBundledApifox,
 } from '../apps/web-antd/tests/e2e/apifox.mjs';
@@ -99,10 +101,10 @@ test('direct requestClient calls target a current Apifox method and path', async
       const { expression: client, name } = node.expression;
       if (
         !ts.isIdentifier(client) ||
-        !['requestClient', 'baseRequestClient'].includes(client.text)
+        !['baseRequestClient', 'requestClient'].includes(client.text)
       )
         return;
-      if (!['get', 'post', 'put', 'delete', 'patch'].includes(name.text))
+      if (!['delete', 'get', 'patch', 'post', 'put'].includes(name.text))
         return;
       const [url] = node.arguments;
       let path;
@@ -138,4 +140,174 @@ test('direct requestClient calls target a current Apifox method and path', async
       dynamic
     } dynamic calls need scenario coverage`,
   );
+});
+
+test('GB commands use the acknowledged and rejected responses from the controller', () => {
+  const path = '/api/v1/lab/client/platform/command';
+  const command = (id) =>
+    snapshot.response(`page:ProtocolLabGb28181:${id}`, 'POST', path);
+  const rejected = command('reject');
+  const accepted = command('retry');
+  assert.equal(rejected.status, 409);
+  assert.equal(rejected.body.code, 409);
+  assert.equal(accepted.status, 202);
+  assert.equal(accepted.body.code, 0);
+  assert.equal(accepted.body.data.accepted, true);
+  for (const row of [rejected, accepted])
+    assert.equal(row.apifox.replayOnly, undefined);
+  for (const id of [17_900_063, 17_900_064])
+    assert.equal(snapshot.mocks.find((m) => m.id === id).replayOnly, 'history');
+});
+
+test('fault injection remains replayable but cannot validate the backend', () => {
+  const item = snapshot.response(
+    'page:Analytics:failed',
+    'GET',
+    '/business-settings/startup-analysis',
+  );
+  assert.equal(item.status, 503);
+  assert.equal(item.apifox.replayOnly, 'history');
+  const route = snapshot.response(
+    'page:NationalDeviceMap:loaded',
+    'GET',
+    '/api/v1/device-map',
+  );
+  assert.equal(route.apifox.replayOnly, undefined);
+  assert.ok(route.body.data.devices.length > 0);
+  for (const pin of route.body.data.devices) {
+    assert.equal(typeof pin.startupExample, 'boolean');
+    assert.ok(pin.protocol);
+  }
+});
+
+test('active pages have a formal response for every endpoint and no historical successes', () => {
+  const { targets } = cloudPlan();
+  const formal = new Set();
+  const active = new Set();
+  for (const [key, { method, path }] of targets) {
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(path)
+    )
+      continue;
+    const entry = snapshot.response(key, method, path);
+    const route = `${method} ${path}`;
+    active.add(route);
+    if (!entry.apifox.replayOnly) formal.add(route);
+    else if (entry.apifox.replayOnly === 'history') {
+      assert.ok(entry.status >= 400 || entry.body?.code > 0, key);
+    }
+  }
+  assert.ok(active.size > 0);
+  assert.deepEqual(formal, active);
+});
+
+test('undeclared responses cannot be promoted from replay to the contract', () => {
+  const id = snapshot.bindings['page:Analytics:failed'];
+  const original = snapshot.mocks.find((m) => m.id === id);
+  assert.equal(original.replayOnly, 'history');
+  const promoted = { ...original, replayOnly: undefined };
+  assert.throws(
+    () => checkMockStatuses(spec, endpoints, [promoted]),
+    /Undeclared HTTP status/,
+  );
+});
+
+test('complete pages are separate from partial backend projections', () => {
+  const projection = snapshot.response(
+    'pair:role:list',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(projection.apifox.replayOnly, 'projection');
+  const list = snapshot.response(
+    'preview:468952829',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(list.apifox.replayOnly, undefined);
+  assert.equal(list.body.data.total, list.body.data.items.length);
+  const filtered = snapshot.response(
+    'filtered:role:list',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(filtered.body.data.total, 1);
+  assert.deepEqual(filtered.body.data.items, projection.body.data.items);
+});
+
+function checkFields(value, schema, path) {
+  const model = schema.$ref
+    ? spec.definitions[schema.$ref.split('/').at(-1)]
+    : schema;
+  assert.ok(model, path);
+  if (value === null) {
+    assert.ok(!model.type || model.nullable, path);
+    return;
+  }
+  if (model.type === 'array') assert.ok(Array.isArray(value), path);
+  else if (model.type === 'integer') assert.ok(Number.isInteger(value), path);
+  else if (model.type) {
+    assert.ok(!Array.isArray(value), path);
+    assert.equal(typeof value, model.type, path);
+  }
+  if (model.enum) assert.ok(model.enum.includes(value), path);
+  if (Array.isArray(value) && model.items)
+    for (const row of value) checkFields(row, model.items, `${path}[]`);
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of model.required ?? [])
+      assert.ok(Object.hasOwn(value, key), `${path}.${key}`);
+    for (const [key, child] of Object.entries(model.properties ?? {}))
+      if (Object.hasOwn(value, key))
+        checkFields(value[key], child, `${path}.${key}`);
+  }
+}
+
+test('formal JSON responses satisfy declared fields, types, enums and nullability', (t) => {
+  const active = new Set(
+    Object.entries(snapshot.bindings)
+      .filter(
+        ([key]) =>
+          !/^(?:page:(?:SyntheticFaceRoute|Vision\w+|TianyanWorkbench)|legacy:vision-tasks-smoke):/.test(
+            key,
+          ),
+      )
+      .map(([, id]) => id),
+  );
+  const byId = new Map(endpoints.map((e) => [e.id, e]));
+  let checked = 0;
+  for (const { id, apiDetailId, response, replayOnly } of snapshot.mocks) {
+    if (!active.has(id) || replayOnly || response.bodyType !== 'json') continue;
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        byId.get(apiDetailId).path,
+      )
+    )
+      continue;
+    const { responses } = spec.operations[apiDetailId];
+    const { schema: model } = responses.find((r) => r.code === response.code);
+    checkFields(JSON.parse(response.bodyData), model, `Mock ${id}`);
+    checked++;
+  }
+  assert.ok(checked > 0);
+  t.diagnostic(`${checked} formal JSON responses`);
+});
+
+test('successful component and preview bindings use complete contract responses', () => {
+  const mocks = new Map(snapshot.mocks.map((m) => [m.id, m]));
+  const routes = new Map(endpoints.map((e) => [e.id, e.path]));
+  for (const [key, id] of Object.entries(snapshot.bindings)) {
+    if (!/^(?:component|preview|sample):/.test(key)) continue;
+    const { apiDetailId, response, replayOnly } = mocks.get(id);
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        routes.get(apiDetailId),
+      )
+    )
+      continue;
+    if (!replayOnly || response.code >= 400) continue;
+    assert.ok(
+      response.bodyType === 'json' && JSON.parse(response.bodyData).code > 0,
+      key,
+    );
+  }
 });

@@ -24,34 +24,34 @@ function* leaves(items, key) {
 // Never publish example values, request data, processors or variable bindings.
 const keywords = new Set([
   '$ref',
-  'type',
-  'format',
-  'nullable',
-  'required',
-  'properties',
-  'items',
   'additionalProperties',
-  'enum',
-  'const',
-  'default',
   'allOf',
   'anyOf',
-  'oneOf',
-  'not',
-  'pattern',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
+  'const',
+  'default',
+  'enum',
   'exclusiveMaximum',
-  'multipleOf',
-  'minLength',
-  'maxLength',
-  'minItems',
+  'exclusiveMinimum',
+  'format',
+  'items',
+  'maximum',
   'maxItems',
-  'uniqueItems',
-  'minProperties',
+  'maxLength',
   'maxProperties',
+  'minimum',
+  'minItems',
+  'minLength',
+  'minProperties',
+  'multipleOf',
+  'not',
+  'nullable',
+  'oneOf',
+  'pattern',
+  'properties',
   'readOnly',
+  'required',
+  'type',
+  'uniqueItems',
   'writeOnly',
 ]);
 
@@ -65,7 +65,7 @@ export function schema(value) {
       result[key] = Object.fromEntries(
         Object.entries(v).map(([name, s]) => [name, schema(s)]),
       );
-    } else if (['enum', 'const', 'default'].includes(key)) {
+    } else if (['const', 'default', 'enum'].includes(key)) {
       result[key] = v;
     } else result[key] = schema(v);
   }
@@ -79,6 +79,36 @@ function parameters(rows = []) {
     type,
     schema: schema(s),
   }));
+}
+
+// These #287 steps compare a subset of rows against pre-existing system data.
+// Their total is asserted separately by the scenario and cannot be replayed as a page.
+const partialPages = new Set([
+  17_900_694, 17_900_696, 17_900_698, 17_900_700, 17_900_702, 17_900_704,
+  17_900_706, 17_900_860, 17_900_861, 17_900_862, 17_900_863, 17_900_864,
+  17_900_971, 17_900_972, 17_900_973, 17_900_974, 17_900_975, 17_900_976,
+  17_900_977, 17_900_979, 17_901_037,
+]);
+
+// Preserve Apifox provenance without publishing names, conditions or scripts.
+// Negative UI fixtures and unavailable media placeholders are never backend evidence.
+function replayKind(id, name, status, path) {
+  if (partialPages.has(id)) return 'projection';
+  if (
+    /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+      path,
+    ) ||
+    /(?:page|component):(?:SyntheticFaceRoute|TianyanWorkbench|Vision\w+):/.test(
+      name,
+    )
+  )
+    return undefined;
+  if (name.includes(' · 历史差异 · ')) return 'history';
+  if (/ · (?:前端防御|前端容错|容错注入)/u.test(name)) return 'fault';
+  if (name.startsWith('FE 离线 · 脚本回放 · ')) return 'legacy';
+  if (status === 503 && name.startsWith('FE 离线 · 手动预览 · '))
+    return 'preview';
+  return undefined;
 }
 
 function describe(api) {
@@ -168,6 +198,7 @@ export function freeze(project, inventory, prior, selections = {}) {
         );
         mocks.push({
           id: mockId,
+          replayOnly: replayKind(mockId, name, response.code, api.path),
           apiDetailId: id,
           conditions,
           response,
@@ -188,7 +219,26 @@ export function freeze(project, inventory, prior, selections = {}) {
     assert.ok(operations[op.id], `Missing previous endpoint ${op.id}`);
   }
   // Selections contain IDs only. Preview defaults must be chosen explicitly.
-  const bindings = { ...prior.bindings, ...selections };
+  const bindings = { ...prior.bindings };
+  for (const [key, id] of Object.entries(selections)) {
+    const original = bindings[key];
+    if (original !== undefined && original !== id) {
+      const next = rules.get(id);
+      assert.ok(next && !next.replayOnly, `Not a contract response for ${key}`);
+      assert.equal(next.apiDetailId, rules.get(original)?.apiDetailId, key);
+      // Retain each original binding for explicit historical reproduction.
+      bindings[`history:${original}:${key}`] = original;
+    }
+    bindings[key] = id;
+  }
+  // Superseded preview and synthetic media responses stay available for replay.
+  for (const [key, id] of Object.entries(bindings)) {
+    if (/^history:\d+:(?:preview|sample):/.test(key)) {
+      const rule = rules.get(id);
+      assert.ok(rule && key.startsWith(`history:${id}:`));
+      if (!rule.replayOnly) rule.replayOnly = 'history';
+    }
+  }
   const routes = [...prior.preview.routes];
   const existing = new Set(routes.map((r) => r.id));
   for (const { id, method, path } of endpoints) {

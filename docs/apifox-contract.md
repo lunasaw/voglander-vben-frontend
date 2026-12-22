@@ -34,16 +34,24 @@ git diff -- apps/web-antd/tests/e2e/apifox apps/web-antd/tests/e2e/apifox-cloud-
 
 `lock.json` 的 `exportSha256` 对应冻结输入，`sha256` 对应脱敏后的 `contract.json` 原始字节。把 `bundle` 和核准的快照摘要交给[后端导入器](https://github.com/lunasaw/voglander/blob/dev/docs/development/apifox-contract.md)。前端额外提交云端选择值索引。按接口 ID 查 `spec.operations` 中的请求、响应和参数，通过 `spec.definitions` 解析模型。已下线的接口与历史复现响应保留用于审计。
 
+## 区分正式响应和界面回放
+
+正式样例的 HTTP 状态必须在同一接口的响应定义中声明。历史差异、故障注入、旧脚本和不可用的预览占位响应带有 `replayOnly` 标记，只用于复现界面行为。后端读取器拒绝把这些响应作为契约断言。前端在回放报告中单列这类规则。覆盖路由和核对状态码不能代替实际请求、权限、业务字段和写后状态的验收。
+
+页面切换到同一接口的正式样例时，冻结工具保留 `history:<旧 Mock ID>:<原场景键>`。例如，国标目录下发失败用 `page:ProtocolLabGb28181:reject` 核对 HTTP 409，重试用 `page:ProtocolLabGb28181:retry` 核对 HTTP 202。图像采集用 `pair:image:invalidSchedule` 核对单次采集携带计划时间的拒绝响应。原有的任务重名提示只作界面回放。
+
+正式 JSON 按声明校验必填字段、类型、枚举和可空性，原始文件与流仍单独检查。旧脚本只选取部分行时，样例标记为 `projection`，仅供原场景结合数据库状态断言。单独验收分页接口要选择含 `items` 和 `total` 的完整样例。例如，`pair:role:list` 是旧场景中的角色片段，`filtered:role:list` 才是独立的单条筛选页。
+
 ## 跨仓 CI
 
 [Apifox cross-repository consistency](../.github/workflows/apifox-contract.yml) 只读检出对端契约文件，比较两个锁和两个快照的实际字节。检查在 PR、推送及手动触发时运行。无需 Apifox 密钥。页面发布回归另行验证云端选择值和响应。
 
-| 事件 | 对照的后端分支 |
-| --- | --- |
+| 事件                           | 对照的后端分支                      |
+| ------------------------------ | ----------------------------------- |
 | 目标为 dev 且修改共享文件的 PR | `contract/<lock.json 中的 version>` |
-| 普通 dev PR、dev 推送 | dev |
-| 带新契约的发布 PR | dev |
-| 其余发布 PR、发布分支推送 | master |
+| 普通 dev PR、dev 推送          | dev                                 |
+| 带新契约的发布 PR              | dev                                 |
+| 其余发布 PR、发布分支推送      | master                              |
 
 首次安装和以后升级时，在两仓各推送同名版本分支，分别向 dev 提交契约 PR。两端都合入之前保留两个版本分支。契约 PR 可带生成器和测试，不能混入应用实现。这样双方可在合并前互验，无需等待对方的功能代码。若先合入的一端遇到另一端尚未更新，等第二端合入后重跑该推送检查。分支保护需在仓库设置中将此检查列为必需项。
 
