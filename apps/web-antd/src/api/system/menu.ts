@@ -21,6 +21,19 @@ export namespace SystemMenuApi {
     'link',
     'button',
   ] as const;
+  /** 写入只使用 MenuReq 声明的字段，根节点可以不选择父级。 */
+  export interface MenuReq {
+    authCode: string;
+    component?: string;
+    meta: NonNullable<SystemMenu['meta']> & { title: string };
+    name: string;
+    path: string;
+    pid?: number | string;
+    redirect?: string;
+    status?: 0 | 1;
+    type: (typeof MenuTypes)[number];
+  }
+
   /** 系统菜单 */
   export interface SystemMenu {
     [key: string]: any;
@@ -120,17 +133,27 @@ async function isMenuPathExists(
 }
 
 // MenuResp uses numeric IDs. MenuReq uses a string and represents the root as '0'.
-function menuRequest(data: Omit<SystemMenuApi.SystemMenu, 'children' | 'id'>) {
-  return { ...data, pid: String(data.pid ?? '0') || '0' };
+function menuRequest(data: SystemMenuApi.MenuReq) {
+  const { authCode, component, meta, name, path, pid, redirect, status, type } =
+    data;
+  return {
+    authCode,
+    component,
+    meta,
+    name,
+    path,
+    pid: String(pid ?? '0') || '0',
+    redirect,
+    status,
+    type,
+  };
 }
 
 /**
  * 创建菜单
  * @param data 菜单数据
  */
-async function createMenu(
-  data: Omit<SystemMenuApi.SystemMenu, 'children' | 'id'>,
-) {
+async function createMenu(data: SystemMenuApi.MenuReq) {
   return requestClient.post('/system/menu', menuRequest(data));
 }
 
@@ -142,7 +165,7 @@ async function createMenu(
  */
 async function updateMenu(
   id: SystemMenuApi.SystemMenu['id'],
-  data: Omit<SystemMenuApi.SystemMenu, 'children' | 'id'>,
+  data: SystemMenuApi.MenuReq,
 ) {
   return requestClient.put(`/system/menu/${id}`, menuRequest(data));
 }

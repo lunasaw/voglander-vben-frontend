@@ -18,10 +18,16 @@ beforeEach(() => {
 
 describe('管理表单写入参数', () => {
   it('用户更新时以当前路径 ID 覆盖旧草稿中的 ID，不改写草稿', async () => {
-    const values = { id: 7, roleIds: [3], status: 1 as const };
+    const values = {
+      id: 7,
+      username: 'unchanged',
+      roleIds: [3],
+      status: 1 as const,
+    };
     await updateUser(8, values);
     expect(requestClient.put).toHaveBeenCalledWith('/user/8', {
-      ...values,
+      roleIds: values.roleIds,
+      status: 1,
       id: 8,
     });
     expect(values.id).toBe(7);
@@ -54,6 +60,18 @@ describe('管理表单写入参数', () => {
       pid: '10',
     });
     expect(draft.pid).toBe(10);
+  });
+
+  it('禁用菜单保留状态 0 与嵌套的激活路径，不传列表只读字段', async () => {
+    const meta = { ...menu.meta, activePath: '/fixture10' };
+    const draft = { ...menu, meta, status: 0 as const, id: 30, children: [] };
+    await updateMenu(30, draft);
+    expect(requestClient.put).toHaveBeenCalledWith('/system/menu/30', {
+      ...menu,
+      meta,
+      pid: '0',
+      status: 0,
+    });
   });
 
   it('区分登录角色名、用户详情角色对象和菜单数字 ID', () => {

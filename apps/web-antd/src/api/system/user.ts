@@ -112,7 +112,17 @@ async function updateUser(
   data: Omit<SystemUserApi.UserUpdateReq, 'id'>,
 ) {
   // UserUpdateReq is validated before the controller applies the path ID.
-  return requestClient.put<boolean>(`/user/${id}`, { ...data, id });
+  const { avatar, email, nickname, password, phone, roleIds, status } = data;
+  return requestClient.put<boolean>(`/user/${id}`, {
+    id,
+    avatar,
+    email,
+    nickname,
+    password,
+    phone,
+    roleIds,
+    status,
+  });
 }
 
 /**

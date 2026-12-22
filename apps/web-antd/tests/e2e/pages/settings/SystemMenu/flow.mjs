@@ -101,6 +101,9 @@ export async function run(ctx) {
       for (const call of ctx.calls.filter((c) => c.method === 'POST')) {
         expect(call.body.authCode).toBe(permission);
         expect(call.body.pid).toBe('0');
+        expect(call.body.status).toBe(1);
+        expect(call.body.name).toBe('DemoZone');
+        expect('activePath' in call.body).toBe(false);
       }
       await expect(rows.filter({ hasText: '演示目录' })).toHaveCount(1);
       if (scenario.id === 'create') {
