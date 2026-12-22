@@ -12,13 +12,13 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-import { versionOf } from './freeze-apifox.mjs';
 import { makeIndex } from '../apps/web-antd/tests/e2e/apifox-cloud.mjs';
 import {
   loadApifox,
   loadBundledApifox,
 } from '../apps/web-antd/tests/e2e/apifox.mjs';
 import { digest } from '../apps/web-antd/tests/e2e/page-suite.mjs';
+import { versionOf } from './freeze-apifox.mjs';
 
 const [file, expected, output] = process.argv.slice(2);
 assert.ok(
@@ -59,7 +59,7 @@ const contract = {
       })),
     },
   })),
-  mocks: mocks.map(({ id, apiDetailId, conditions, response }) => {
+  mocks: mocks.map(({ id, apiDetailId, conditions, response, replayOnly }) => {
     const {
       code,
       bodyType,
@@ -75,6 +75,7 @@ const contract = {
     return {
       id,
       apiDetailId,
+      replayOnly,
       conditions: conditions
         .filter(
           (c) => apiDetailId === login.id && c.enable && c.location === 'body',

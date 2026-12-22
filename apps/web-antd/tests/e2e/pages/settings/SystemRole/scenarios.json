@@ -16,7 +16,7 @@
       "kind": "interaction",
       "responses": ["many", "second"],
       "snapshots": ["second"],
-      "steps": ["核对两条不同记录", "翻到第二页，原记录消失"]
+      "steps": ["核对首页数据与总条数", "翻到第二页，原记录消失"]
     },
     {
       "id": "rename",

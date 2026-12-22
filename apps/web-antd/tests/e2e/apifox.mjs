@@ -86,6 +86,33 @@ export function checkSpec(spec, endpoints) {
   visit(spec);
 }
 
+export function checkMockStatuses(spec, endpoints, mocks) {
+  const operations = indexById(endpoints, 'endpoint');
+  for (const { id, apiDetailId, response, replayOnly } of mocks) {
+    const op = operations.get(apiDetailId);
+    assert.ok(op, `Unknown endpoint for Mock ${id}`);
+    if (replayOnly !== undefined) {
+      assert.ok(
+        ['fault', 'history', 'legacy', 'preview'].includes(replayOnly),
+        `Unknown replay category for Mock ${id}`,
+      );
+      continue;
+    }
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        op.path,
+      )
+    )
+      continue;
+    assert.ok(
+      spec.operations[apiDetailId].responses.some(
+        (r) => r.code === response.code,
+      ),
+      `Undeclared HTTP status for Mock ${id} on ${op.method} ${op.path}`,
+    );
+  }
+}
+
 function readSnapshot(file, expected, lock) {
   const bytes = readFileSync(file);
   const sha256 = digest(bytes);
@@ -129,6 +156,7 @@ function readSnapshot(file, expected, lock) {
   if (lock) {
     assert.match(version, /^vog-shared-[a-f0-9]{16}$/);
     checkSpec(spec, endpoints);
+    checkMockStatuses(spec, endpoints, mocks);
     assert.equal(
       new Set(Object.values(bindings)).size,
       mocks.length,
@@ -149,7 +177,7 @@ function readSnapshot(file, expected, lock) {
   function response(key, method, path) {
     assert.ok(Object.hasOwn(bindings, key), `Missing Apifox binding ${key}`);
     const mockId = bindings[key];
-    const { apiDetailId, response: r } = rules.get(mockId);
+    const { apiDetailId, response: r, replayOnly } = rules.get(mockId);
     const operation = operations.get(apiDetailId);
     assert.equal(
       operation.method.toUpperCase(),
@@ -172,7 +200,9 @@ function readSnapshot(file, expected, lock) {
     const contentType = r.headers?.find(
       (h) => h.key.toLowerCase() === 'content-type',
     )?.value;
-    const meta = { status: r.code, contentType, apifox: { key, mockId } };
+    const apifox = { key, mockId };
+    if (replayOnly) apifox.replayOnly = replayOnly;
+    const meta = { status: r.code, contentType, apifox };
     if (r.bodyType === 'raw') return { ...meta, text: r.bodyData };
     assert.equal(r.bodyType, 'json', `Unsupported Apifox body ${key}`);
     return { ...meta, body: parseInput(r.bodyData, key) };

@@ -73,13 +73,13 @@ export async function run(ctx) {
         // actually carries the grant in this scenario's response.
         const role = ctx
           .readFixture('list')
-          .items.find((item) => item.id === '21');
+          .items.find((item) => item.id === 21);
         expect(role.name).toBe('巡检专员');
-        expect(role.permissions).toEqual(['11']);
+        expect(role.permissions).toEqual([11]);
         const grant = ctx
           .readFixture('menus')
           .flatMap((item) => item.children ?? [])
-          .find((item) => item.id === '11');
+          .find((item) => item.id === 11);
         expect(grant.meta.title).toBe('设备查询');
         await capture('readback', dialog);
         const checked = await box('设备查询').isChecked();
@@ -107,7 +107,7 @@ export async function run(ctx) {
         const ids = calls.find((c) => c.id === 'selectionError').body
           .permissions;
         expect(Array.isArray(ids)).toBe(true);
-        if (ids.length > 0) expect(ids).toEqual(['12']);
+        if (ids.length > 0) expect(ids).toEqual([12]);
         expect(ids.length > 0 ? 'export' : 'empty').toBe('export');
       }
     });

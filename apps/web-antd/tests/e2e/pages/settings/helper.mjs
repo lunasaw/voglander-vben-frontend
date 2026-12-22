@@ -3,6 +3,7 @@ export function controls({
   expect,
   calls,
   scenario,
+  readFixture,
   measure,
   release,
   step,
@@ -149,22 +150,35 @@ export function controls({
   }
   async function list(user) {
     const name = user ? 'alpha' : '巡检专员';
+    if (scenario.id === 'paging') {
+      await step('核对首页数据与总条数', async () => {
+        const { items, total } = readFixture('many');
+        expect(total).toBe(21);
+        expect(items).toHaveLength(20);
+        await expect(rows).toHaveCount(20);
+        await expect(rows.first()).toContainText(name);
+        await expect(rows.last()).toContainText(user ? 'beta' : '报表专员');
+        const records = await rows.allTextContents();
+        for (const [index, item] of items.entries())
+          expect(records[index]).toContain(user ? item.username : item.name);
+      });
+      await step('翻到第二页，原记录消失', async () => {
+        await page.locator('.vxe-pager--next-btn').click();
+        await expect(rows).toHaveCount(1);
+        await expect(rows.first()).toContainText(user ? 'gamma' : '夜班专员');
+        expect(calls.find((c) => c.id === 'second').query).toMatchObject({
+          pageNum: '2',
+          pageSize: '20',
+        });
+        await capture('second', grid);
+      });
+      return true;
+    }
     await step('核对两条不同记录', async () => {
       await expect(rows).toHaveCount(2);
       await expect(rows.first()).toContainText(name);
       await expect(rows.last()).toContainText(user ? 'beta' : '报表专员');
     });
-    if (scenario.id === 'paging') {
-      await step('翻到第二页，原记录消失', async () => {
-        await page.locator('.vxe-pager--next-btn').click();
-        await expect(rows).toHaveCount(1);
-        await expect(rows.first()).toContainText(user ? 'gamma' : '夜班专员');
-        if (!user)
-          expect(calls.find((c) => c.id === 'second').query.pageNum).toBe('2');
-        await capture('second', grid);
-      });
-      return true;
-    }
     if (scenario.id === 'filter') {
       await step('输入无匹配条件并重置', async () => {
         const input = page

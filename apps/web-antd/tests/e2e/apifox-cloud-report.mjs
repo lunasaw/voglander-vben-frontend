@@ -63,6 +63,9 @@ function summarize(plan, report) {
   const { results } = report;
   const images = results.flatMap((r) => r.images ?? []);
   const hits = results.flatMap((r) => r.apifox ?? []);
+  const replay = new Set(
+    hits.filter((hit) => hit.replayOnly).map((hit) => hit.mockId),
+  );
   const lines = [
     '### Apifox page regression',
     '',
@@ -71,6 +74,7 @@ function summarize(plan, report) {
     `- Interactions passed: ${results.filter((r) => r.interaction === 'passed').length}/${plan.jobs.length}`,
     `- Screens matched: ${results.filter((r) => r.visual === 'matched').length}/${plan.jobs.length}`,
     `- Images matched: ${images.filter((img) => img.status === 'matched').length}/${images.length}`,
+    `- Replay-only rules excluded from contract evidence: ${replay.size}`,
     `- Responses: ${hits.length}, consumed ${new Set(hits.map((hit) => hit.key)).size} distinct bindings and ${new Set(hits.map((hit) => hit.mockId)).size} rules`,
     '',
   ].join('\n');

@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 // oxlint-disable-next-line vitest/no-import-node-test
 import test from 'node:test';
 
+import { cloudPlan } from '../apps/web-antd/tests/e2e/apifox-cloud-plan.mjs';
 import { validate } from '../apps/web-antd/tests/e2e/apifox-cloud.mjs';
 import {
+  checkMockStatuses,
   checkSpec,
   loadBundledApifox,
 } from '../apps/web-antd/tests/e2e/apifox.mjs';
@@ -99,10 +101,10 @@ test('direct requestClient calls target a current Apifox method and path', async
       const { expression: client, name } = node.expression;
       if (
         !ts.isIdentifier(client) ||
-        !['requestClient', 'baseRequestClient'].includes(client.text)
+        !['baseRequestClient', 'requestClient'].includes(client.text)
       )
         return;
-      if (!['get', 'post', 'put', 'delete', 'patch'].includes(name.text))
+      if (!['delete', 'get', 'patch', 'post', 'put'].includes(name.text))
         return;
       const [url] = node.arguments;
       let path;
@@ -137,5 +139,75 @@ test('direct requestClient calls target a current Apifox method and path', async
     `${checked.size} static operations, ${
       dynamic
     } dynamic calls need scenario coverage`,
+  );
+});
+
+test('GB commands use the acknowledged and rejected responses from the controller', () => {
+  const path = '/api/v1/lab/client/platform/command';
+  const command = (id) =>
+    snapshot.response(`page:ProtocolLabGb28181:${id}`, 'POST', path);
+  const rejected = command('reject');
+  const accepted = command('retry');
+  assert.equal(rejected.status, 409);
+  assert.equal(rejected.body.code, 409);
+  assert.equal(accepted.status, 202);
+  assert.equal(accepted.body.code, 0);
+  assert.equal(accepted.body.data.accepted, true);
+  for (const row of [rejected, accepted])
+    assert.equal(row.apifox.replayOnly, undefined);
+  for (const id of [17_900_063, 17_900_064])
+    assert.equal(snapshot.mocks.find((m) => m.id === id).replayOnly, 'history');
+});
+
+test('fault injection remains replayable but cannot validate the backend', () => {
+  const item = snapshot.response(
+    'page:Analytics:failed',
+    'GET',
+    '/business-settings/startup-analysis',
+  );
+  assert.equal(item.status, 503);
+  assert.equal(item.apifox.replayOnly, 'history');
+  const route = snapshot.response(
+    'page:NationalDeviceMap:loaded',
+    'GET',
+    '/api/v1/device-map',
+  );
+  assert.equal(route.apifox.replayOnly, undefined);
+  assert.ok(route.body.data.devices.length > 0);
+  for (const pin of route.body.data.devices) {
+    assert.equal(typeof pin.startupExample, 'boolean');
+    assert.ok(pin.protocol);
+  }
+});
+
+test('active pages have a formal response for every endpoint and no historical successes', () => {
+  const { targets } = cloudPlan();
+  const formal = new Set();
+  const active = new Set();
+  for (const [key, { method, path }] of targets) {
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(path)
+    )
+      continue;
+    const entry = snapshot.response(key, method, path);
+    const route = `${method} ${path}`;
+    active.add(route);
+    if (!entry.apifox.replayOnly) formal.add(route);
+    else if (entry.apifox.replayOnly === 'history') {
+      assert.ok(entry.status >= 400 || entry.body?.code > 0, key);
+    }
+  }
+  assert.ok(active.size > 0);
+  assert.deepEqual(formal, active);
+});
+
+test('undeclared responses cannot be promoted from replay to the contract', () => {
+  const id = snapshot.bindings['page:Analytics:failed'];
+  const original = snapshot.mocks.find((m) => m.id === id);
+  assert.equal(original.replayOnly, 'history');
+  const promoted = { ...original, replayOnly: undefined };
+  assert.throws(
+    () => checkMockStatuses(spec, endpoints, [promoted]),
+    /Undeclared HTTP status/,
   );
 });
