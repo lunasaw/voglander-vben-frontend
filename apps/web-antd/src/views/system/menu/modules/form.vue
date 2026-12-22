@@ -173,7 +173,7 @@ const schema: VbenFormSchema[] = [
       },
       triggerFields: ['type'],
     },
-    fieldName: 'activePath',
+    fieldName: 'meta.activePath',
     help: $t('system.menu.activePathHelp'),
     label: $t('system.menu.activePath'),
     rules: z
@@ -485,10 +485,9 @@ const [Drawer, drawerApi] = useVbenDrawer<SystemMenuApi.SystemMenu>({
 async function onSubmit() {
   const { valid } = await formApi.validate();
   if (valid) {
-    const data =
-      await formApi.getValues<
-        Omit<SystemMenuApi.SystemMenu, 'children' | 'id'>
-      >();
+    const data = await formApi.getValues<
+      SystemMenuApi.MenuReq & { actionPath?: string; linkSrc?: string }
+    >();
     if (!data.authCode?.trim()) {
       await formApi.setFieldError(
         'authCode',
@@ -497,7 +496,7 @@ async function onSubmit() {
       return;
     }
     if (data.type === 'button') {
-      data.path = data.actionPath.trim();
+      data.path = data.actionPath?.trim() ?? '';
     } else if (data.type === 'link') {
       data.meta = { ...data.meta, link: data.linkSrc };
     } else if (data.type === 'embedded') {

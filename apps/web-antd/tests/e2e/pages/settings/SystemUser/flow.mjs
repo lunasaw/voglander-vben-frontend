@@ -152,6 +152,7 @@ export async function run(ctx) {
       await retry();
       for (const call of calls.filter((c) => c.method === 'PUT')) {
         expect('password' in call.body).toBe(false);
+        expect('username' in call.body).toBe(false);
         expect(call.body.id).toBe(ctx.readFixture('list').items[0].id);
       }
       await expect(rows.first()).toContainText('东区复核');
