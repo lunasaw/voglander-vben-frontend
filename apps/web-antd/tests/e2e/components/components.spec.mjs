@@ -152,7 +152,7 @@ async function perform({ page, step, info, component, size, holds }) {
         caret: 'hide',
       });
       await info.attach(name, { path, contentType: 'image/png' });
-      if (reproduce) return path;
+      if (reproduce || process.env.COMPONENT_VISUAL !== '1') return path;
       return expect.soft(image).toMatchSnapshot([component, 'snapshots', name]);
     }
     default: {

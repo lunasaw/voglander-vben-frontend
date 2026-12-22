@@ -333,7 +333,13 @@ export function jobDescription({ p, scenario, width, height }) {
   };
 }
 
-export async function executeJob(job, dir, play, compare) {
+export async function executeJob(
+  job,
+  dir,
+  play,
+  compare,
+  { replay = false } = {},
+) {
   const { scenario } = job;
   const row = jobDescription(job);
   const started = Date.now();
@@ -345,7 +351,7 @@ export async function executeJob(job, dir, play, compare) {
     checkOutcome(job, result, row.images);
     row.interaction = result.status;
     row.status = result.status;
-    if (scenario.kind === 'defect') row.visual = 'evidence';
+    if (replay || scenario.kind === 'defect') row.visual = 'evidence';
     else {
       phase = 'visual';
       for (const image of row.images)

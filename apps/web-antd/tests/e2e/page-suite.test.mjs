@@ -173,7 +173,7 @@ function synthetic(t) {
   return { web, dir, input, inspect, registry };
 }
 
-test('registry, route, action, raw input digest and image checks reject silent data loss', (t) => {
+await test('registry, route, action, raw input digest and image checks reject silent data loss', (t) => {
   const { web, dir, input, inspect, registry } = synthetic(t);
   const first = inspect({ strictImages: true });
   assert.equal(planJobs(first.pages, false).length, 10);
@@ -219,7 +219,7 @@ test('registry, route, action, raw input digest and image checks reject silent d
   assert.throws(() => inspect(), /Route scope/);
 });
 
-test('selection is exact for a page, module or changed view, conservative elsewhere', (t) => {
+await test('selection is exact for a page, module or changed view, conservative elsewhere', (t) => {
   const { inspect } = synthetic(t);
   const { pages } = inspect();
   const select = (...args) =>
@@ -250,7 +250,7 @@ test('selection is exact for a page, module or changed view, conservative elsewh
   );
 });
 
-test('one page belongs to a single root menu, even across domains and nested menus', (t) => {
+await test('one page belongs to a single root menu, even across domains and nested menus', (t) => {
   const { input, inspect, registry } = synthetic(t);
   const { pages: initial } = inspect();
   assert.deepEqual(
@@ -321,7 +321,7 @@ test('one page belongs to a single root menu, even across domains and nested men
   }
 });
 
-test('deferred pages and cross-page cases stay in inventory but out of regular viewport counts', (t) => {
+await test('deferred pages and cross-page cases stay in inventory but out of regular viewport counts', (t) => {
   const { input, inspect, registry } = synthetic(t);
   for (const deferredPages of [null, [], { Unknown: '待定' }, { Books: ' ' }]) {
     input('registry.json', { ...registry, deferredPages });
@@ -418,7 +418,7 @@ function play(job, status = 'passed') {
   };
 }
 
-test('regular evidence is read-only and missing baselines or mismatches cannot pass', async (t) => {
+await test('regular evidence is read-only and missing baselines or mismatches cannot pass', async (t) => {
   const { inspect, dir } = synthetic(t);
   const job = planJobs(inspect().pages, false)[1];
   const file = join(dir, 'books/Books/snapshots/main-ready-390x844.png');
@@ -446,7 +446,7 @@ test('regular evidence is read-only and missing baselines or mismatches cannot p
   assert.equal(existsSync(file), false);
 });
 
-test('known defects have separate evidence, controls and outcomes, no acceptance or baseline comparison', async (t) => {
+await test('known defects have separate evidence, controls and outcomes, no acceptance or baseline comparison', async (t) => {
   const suite = synthetic(t).inspect({ readImages: false });
   const jobs = planJobs(suite.pages, true);
   const report = createReport(suite, { mode: 'bugs' }, suite.pages, jobs);
@@ -485,7 +485,7 @@ test('known defects have separate evidence, controls and outcomes, no acceptance
   assert.throws(() => conclude(report, jobs), /Missing/);
 });
 
-test('timeouts and skipped assertions fail without storing payloads', async (t) => {
+await test('timeouts and skipped assertions fail without storing payloads', async (t) => {
   const job = planJobs(synthetic(t).inspect().pages, true)[1];
   const timeout = await executeJob(
     job,
@@ -517,7 +517,7 @@ test('timeouts and skipped assertions fail without storing payloads', async (t) 
   }
 });
 
-test('only builds produced from matching source with unchanged files can be reused', (t) => {
+await test('only builds produced from matching source with unchanged files can be reused', (t) => {
   const cache = temporary(t);
   const source = { head: 'a', sourceSha256: 'source-a' };
   const compile = (_, dir) => {
@@ -550,7 +550,7 @@ test('only builds produced from matching source with unchanged files can be reus
   assert.equal(run(dirty, dirty, compile, true).reused, false);
 });
 
-test('single-case filters keep both widths and reject mixed page and defect selectors', (t) => {
+await test('single-case filters keep both widths and reject mixed page and defect selectors', (t) => {
   const { pages } = synthetic(t).inspect();
   const options = parseOptions('pages', [
     'Books',
@@ -564,9 +564,14 @@ test('single-case filters keep both widths and reject mixed page and defect sele
     args: ['Books'],
     workers: 2,
     dry: true,
+    visual: false,
     caseId: 'main',
   });
   assert.equal(parseOptions('all', []).workers, 1);
+  assert.equal(parseOptions('all', []).visual, false);
+  assert.equal(parseOptions('all', ['--visual']).visual, true);
+  assert.throws(() => parseOptions('all', ['--visual', '--visual']));
+  assert.throws(() => parseOptions('bugs', ['--visual']));
   const selected = selectPages(pages, options.args).selected;
   assert.deepEqual(
     planJobs(selected, false, options.caseId).map((j) => j.width),
@@ -583,7 +588,7 @@ test('single-case filters keep both widths and reject mixed page and defect sele
   assert.throws(() => parseOptions('changed', ['--case', 'main']));
 });
 
-test('two isolated workers preserve result order and stop assigning on browser disconnect', async () => {
+await test('two isolated workers preserve result order and stop assigning on browser disconnect', async () => {
   const jobs = ['a', 'b', 'c', 'd'];
   const results = [];
   const order = [];
@@ -619,7 +624,7 @@ test('two isolated workers preserve result order and stop assigning on browser d
   assert.deepEqual(started, ['a', 'b']);
 });
 
-test('evidence gate rejects skipped, reordered, pending or unscoped assertions', (t) => {
+await test('evidence gate rejects skipped, reordered, pending or unscoped assertions', (t) => {
   const job = planJobs(synthetic(t).inspect().pages, false)[0];
   const steps = ['open', 'assert', 'submit'];
   job.scenario = { ...job.scenario, steps };
@@ -650,7 +655,7 @@ test('evidence gate rejects skipped, reordered, pending or unscoped assertions',
     assert.throws(() => verify(change));
 });
 
-test('a cropped capture cannot claim full-viewport comparison and measurements stay visible', async (t) => {
+await test('a cropped capture cannot claim full-viewport comparison and measurements stay visible', async (t) => {
   const suite = synthetic(t).inspect();
   const jobs = planJobs([suite.pages[0]], false, 'main');
   const job = jobs[1];
@@ -698,7 +703,7 @@ test('a cropped capture cannot claim full-viewport comparison and measurements s
   assert.equal(bad.status, 'failed');
 });
 
-test('failure evidence keeps the active step, safe request template and missed steps', async (t) => {
+await test('failure evidence keeps the active step, safe request template and missed steps', async (t) => {
   const job = planJobs(synthetic(t).inspect().pages, false)[0];
   job.scenario = { ...job.scenario, steps: ['open', 'assert', 'submit'] };
   const run = async () => {
@@ -728,7 +733,7 @@ test('failure evidence keeps the active step, safe request template and missed s
   assert.doesNotMatch(JSON.stringify(row), /unsafe|private|localhost/);
 });
 
-test('new views need a route, an owner or an explicit reason, even for dynamic entries', (t) => {
+await test('new views need a route, an owner or an explicit reason, even for dynamic entries', (t) => {
   const suite = synthetic(t).inspect();
   suite.excluded = {};
   const view = 'src/views/books/New.vue';
@@ -767,7 +772,7 @@ test('new views need a route, an owner or an explicit reason, even for dynamic e
   audit();
 });
 
-test('a regular case cannot be hidden as a defect, even on a renamed page', (t) => {
+await test('a regular case cannot be hidden as a defect, even on a renamed page', (t) => {
   const { inspect, registry } = synthetic(t);
   const suite = inspect();
   suite.excluded = {};
@@ -805,7 +810,7 @@ test('a regular case cannot be hidden as a defect, even on a renamed page', (t) 
   audit();
 });
 
-test('hiding a visible route must account for lost generated access coverage', (t) => {
+await test('hiding a visible route must account for lost generated access coverage', (t) => {
   const { inspect, registry } = synthetic(t);
   const suite = inspect();
   const page = suite.pages[0];
@@ -837,7 +842,7 @@ test('hiding a visible route must account for lost generated access coverage', (
   audit();
 });
 
-test('no run, no screenshot and unconsumed response cannot pass', async (t) => {
+await test('no run, no screenshot and unconsumed response cannot pass', async (t) => {
   const { inspect, input } = synthetic(t);
   const suite = inspect();
   const jobs = planJobs([suite.pages[0]], false, 'main');
@@ -864,7 +869,7 @@ test('no run, no screenshot and unconsumed response cannot pass', async (t) => {
   assert.deepEqual(row.errors, ['Unused responses']);
 });
 
-test('reports omit raw route payloads, unknown requests and unapproved checkpoint values', async (t) => {
+await test('reports omit raw route payloads, unknown requests and unapproved checkpoint values', async (t) => {
   const suite = synthetic(t).inspect();
   suite.pages[0].route.menu.secret = 'private-menu';
   const jobs = planJobs(suite.pages, true);
@@ -889,7 +894,7 @@ test('reports omit raw route payloads, unknown requests and unapproved checkpoin
   assert.doesNotMatch(JSON.stringify(report) + render(report), /private-/);
 });
 
-test('startup retries one stalled renderer before any case, closing it before relaunch', async () => {
+await test('startup retries one stalled renderer before any case, closing it before relaunch', async () => {
   const log = [];
   const failures = [];
   const chromium = {
@@ -931,7 +936,7 @@ test('startup retries one stalled renderer before any case, closing it before re
   assert.equal(log.length, 3);
 });
 
-test('startup failure is bounded and sanitized, cancellation prevents relaunch', async () => {
+await test('startup failure is bounded and sanitized, cancellation prevents relaunch', async () => {
   const log = [];
   const chromium = {
     async launch() {
@@ -958,7 +963,7 @@ test('startup failure is bounded and sanitized, cancellation prevents relaunch',
   assert.equal(log.length, 1);
 });
 
-test('changed shared views select both registered owners and transitive Vue/TypeScript users', (t) => {
+await test('changed shared views select both registered owners and transitive Vue/TypeScript users', (t) => {
   const web = temporary(t);
   const src = (name, code) => save(join(web, 'src', name), code);
   const vue = (name, code) =>
@@ -1052,7 +1057,7 @@ test('changed shared views select both registered owners and transitive Vue/Type
   assert.deepEqual(select('other.vue'), ['Other', 'Dynamic']);
 });
 
-test('native timers require a registered reason and are reported on defects', (t) => {
+await test('native timers require a registered reason and are reported on defects', (t) => {
   const { inspect, input } = synthetic(t);
   const set = (regular, known) =>
     input('books/Books/scenarios.json', {
@@ -1077,7 +1082,7 @@ test('native timers require a registered reason and are reported on defects', (t
   assert.throws(() => inspect(), /unsupported timer mode/);
 });
 
-test('native timing on a permission case requires a dedicated issue and stays regular', (t) => {
+await test('native timing on a permission case requires a dedicated issue and stays regular', (t) => {
   const { inspect, input } = synthetic(t);
   const timingIssue = 'https://github.com/lunasaw/voglander/issues/268';
   const permission = {
@@ -1132,7 +1137,7 @@ test('native timing on a permission case requires a dedicated issue and stays re
   }
 });
 
-test('a fixed race retains its native clock and its original input evidence', (t) => {
+await test('a fixed race retains its native clock and its original input evidence', (t) => {
   const { inspect, input } = synthetic(t);
   const file = 'books/Books/scenarios.json';
   const { issue, subject, checkpoint, expected } = defect;
@@ -1176,7 +1181,7 @@ test('a fixed race retains its native clock and its original input evidence', (t
   assert.throws(audit, /Review changed defect inputs/);
 });
 
-test('offline peers require an explicit offer-only mode and accept no other setting', (t) => {
+await test('offline peers require an explicit offer-only mode and accept no other setting', (t) => {
   const { inspect, input } = synthetic(t);
   const set = (value) =>
     input('books/Books/scenarios.json', {
@@ -1193,7 +1198,7 @@ test('offline peers require an explicit offer-only mode and accept no other sett
   }
 });
 
-test('defects keep their page, checkpoint and expectation through explicit resolution', (t) => {
+await test('defects keep their page, checkpoint and expectation through explicit resolution', (t) => {
   const { inspect, input } = synthetic(t);
   const suite = inspect();
   const path = `${fixtures}books/Books/scenarios.json`;
@@ -1261,7 +1266,7 @@ test('defects keep their page, checkpoint and expectation through explicit resol
   assert.throws(() => inspect({ readImages: false }), /invalid resolvedDefect/);
 });
 
-test('reset cases bind two responses, subscriptions bind an allowed page, path and exact topics', async (t) => {
+await test('reset cases bind two responses, subscriptions bind an allowed page, path and exact topics', async (t) => {
   const { inspect, input } = synthetic(t);
   const shared = {
     version: 1,
@@ -1342,7 +1347,7 @@ test('reset cases bind two responses, subscriptions bind an allowed page, path a
   }
 });
 
-test('renamed view aliases and unresolved route modules require explicit review', (t) => {
+await test('renamed view aliases and unresolved route modules require explicit review', (t) => {
   const suite = synthetic(t).inspect();
   const file = 'src/router/routes/modules/books.ts';
   const source =
@@ -1365,7 +1370,7 @@ test('renamed view aliases and unresolved route modules require explicit review'
   audit(indirect);
 });
 
-test('defect evidence follows the case identity, referenced payloads and menu, not unrelated fixtures', (t) => {
+await test('defect evidence follows the case identity, referenced payloads and menu, not unrelated fixtures', (t) => {
   const { inspect } = synthetic(t);
   const suite = inspect();
   const page = suite.pages[0];
@@ -1446,7 +1451,7 @@ test('defect evidence follows the case identity, referenced payloads and menu, n
   assert.throws(() => audit(scenario), /Lost input review history/);
 });
 
-test('rendering evidence comes from the active test runner and excludes arbitrary process and launch data', (t) => {
+await test('rendering evidence comes from the active test runner and excludes arbitrary process and launch data', (t) => {
   const browser = { version: () => '147.0.1234.9' };
   const args = [
     '--disable-partial-raster',
@@ -1542,7 +1547,7 @@ test('rendering evidence comes from the active test runner and excludes arbitrar
   );
 });
 
-test('changed runtime and shared JSON run all pages, local flows and data select their owners and callers', (t) => {
+await test('changed runtime and shared JSON run all pages, local flows and data select their owners and callers', (t) => {
   const { pages } = synthetic(t).inspect();
   const select = (...files) =>
     selectPages(
@@ -1578,7 +1583,7 @@ test('changed runtime and shared JSON run all pages, local flows and data select
   );
 });
 
-test('poll intervals belong to one mandatory repeatable GET without a hold', (t) => {
+await test('poll intervals belong to one mandatory repeatable GET without a hold', (t) => {
   const { inspect, input } = synthetic(t);
   const nodes = {
     method: 'GET',
@@ -1628,7 +1633,7 @@ test('poll intervals belong to one mandatory repeatable GET without a hold', (t)
   );
 });
 
-test('extra polls have independent elapsed times, mandatory calls and sanitized failures', async (t) => {
+await test('extra polls have independent elapsed times, mandatory calls and sanitized failures', async (t) => {
   const { inspect, input } = synthetic(t);
   const nodes = {
     method: 'GET',
@@ -1722,7 +1727,7 @@ test('extra polls have independent elapsed times, mandatory calls and sanitized 
   assert.deepEqual(rawError.errors, ['Missing required poll']);
 });
 
-test('requirePoll binds a declared polling ID and remains part of the defect input', (t) => {
+await test('requirePoll binds a declared polling ID and remains part of the defect input', (t) => {
   const { input, inspect } = synthetic(t);
   const plain = { method: 'GET', path: '/nodes', body: [] };
   const nodes = { ...plain, repeat: true, pollIntervalMs: 10_000 };
@@ -1761,7 +1766,7 @@ test('requirePoll binds a declared polling ID and remains part of the defect inp
   );
 });
 
-test('the JSON inventory preserves declared order and reports extra transitive views separately', (t) => {
+await test('the JSON inventory preserves declared order and reports extra transitive views separately', (t) => {
   const { web, input, inspect } = synthetic(t);
   const explicit = ['src/views/z.ts', 'src/views/a.ts'];
   const extra = 'src/views/Leaf.vue';
@@ -1799,7 +1804,7 @@ test('the JSON inventory preserves declared order and reports extra transitive v
   );
 });
 
-test('script-free report prioritizes anomalous rows and preserves numeric, escaped evidence links', (t) => {
+await test('script-free report prioritizes anomalous rows and preserves numeric, escaped evidence links', (t) => {
   const suite = synthetic(t).inspect();
   const pages = suite.pages.slice(0, 2);
   const report = createReport(
@@ -1880,7 +1885,7 @@ test('script-free report prioritizes anomalous rows and preserves numeric, escap
   assert.match(html, /@media\(max-width:42rem\)/);
 });
 
-test('copyable reruns use only validated identifiers and the correct regular or defect runner', (t) => {
+await test('copyable reruns use only validated identifiers and the correct regular or defect runner', (t) => {
   const suite = synthetic(t).inspect();
   const pages = suite.pages.slice(0, 1);
   for (const bugs of [false, true]) {
@@ -1921,7 +1926,7 @@ test('copyable reruns use only validated identifiers and the correct regular or 
   }
 });
 
-test('cascade permits fractional toolbar layout but rejects actual scrolling and clipped controls', () => {
+await test('cascade permits fractional toolbar layout but rejects actual scrolling and clipped controls', () => {
   const state = {
     scrollTop: 0,
     scrollOverflow: 0,
@@ -1950,4 +1955,49 @@ test('cascade permits fractional toolbar layout but rejects actual scrolling and
     { activeBottom: 820.15 },
   ])
     assert.equal(fitsCascadeCard({ ...state, ...patch }), false);
+});
+
+await test('replay verifies every interaction without comparing image pixels', async (t) => {
+  const suite = synthetic(t).inspect();
+  const jobs = planJobs(suite.pages, false).slice(0, 2);
+  const report = createReport(
+    suite,
+    { mode: 'pages', replay: true },
+    suite.pages,
+    jobs,
+  );
+  const compare = () => assert.fail('unexpected pixel comparison');
+  for (const [i, job] of jobs.entries()) {
+    report.results[i] = await executeJob(
+      job,
+      temporary(t),
+      play(job),
+      compare,
+      { replay: true },
+    );
+    assert.equal(report.results[i].interaction, 'passed');
+    assert.equal(report.results[i].visual, 'evidence');
+    assert.equal(report.results[i].images[0].compared, false);
+  }
+  assert.equal(conclude(report, jobs), 'passed');
+  assert.equal(conclude({ ...report, replay: false }, jobs), 'failed');
+  const row = report.results[0];
+  row.interaction = 'failed';
+  assert.equal(conclude(report, jobs), 'failed');
+  row.interaction = 'passed';
+  row.images = [];
+  assert.equal(conclude(report, jobs), 'failed');
+  const job = jobs[0];
+  const failed = await executeJob(
+    job,
+    temporary(t),
+    async (cb) => ({
+      ...(await play(job)(cb)),
+      errors: ['Unused responses'],
+    }),
+    compare,
+    { replay: true },
+  );
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.interaction, 'failed');
 });
