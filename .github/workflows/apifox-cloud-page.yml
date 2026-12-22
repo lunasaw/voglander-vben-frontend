@@ -33,6 +33,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node
+      - name: Provide Chinese text for narrow-screen controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Text width affects which channel labels and controls can be clicked.
+          if ! fc-match -f '%{family}\n' 'Noto Sans CJK SC:lang=zh-cn' | grep -Fq 'Noto Sans CJK SC'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-match -f '%{family}\n' 'Noto Sans CJK SC:lang=zh-cn' | grep -F 'Noto Sans CJK SC'
       - name: Select release or single-page scope
         run: node apps/web-antd/tests/e2e/apifox-cloud-scope.mjs
       - name: Check selection, cloud rules and replay validation
