@@ -60,6 +60,7 @@
     "icon": "Icon",
     "activeIcon": "Active Icon",
     "activePath": "Active Path",
+    "actionPath": "Action Path",
     "path": "Route Path",
     "component": "Component",
     "status": "Status",

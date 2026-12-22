@@ -122,7 +122,7 @@ const schema: VbenFormSchema[] = [
     component: 'Input',
     dependencies: {
       show: (values) => {
-        return ['catalog', 'embedded', 'menu'].includes(values.type);
+        return ['catalog', 'embedded', 'link', 'menu'].includes(values.type);
       },
       triggerFields: ['type'],
     },
@@ -150,6 +150,20 @@ const schema: VbenFormSchema[] = [
             ]),
         },
       ),
+  },
+  {
+    // Buttons have no navigable route, but MenuReq still needs a unique path.
+    component: 'Input',
+    dependencies: {
+      show: (values) => values.type === 'button',
+      triggerFields: ['type'],
+    },
+    fieldName: 'actionPath',
+    label: $t('system.menu.actionPath'),
+    rules: z
+      .string()
+      .trim()
+      .min(1, $t('ui.formRules.required', [$t('system.menu.actionPath')])),
   },
   {
     component: 'Input',
@@ -244,9 +258,6 @@ const schema: VbenFormSchema[] = [
     dependencies: {
       rules: (values) => {
         return values.type === 'button' ? 'required' : null;
-      },
-      show: (values) => {
-        return ['button', 'catalog', 'embedded', 'menu'].includes(values.type);
       },
       triggerFields: ['type'],
     },
@@ -448,8 +459,11 @@ const [Drawer, drawerApi] = useVbenDrawer<SystemMenuApi.SystemMenu>({
   onConfirm: onSubmit,
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData();
-      if (data?.type === 'link') {
+      const row = drawerApi.getData();
+      const data = row && { ...row };
+      if (data?.type === 'button') {
+        data.actionPath = data.path;
+      } else if (data?.type === 'link') {
         data.linkSrc = data.meta?.link;
       } else if (data?.type === 'embedded') {
         data.linkSrc = data.meta?.iframeSrc;
@@ -471,17 +485,27 @@ const [Drawer, drawerApi] = useVbenDrawer<SystemMenuApi.SystemMenu>({
 async function onSubmit() {
   const { valid } = await formApi.validate();
   if (valid) {
-    drawerApi.lock();
     const data =
       await formApi.getValues<
         Omit<SystemMenuApi.SystemMenu, 'children' | 'id'>
       >();
-    if (data.type === 'link') {
+    if (!data.authCode?.trim()) {
+      await formApi.setFieldError(
+        'authCode',
+        $t('ui.formRules.required', [$t('system.menu.authCode')]),
+      );
+      return;
+    }
+    if (data.type === 'button') {
+      data.path = data.actionPath.trim();
+    } else if (data.type === 'link') {
       data.meta = { ...data.meta, link: data.linkSrc };
     } else if (data.type === 'embedded') {
       data.meta = { ...data.meta, iframeSrc: data.linkSrc };
     }
+    delete data.actionPath;
     delete data.linkSrc;
+    drawerApi.lock();
     try {
       await (formData.value?.id
         ? updateMenu(formData.value.id, data)
