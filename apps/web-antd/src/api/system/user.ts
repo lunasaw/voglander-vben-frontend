@@ -8,14 +8,11 @@ export namespace SystemUserApi {
     [key: string]: any;
     id: number;
     username: string;
-    nickname?: string;
-    email?: string;
-    phone?: string;
     avatar?: string;
-    status: 0 | 1;
-    roles?: SystemRoleApi.SystemRole[];
-    createTime?: string;
-    updateTime?: string;
+    desc?: string;
+    homePath?: string;
+    realName?: string;
+    roles?: string[];
   }
 
   /** 用户详情 */
@@ -29,8 +26,10 @@ export namespace SystemUserApi {
     avatar?: string;
     status: 0 | 1;
     roles?: SystemRoleApi.SystemRole[];
-    createTime?: string;
-    updateTime?: string;
+    createTime?: number;
+    lastLoginTime?: null | number;
+    roleIds?: number[];
+    updateTime?: number;
   }
 
   /** 用户列表响应 */
@@ -47,6 +46,7 @@ export namespace SystemUserApi {
     email?: string;
     phone?: string;
     avatar?: string;
+    roleIds?: number[];
     status: 0 | 1;
   }
 
@@ -58,6 +58,7 @@ export namespace SystemUserApi {
     email?: string;
     phone?: string;
     avatar?: string;
+    roleIds?: number[];
     status: 0 | 1;
   }
 
@@ -110,7 +111,8 @@ async function updateUser(
   id: number,
   data: Omit<SystemUserApi.UserUpdateReq, 'id'>,
 ) {
-  return requestClient.put<boolean>(`/user/${id}`, data);
+  // UserUpdateReq is validated before the controller applies the path ID.
+  return requestClient.put<boolean>(`/user/${id}`, { ...data, id });
 }
 
 /**

@@ -5,7 +5,9 @@ import { requestClient } from '#/api/request';
 export namespace SystemRoleApi {
   export interface SystemRole {
     [key: string]: any;
-    id: string;
+    createTime?: number;
+    id: number | string;
+    updateTime?: number;
     name: string;
     permissions: Array<number | string>;
     remark?: string;
@@ -38,7 +40,7 @@ async function createRole(data: Omit<SystemRoleApi.SystemRole, 'id'>) {
  * @param data 角色数据
  */
 async function updateRole(
-  id: string,
+  id: SystemRoleApi.SystemRole['id'],
   data: Omit<SystemRoleApi.SystemRole, 'id'>,
 ) {
   return requestClient.put(`/system/role/${id}`, data);
@@ -48,7 +50,7 @@ async function updateRole(
  * 删除角色
  * @param id 角色 ID
  */
-async function deleteRole(id: string) {
+async function deleteRole(id: SystemRoleApi.SystemRole['id']) {
   return requestClient.delete(`/system/role/${id}`);
 }
 

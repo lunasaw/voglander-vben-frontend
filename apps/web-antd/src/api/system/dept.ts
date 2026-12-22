@@ -4,15 +4,24 @@ export namespace SystemDeptApi {
   export interface DeptReq {
     name: string;
     parentId?: string;
+    sortOrder?: number;
+    leader?: string;
+    phone?: string;
+    email?: string;
     remark?: string;
     status: 0 | 1;
   }
 
   export interface SystemDept {
     [key: string]: any;
-    children?: SystemDept[];
+    children?: null | SystemDept[];
+    createTime?: number;
     id: string;
     parentId?: string;
+    sortOrder?: number;
+    leader?: string;
+    phone?: null | string;
+    email?: null | string;
     name: string;
     remark?: string;
     status: 0 | 1;
