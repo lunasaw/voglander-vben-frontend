@@ -211,3 +211,83 @@ test('undeclared responses cannot be promoted from replay to the contract', () =
     /Undeclared HTTP status/,
   );
 });
+
+test('complete pages are separate from partial backend projections', () => {
+  const projection = snapshot.response(
+    'pair:role:list',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(projection.apifox.replayOnly, 'projection');
+  const list = snapshot.response(
+    'preview:468952829',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(list.apifox.replayOnly, undefined);
+  assert.equal(list.body.data.total, list.body.data.items.length);
+  const filtered = snapshot.response(
+    'filtered:role:list',
+    'GET',
+    '/system/role/list',
+  );
+  assert.equal(filtered.body.data.total, 1);
+  assert.deepEqual(filtered.body.data.items, projection.body.data.items);
+});
+
+function checkFields(value, schema, path) {
+  const model = schema.$ref
+    ? spec.definitions[schema.$ref.split('/').at(-1)]
+    : schema;
+  assert.ok(model, path);
+  if (value === null) {
+    assert.ok(!model.type || model.nullable, path);
+    return;
+  }
+  if (model.type === 'array') assert.ok(Array.isArray(value), path);
+  else if (model.type === 'integer') assert.ok(Number.isInteger(value), path);
+  else if (model.type) {
+    assert.ok(!Array.isArray(value), path);
+    assert.equal(typeof value, model.type, path);
+  }
+  if (model.enum) assert.ok(model.enum.includes(value), path);
+  if (Array.isArray(value) && model.items)
+    for (const row of value) checkFields(row, model.items, `${path}[]`);
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of model.required ?? [])
+      assert.ok(Object.hasOwn(value, key), `${path}.${key}`);
+    for (const [key, child] of Object.entries(model.properties ?? {}))
+      if (Object.hasOwn(value, key))
+        checkFields(value[key], child, `${path}.${key}`);
+  }
+}
+
+test('formal JSON responses satisfy declared fields, types, enums and nullability', (t) => {
+  const active = new Set(
+    Object.entries(snapshot.bindings)
+      .filter(
+        ([key]) =>
+          !/^(?:page:(?:SyntheticFaceRoute|Vision\w+|TianyanWorkbench)|legacy:vision-tasks-smoke):/.test(
+            key,
+          ),
+      )
+      .map(([, id]) => id),
+  );
+  const byId = new Map(endpoints.map((e) => [e.id, e]));
+  let checked = 0;
+  for (const { id, apiDetailId, response, replayOnly } of snapshot.mocks) {
+    if (!active.has(id) || replayOnly || response.bodyType !== 'json') continue;
+    if (
+      /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
+        byId.get(apiDetailId).path,
+      )
+    )
+      continue;
+    const { responses } = spec.operations[apiDetailId];
+    const { schema: model } = responses.find((r) => r.code === response.code);
+    checkFields(JSON.parse(response.bodyData), model, `Mock ${id}`);
+    checked++;
+  }
+  assert.ok(checked > 0);
+  t.diagnostic(`${checked} formal JSON responses`);
+});

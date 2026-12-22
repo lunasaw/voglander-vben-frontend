@@ -93,7 +93,9 @@ export function checkMockStatuses(spec, endpoints, mocks) {
     assert.ok(op, `Unknown endpoint for Mock ${id}`);
     if (replayOnly !== undefined) {
       assert.ok(
-        ['fault', 'history', 'legacy', 'preview'].includes(replayOnly),
+        ['fault', 'history', 'legacy', 'preview', 'projection'].includes(
+          replayOnly,
+        ),
         `Unknown replay category for Mock ${id}`,
       );
       continue;

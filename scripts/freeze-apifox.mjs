@@ -81,9 +81,19 @@ function parameters(rows = []) {
   }));
 }
 
+// These #287 steps compare a subset of rows against pre-existing system data.
+// Their total is asserted separately by the scenario and cannot be replayed as a page.
+const partialPages = new Set([
+  17_900_694, 17_900_696, 17_900_698, 17_900_700, 17_900_702, 17_900_704,
+  17_900_706, 17_900_860, 17_900_861, 17_900_862, 17_900_863, 17_900_864,
+  17_900_971, 17_900_972, 17_900_973, 17_900_974, 17_900_975, 17_900_976,
+  17_900_977, 17_900_979, 17_901_037,
+]);
+
 // Preserve Apifox provenance without publishing names, conditions or scripts.
 // Negative UI fixtures and unavailable media placeholders are never backend evidence.
-function replayKind(name, status, path) {
+function replayKind(id, name, status, path) {
+  if (partialPages.has(id)) return 'projection';
   if (
     /\/(?:synthetic-vision|vision|vision-evidence|tianyan)(?:\/|$)/.test(
       path,
@@ -188,7 +198,7 @@ export function freeze(project, inventory, prior, selections = {}) {
         );
         mocks.push({
           id: mockId,
-          replayOnly: replayKind(name, response.code, api.path),
+          replayOnly: replayKind(mockId, name, response.code, api.path),
           apiDetailId: id,
           conditions,
           response,
@@ -220,6 +230,14 @@ export function freeze(project, inventory, prior, selections = {}) {
       bindings[`history:${original}:${key}`] = original;
     }
     bindings[key] = id;
+  }
+  // Superseded preview and synthetic media responses stay available for replay.
+  for (const [key, id] of Object.entries(bindings)) {
+    if (/^history:\d+:(?:preview|sample):/.test(key)) {
+      const rule = rules.get(id);
+      assert.ok(rule && key.startsWith(`history:${id}:`));
+      if (!rule.replayOnly) rule.replayOnly = 'history';
+    }
   }
   const routes = [...prior.preview.routes];
   const existing = new Set(routes.map((r) => r.id));

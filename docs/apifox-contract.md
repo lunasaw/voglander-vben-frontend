@@ -40,6 +40,8 @@ git diff -- apps/web-antd/tests/e2e/apifox apps/web-antd/tests/e2e/apifox-cloud-
 
 页面切换到同一接口的正式样例时，冻结工具保留 `history:<旧 Mock ID>:<原场景键>`。例如，国标目录下发失败用 `page:ProtocolLabGb28181:reject` 核对 HTTP 409，重试用 `page:ProtocolLabGb28181:retry` 核对 HTTP 202。图像采集用 `pair:image:invalidSchedule` 核对单次采集携带计划时间的拒绝响应。原有的任务重名提示只作界面回放。
 
+正式 JSON 按声明校验必填字段、类型、枚举和可空性，原始文件与流仍单独检查。旧脚本只选取部分行时，样例标记为 `projection`，仅供原场景结合数据库状态断言。单独验收分页接口要选择含 `items` 和 `total` 的完整样例。例如，`pair:role:list` 是旧场景中的角色片段，`filtered:role:list` 才是独立的单条筛选页。
+
 ## 跨仓 CI
 
 [Apifox cross-repository consistency](../.github/workflows/apifox-contract.yml) 只读检出对端契约文件，比较两个锁和两个快照的实际字节。检查在 PR、推送及手动触发时运行。无需 Apifox 密钥。页面发布回归另行验证云端选择值和响应。
