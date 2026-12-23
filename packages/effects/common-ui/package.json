@@ -16,6 +16,9 @@
   "sideEffects": [
     "**/*.css"
   ],
+  "imports": {
+    "#vben-icon-picker-source": "./src/components/icon-picker/icons.ts"
+  },
   "exports": {
     ".": {
       "types": "./src/index.ts",

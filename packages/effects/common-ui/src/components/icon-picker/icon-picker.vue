@@ -23,9 +23,8 @@ import {
   VbenPopover,
 } from '@vben-core/shadcn-ui';
 
+import { fetchIconsData } from '#vben-icon-picker-source';
 import { objectOmit, refDebounced, watchDebounced } from '@vueuse/core';
-
-import { fetchIconsData } from './icons';
 
 const props = withDefaults(defineProps<IconPickerProps>(), {
   prefix: 'ant-design',
