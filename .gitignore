@@ -55,7 +55,7 @@ vite.config.ts.*
 # AI
 .agent
 .agents
-# Track only the two repository-owned Skill entry files.
+# Track only the listed repository-owned Skill entry files.
 !/.agents/
 /.agents/*
 !/.agents/skills/
