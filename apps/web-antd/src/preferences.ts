@@ -7,7 +7,7 @@ import {
 } from '@vben/preferences';
 
 const localAvatar = `${import.meta.env.BASE_URL}avatar.svg`;
-const localLogo = `${import.meta.env.BASE_URL}favicon.ico`;
+const localLogo = `${import.meta.env.BASE_URL}logo.svg`;
 const oldImages = 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/';
 const oldAvatar = `${oldImages}avatar-v1.webp`;
 const oldLogo = `${oldImages}logo-v1.webp`;

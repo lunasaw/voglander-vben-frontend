@@ -14,7 +14,7 @@ const oldAvatar = `${oldImages}avatar-v1.webp`;
 
 describe('web-antd local images', () => {
   it('uses site assets on first load and after resetting preferences', () => {
-    expect(overridesPreferences.logo?.source).toBe('/favicon.ico');
+    expect(overridesPreferences.logo?.source).toBe('/logo.svg');
     expect(overridesPreferences.app?.defaultAvatar).toBe('/avatar.svg');
   });
 
@@ -24,8 +24,8 @@ describe('web-antd local images', () => {
       logo: { source: oldLogo, sourceDark: oldLogo },
     });
     migrateImagePreferences();
-    expect(preferences.logo.source).toBe('/favicon.ico');
-    expect(preferences.logo.sourceDark).toBe('/favicon.ico');
+    expect(preferences.logo.source).toBe('/logo.svg');
+    expect(preferences.logo.sourceDark).toBe('/logo.svg');
     expect(preferences.app.defaultAvatar).toBe('/avatar.svg');
     for (const value of [undefined, null, '', ' ', oldAvatar]) {
       expect(displayAvatar(value)).toBe('/avatar.svg');
