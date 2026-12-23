@@ -1,4 +1,95 @@
 import { controls } from '../helper.mjs';
+
+async function checkNavigation({ page, expect, width }) {
+  const header = page.locator('header');
+  const toggle = page.locator('[data-layout-action="toggle-sidebar"]');
+  const sidebar = page.locator('aside[data-layout-region="sidebar"]');
+  const mask = page.locator('[data-layout-region="sidebar-mask"]');
+
+  async function loaded(images) {
+    await expect(images.first()).toBeVisible();
+    await expect
+      .poll(() =>
+        images.evaluateAll(
+          (items) =>
+            items.length > 0 &&
+            items.every(
+              (img) =>
+                img.naturalWidth > 0 &&
+                img.naturalHeight > 0 &&
+                (img.currentSrc.startsWith('data:image/') ||
+                  new URL(img.currentSrc).origin === location.origin),
+            ),
+        ),
+      )
+      .toBe(true);
+  }
+
+  await expect(toggle.locator('svg path[d]')).toBeVisible();
+  await expect(header.locator('[data-icon-fallback],svg:empty')).toHaveCount(0);
+  await loaded(
+    header.locator('img[data-slot="avatar-image"]:not([alt="Voglander"])'),
+  );
+  if (width === 390) await loaded(header.locator('img[alt="Voglander"]'));
+  await header.locator('.bell-button').click();
+  const notices = page.locator('[data-slot="popover-content"] li img');
+  await expect(notices).toHaveCount(6);
+  await loaded(notices);
+  await page.keyboard.press('Escape');
+  await expect(notices.first()).toBeHidden();
+
+  if (width === 390) await toggle.click();
+  await expect(sidebar).toBeInViewport();
+  await loaded(sidebar.locator('img[alt="Voglander"]'));
+  await expect(
+    sidebar.getByRole('menuitem', { name: '菜单管理' }),
+  ).toBeVisible();
+  // The frozen menu can omit meta.icon. Check every supplied icon, while
+  // the toggle above and picker below always require real icon paths.
+  await expect(
+    sidebar.locator('svg.vben-menu__icon:empty,[data-icon-fallback]'),
+  ).toHaveCount(0);
+  if (width === 390) {
+    await mask.click({ position: { x: width - 16, y: 140 } });
+    await expect(mask).toHaveCount(0);
+  }
+}
+
+async function chooseDraftIcons({ page, expect }) {
+  const popover = page.locator('[data-slot="popover-content"]');
+  const choices = popover.locator('.grid-cols-6 button');
+
+  async function choose(field, name) {
+    const input = page.locator(`input[name="meta.${field}"]`);
+    await input.click();
+    await expect.poll(() => choices.count()).toBeGreaterThan(1);
+    await expect(choices.locator('svg:empty,[data-icon-fallback]')).toHaveCount(
+      0,
+    );
+    await popover.getByPlaceholder('搜索图标...').fill(name);
+    await expect(choices).toHaveCount(1);
+    const path = choices.locator('svg path[d]').first();
+    await expect(path).toBeVisible();
+    await expect(choices.locator('[data-icon-fallback]')).toHaveCount(0);
+    const shape = await path.getAttribute('d');
+    await choices.click();
+    await expect(popover).toBeHidden();
+    return { input, name, shape };
+  }
+
+  const normal = await choose('icon', 'dashboard-reference');
+  const active = await choose('activeIcon', 'application-mobile');
+  expect(normal.shape).not.toBe(active.shape);
+  for (const { input, name, shape } of [normal, active]) {
+    await expect(input).toHaveValue(`carbon:${name}`);
+    const preview = input.locator('..').locator('.ant-input-group-addon');
+    const path = preview.locator('svg path[d]').first();
+    await expect(path).toBeVisible();
+    await expect(path).toHaveAttribute('d', shape);
+    await expect(preview.locator('[data-icon-fallback]')).toHaveCount(0);
+  }
+}
+
 export async function run(ctx) {
   const { page, expect, step, capture, scenario } = ctx;
   await controls(ctx).ready();
@@ -49,10 +140,16 @@ export async function run(ctx) {
   if (['dismiss', 'escape'].includes(ctx.scenario.id))
     // The menu form scrolls inside a full-height drawer. Retain the viewport
     // and compare the focused field containing the draft.
-    return controls(ctx).dismiss(create, title, title);
+    return controls(ctx).dismiss(
+      create,
+      title,
+      title,
+      scenario.id === 'dismiss' ? () => chooseDraftIcons(ctx) : undefined,
+    );
   const permission = 'QA:DemoZone';
   const badge = input('徽章内容');
   await step('展开菜单，验证按钮和目录类型条件字段', async () => {
+    if (scenario.id === 'create') await checkNavigation(ctx);
     await expect(rows.first()).toContainText('设备中心');
     await expand('设备查询');
     await expect(rows.last()).toContainText('系统工具');

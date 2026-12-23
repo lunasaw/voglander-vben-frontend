@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -130,8 +131,6 @@ function setup(t, responses = {}, options = {}) {
     },
     eventTopics: { Books: ['books', 'books,stock'] },
     events: ['/api/events'],
-    static: { 'https://example.invalid/local.js': 'analytics' },
-    iconHosts: [],
   };
   const broker = createBroker({
     contract: { responses },
@@ -225,12 +224,14 @@ test('only explicit offline assets are served and explicit auth responses cannot
     { globalResponses: { [key]: {} } },
   );
   writeFileSync(join(dist, 'index.html'), 'local');
+  const iconFile = join(dist, 'carbon-HASH.json');
+  writeFileSync(iconFile, '');
+  const icon = await send('/carbon-HASH.json');
+  assert.equal(icon.path, iconFile);
   symlinkSync(import.meta.filename, join(dist, 'escape.js'));
   const home = await send('/');
   assert.ok(home.path.endsWith('index.html'));
   assert.equal(await send('/escape.js'), 'aborted');
-  const local = await send('https://example.invalid/local.js');
-  assert.equal(local.body, '');
   assert.equal(await send('https://another.invalid/track.svg'), 'aborted');
   assert.equal(await send('https://another.invalid/api/list'), 'aborted');
   const denied = await send('/api/list');
@@ -238,8 +239,34 @@ test('only explicit offline assets are served and explicit auth responses cannot
   assert.equal(await send('/api/list'), 'aborted');
   broker.finish();
   assert.equal(result.errors.length, 4);
-  assert.equal(result.blocked.length, 1);
+  assert.deepEqual(result.blocked, ['another.invalid']);
   assert.deepEqual(result.bootstrap, []);
+});
+
+test('external icons, brand images and analytics must fail the offline replay', async (t) => {
+  const shared = JSON.parse(
+    readFileSync(new URL('pages/shared.json', import.meta.url), 'utf8'),
+  );
+  const { broker, result, send } = setup(t, {}, { shared });
+  const urls = [
+    'https://api.iconify.design/collection?prefix=carbon',
+    'https://api.iconify.design/ep.json?icons=fold',
+    'https://api.simplesvg.com/ep.json?icons=fold',
+    'https://api.unisvg.com/ep.json?icons=fold',
+    'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp',
+    'https://unpkg.com/@vbenjs/static-source@0.1.7/source/avatar-v1.webp',
+    'https://hm.baidu.com/hm.js',
+    'https://avatar.vercel.sh/1',
+  ];
+  for (const url of urls) assert.equal(await send(url), 'aborted');
+  broker.finish();
+  assert.deepEqual(
+    result.errors,
+    urls.map((url) => {
+      const { host, pathname } = new URL(url);
+      return `Unexpected request GET ${host}${pathname}`;
+    }),
+  );
 });
 
 test('caught sync and async matcher failures and unsettled assertions cannot pass a step', async () => {
