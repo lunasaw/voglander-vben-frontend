@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { existsSync, realpathSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 export const launchOptions = {
@@ -97,72 +95,6 @@ function localAsset(dist, path) {
   return undefined;
 }
 
-// Use the icon collection pinned by the existing design package, never a live CDN.
-function iconsFrom(root, prefix, names) {
-  const fromDesign = createRequire(
-    resolve(root, 'packages/@core/base/design/package.json'),
-  );
-  const set = fromDesign(`@iconify/json/json/${prefix}.json`);
-  if (!names) {
-    const list = Object.keys(set.icons);
-    return {
-      prefix,
-      title: set.info?.name ?? prefix,
-      total: list.length,
-      uncategorized: list,
-    };
-  }
-  const icons = {};
-  const aliases = {};
-  function add(name) {
-    if (Object.hasOwn(icons, name) || Object.hasOwn(aliases, name)) return;
-    if (Object.hasOwn(set.icons, name)) {
-      icons[name] = set.icons[name];
-    } else {
-      assert.ok(
-        set.aliases && Object.hasOwn(set.aliases, name),
-        `Unknown icon ${prefix}/${name}`,
-      );
-      aliases[name] = set.aliases[name];
-      add(set.aliases[name].parent);
-    }
-  }
-  for (const name of names) add(name);
-  return { prefix, icons, aliases, width: set.width, height: set.height };
-}
-
-function remoteAsset(url, shared, root) {
-  const asset = shared.static[url.origin + url.pathname];
-  if (asset === 'analytics')
-    return { contentType: 'text/javascript', body: '' };
-  if (asset && shared.placeholder[asset]) {
-    return { contentType: 'image/svg+xml', body: shared.placeholder[asset] };
-  }
-  if (
-    url.origin === 'https://api.iconify.design' &&
-    url.pathname === '/collection'
-  ) {
-    const prefix = url.searchParams.get('prefix');
-    if (
-      url.searchParams.size === 1 &&
-      typeof prefix === 'string' &&
-      /^[a-z0-9-]+$/.test(prefix)
-    ) {
-      return { json: iconsFrom(root, prefix) };
-    }
-  }
-  if (
-    url.protocol === 'https:' &&
-    shared.iconHosts.includes(url.host) &&
-    /^\/[\da-z-]+\.json$/i.test(url.pathname) &&
-    url.searchParams.has('icons')
-  ) {
-    const names = url.searchParams.get('icons').split(',');
-    return { json: iconsFrom(root, url.pathname.slice(1, -5), names) };
-  }
-  return undefined;
-}
-
 export function createBroker({
   contract,
   scenario,
@@ -170,7 +102,6 @@ export function createBroker({
   globalResponses,
   shared,
   result,
-  root,
   route,
   now = () => performance.now(),
 }) {
@@ -387,13 +318,9 @@ export function createBroker({
         const file = localAsset(dist, path);
         if (file) return intercept.fulfill({ path: file });
       }
-    } else if (method === 'GET') {
-      const asset = remoteAsset(url, shared, root);
-      if (asset) {
-        const label = url.host + path;
-        if (!result.blocked.includes(label)) result.blocked.push(label);
-        return intercept.fulfill({ ...asset, headers });
-      }
+    } else if (!result.blocked.includes(url.host)) {
+      // Record the host, then fail the replay instead of supplying a substitute.
+      result.blocked.push(url.host);
     }
     const expected = pending
       .filter(({ item }) => item.method === method && item.path === path)
@@ -685,7 +612,6 @@ async function execute({
   onCapture,
   onViewport,
   onFailure,
-  root = fileURLToPath(new URL('../../../../../', import.meta.url)),
 }) {
   const result = {
     status: 'failed',
@@ -714,7 +640,6 @@ async function execute({
     globalResponses,
     shared,
     result,
-    root,
     route,
   });
   const context = await browser.newContext({

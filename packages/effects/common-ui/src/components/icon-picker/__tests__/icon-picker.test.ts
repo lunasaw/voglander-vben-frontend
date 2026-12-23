@@ -1,35 +1,24 @@
 import { DOMWrapper, mount } from '@vue/test-utils';
 import { defineComponent, h, markRaw, nextTick, ref } from 'vue';
 
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import IconPicker from '../icon-picker.vue';
 
-// VbenIcon renders through @iconify/vue's Icon, which lazily fetches icon data
-// from api.iconify.design at render time. Isolate it in tests: we only care
-// about which icon names are rendered into the grid, not the SVG bodies.
-vi.mock('@iconify/vue', () => ({
-  Icon: defineComponent({
-    name: 'IconifyIconMock',
+// This suite only checks names and the picker protocol. Stub the component
+// imported by the picker, rather than a transitive copy of @iconify/vue.
+vi.mock('@vben-core/shadcn-ui', async (original) => ({
+  ...(await original<typeof import('@vben-core/shadcn-ui')>()),
+  VbenIcon: defineComponent({
+    name: 'VbenIconMock',
     props: { icon: { type: String, default: '' } },
     setup() {
       return () => h('span', { class: 'mock-icon' });
     },
   }),
-  addCollection: vi.fn(),
-  addIcon: vi.fn(),
-  listIcons: vi.fn(() => []),
 }));
 
-vi.mock('../icons', () => ({
+vi.mock('#vben-icon-picker-source', () => ({
   ICONS_MAP: {},
   fetchIconsData: vi.fn(async (prefix: string) =>
     prefix === 'carbon'
@@ -43,16 +32,13 @@ vi.mock('../icons', () => ({
   ),
 }));
 
-// Belt and braces: log + block any remaining network access.
-beforeAll(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: unknown) => {
-      console.log('[icon-picker test] blocked fetch:', String(url));
-      return new Response('{}', { status: 200 });
-    }),
-  );
+// Some icon renderers capture fetch during import, before test hooks run.
+const request = vi.hoisted(() => {
+  const blocked = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', blocked);
+  return blocked;
 });
+
 afterEach(() => {
   document.body.innerHTML = '';
 });
@@ -175,6 +161,7 @@ describe('icon-picker.vue', () => {
 
     // 'user' matches only 'carbon:user-profile'
     await searchAndExpect('user', 1);
+    expect(request).not.toHaveBeenCalled();
 
     wrapper.unmount();
   });

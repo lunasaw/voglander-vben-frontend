@@ -8,6 +8,9 @@ import { AuthenticationLoginExpiredModal } from '@vben/common-ui';
 import { VBEN_DOC_URL, VBEN_GITHUB_URL } from '@vben/constants';
 import { useWatermark } from '@vben/hooks';
 import { BookOpenText, CircleHelp, SvgGithubIcon } from '@vben/icons';
+import noticeAvatar from '@vben/icons/avatars/1.svg';
+import replyAvatar from '@vben/icons/avatars/2.svg';
+import reminderAvatar from '@vben/icons/avatars/3.svg';
 import {
   BasicLayout,
   LockScreen,
@@ -19,6 +22,7 @@ import { useAccessStore, useUserStore } from '@vben/stores';
 import { openWindow } from '@vben/utils';
 
 import { $t } from '#/locales';
+import { displayAvatar } from '#/preferences';
 import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
 import { isTianyanMapFocus } from '#/views/tianyan/state/layout';
@@ -26,7 +30,7 @@ import { isTianyanMapFocus } from '#/views/tianyan/state/layout';
 const notifications = ref<NotificationItem[]>([
   {
     id: 1,
-    avatar: 'https://avatar.vercel.sh/vercel.svg?text=VB',
+    avatar: noticeAvatar,
     date: '3小时前',
     isRead: true,
     message: '描述信息描述信息描述信息',
@@ -34,7 +38,7 @@ const notifications = ref<NotificationItem[]>([
   },
   {
     id: 2,
-    avatar: 'https://avatar.vercel.sh/1',
+    avatar: replyAvatar,
     date: '刚刚',
     isRead: false,
     message: '描述信息描述信息描述信息',
@@ -42,7 +46,7 @@ const notifications = ref<NotificationItem[]>([
   },
   {
     id: 3,
-    avatar: 'https://avatar.vercel.sh/1',
+    avatar: replyAvatar,
     date: '2024-01-01',
     isRead: false,
     message: '描述信息描述信息描述信息',
@@ -50,7 +54,7 @@ const notifications = ref<NotificationItem[]>([
   },
   {
     id: 4,
-    avatar: 'https://avatar.vercel.sh/satori',
+    avatar: reminderAvatar,
     date: '1天前',
     isRead: false,
     message: '描述信息描述信息描述信息',
@@ -58,7 +62,7 @@ const notifications = ref<NotificationItem[]>([
   },
   {
     id: 5,
-    avatar: 'https://avatar.vercel.sh/satori',
+    avatar: reminderAvatar,
     date: '1天前',
     isRead: false,
     message: '描述信息描述信息描述信息',
@@ -67,7 +71,7 @@ const notifications = ref<NotificationItem[]>([
   },
   {
     id: 6,
-    avatar: 'https://avatar.vercel.sh/satori',
+    avatar: reminderAvatar,
     date: '1天前',
     isRead: false,
     message: '描述信息描述信息描述信息',
@@ -125,9 +129,7 @@ const menus = computed(() => [
   },
 ]);
 
-const avatar = computed(() => {
-  return userStore.userInfo?.avatar ?? preferences.app.defaultAvatar;
-});
+const avatar = computed(() => displayAvatar(userStore.userInfo?.avatar));
 
 async function handleLogout() {
   await authStore.logout(false);

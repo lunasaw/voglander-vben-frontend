@@ -75,10 +75,11 @@ export function controls({
       .poll(() => calls.at(-1)?.id)
       .toBe(scenario.id === 'rename' ? 'renamed' : 'updated');
   }
-  async function dismiss(trigger, field, draft = dialog) {
+  async function dismiss(trigger, field, draft = dialog, editDraft) {
     return step(scenario.title, async () => {
       await trigger.click();
       await expect(field).toHaveValue('');
+      if (editDraft) await editDraft();
       await field.click();
       await field.fill('临时草稿');
       await field.focus();
