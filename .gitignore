@@ -62,9 +62,11 @@ vite.config.ts.*
 /.agents/skills/*
 !/.agents/skills/contract-collaboration/
 !/.agents/skills/voglander-frontend/
+!/.agents/skills/voglander-workflow/
 /.agents/skills/*/*
 !/.agents/skills/contract-collaboration/SKILL.md
 !/.agents/skills/voglander-frontend/SKILL.md
+!/.agents/skills/voglander-workflow/SKILL.md
 .claude
 .codex
 skills-lock.json
