@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { Profile } from '@vben/common-ui';
 import { useUserStore } from '@vben/stores';
+
+import { displayAvatar } from '#/preferences';
 
 import ProfileBase from './base-setting.vue';
 import ProfileNotificationSetting from './notification-setting.vue';
@@ -10,6 +12,10 @@ import ProfilePasswordSetting from './password-setting.vue';
 import ProfileSecuritySetting from './security-setting.vue';
 
 const userStore = useUserStore();
+const userInfo = computed(() => {
+  const user = userStore.userInfo;
+  return user && { ...user, avatar: displayAvatar(user.avatar) };
+});
 
 const tabsValue = ref<string>('basic');
 
@@ -36,7 +42,7 @@ const tabs = ref([
   <Profile
     v-model:model-value="tabsValue"
     title="个人中心"
-    :user-info="userStore.userInfo"
+    :user-info="userInfo"
     :tabs="tabs"
   >
     <template #content>
