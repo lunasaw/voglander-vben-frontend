@@ -1,5 +1,5 @@
 {
-  "exportSha256": "ffa99c585f2fbee0ba75e027d8a8dcc1730102816041d77d9f042bcf26052ff4",
+  "exportSha256": "f033d2ba9f56102f1b240d746b806f2f180c06e8e3c1ae4df74a34102c3bff62",
   "selectors": {
     "17899754": "fe37:bootstrap:login-001",
     "17899756": "fe37:bootstrap:info-001",
@@ -362,9 +362,7 @@
     "17900199": "fe-offline:component:AmapPanel:configured",
     "17900203": "fe-offline:component:AmapPanel:saved",
     "17900215": "fe-offline:component:OnvifNetworkSettings:defaults",
-    "17900223": "fe-offline:component:PythonPluginManagementSwitch:off",
     "17900224": "fe-offline:component:PythonPluginManagementSwitch:enabled",
-    "17900225": "fe-offline:component:PythonPluginManagementSwitch:on",
     "17900231": "fe-offline:page:TianyanWorkbench:open1",
     "17900232": "fe-offline:page:TianyanWorkbench:open0",
     "17900233": "fe-offline:page:TianyanWorkbench:tasks",
@@ -483,6 +481,8 @@
     "17926582": "fe37:contract:17900055",
     "17926583": "fe37:contract:17899949",
     "17926585": "fe37:contract:17900051",
-    "17926586": "fe37:contract:17900084"
+    "17926586": "fe37:contract:17900084",
+    "17931293": "fe-offline:component:PythonPluginManagementSwitch:off:no-lab",
+    "17931294": "fe-offline:component:PythonPluginManagementSwitch:on:no-lab"
   }
 }
