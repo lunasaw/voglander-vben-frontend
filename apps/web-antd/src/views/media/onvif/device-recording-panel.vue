@@ -7,8 +7,10 @@ import type {
 } from '#/api/media/onvif-device-recording';
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+
 import { useAppConfig } from '@vben/hooks';
 import { useAccessStore } from '@vben/stores';
+
 import { Alert, Button, Empty, Select, Space } from 'ant-design-vue';
 
 import { buildMediaPreviewUrls } from '#/api/media/media-preview';
@@ -28,10 +30,13 @@ const props = defineProps<{
   cameraId: string;
   canOperate: boolean;
   credentials: OnvifCredentials;
-  lab?: boolean;
 }>();
 
-const capabilities = ref<{ recording: boolean; replay: boolean; search: boolean }>();
+const capabilities = ref<{
+  recording: boolean;
+  replay: boolean;
+  search: boolean;
+}>();
 const searchWindow = ref<DeviceArchiveWindow>();
 const archives = ref<DeviceArchive[]>();
 const jobs = ref<DeviceRecordingJob[]>();
@@ -48,13 +53,17 @@ const previewUrls = computed(
   () => preview.value && buildMediaPreviewUrls(apiURL || '', preview.value),
 );
 const previewHeaders = computed(() =>
-  access.accessToken ? { Authorization: `Bearer ${access.accessToken}` } : undefined,
+  access.accessToken
+    ? { Authorization: `Bearer ${access.accessToken}` }
+    : undefined,
 );
 let epoch = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function localTime(date: Date) {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 }
 
 function displayTime(value: string) {
@@ -67,7 +76,7 @@ async function stop(hideImmediately = false) {
   const requestEpoch = epoch;
   if (hideImmediately) preview.value = undefined;
   try {
-    await stopDeviceArchive(instance.device, instance.stream, props.lab);
+    await stopDeviceArchive(instance.device, instance.stream);
     if (instance === preview.value) preview.value = undefined;
     if (timer && !preview.value) clearTimeout(timer);
   } catch {
@@ -101,7 +110,7 @@ watch(
 onBeforeUnmount(reset);
 
 async function request(
-  kind: 'probe' | 'search' | 'play' | 'jobs' | 'job',
+  kind: 'job' | 'jobs' | 'play' | 'probe' | 'search',
   token = '',
   mode?: 'Active' | 'Idle',
 ) {
@@ -114,7 +123,7 @@ async function request(
   status.value = '';
   try {
     if (kind === 'probe') {
-      const result = await deviceRecordingCapabilities(device, credentials, props.lab);
+      const result = await deviceRecordingCapabilities(device, credentials);
       if (requestEpoch === epoch) capabilities.value = result;
     } else if (kind === 'search') {
       const fromDate = new Date(from.value);
@@ -132,7 +141,7 @@ async function request(
       const window = { from: fromDate.toISOString(), to: toDate.toISOString() };
       archives.value = undefined;
       searchWindow.value = undefined;
-      const result = await searchDeviceArchives(device, credentials, window, props.lab);
+      const result = await searchDeviceArchives(device, credentials, window);
       if (requestEpoch === epoch) {
         searchWindow.value = window;
         archives.value = result;
@@ -140,9 +149,14 @@ async function request(
     } else if (kind === 'play' && searchWindow.value) {
       const window = searchWindow.value;
       await stop(true);
-      const result = await playDeviceArchive(device, credentials, window, token, props.lab);
+      const result = await playDeviceArchive(
+        device,
+        credentials,
+        window,
+        token,
+      );
       if (requestEpoch !== epoch) {
-        void stopDeviceArchive(device, result.stream, props.lab).catch(() => {});
+        void stopDeviceArchive(device, result.stream).catch(() => {});
         return;
       }
       preview.value = { ...result, device, token };
@@ -154,13 +168,20 @@ async function request(
         Math.max(0, result.expiresAt - Date.now()),
       );
     } else if (kind === 'jobs') {
-      const result = await deviceRecordingJobs(device, credentials, props.lab);
+      const result = await deviceRecordingJobs(device, credentials);
       if (requestEpoch === epoch) jobs.value = result;
     } else if (kind === 'job' && mode) {
-      const result = await setDeviceRecordingJobMode(device, credentials, token, mode, props.lab);
+      const result = await setDeviceRecordingJobMode(
+        device,
+        credentials,
+        token,
+        mode,
+      );
       if (requestEpoch === epoch) {
         status.value = `设备报告录像任务状态：${result.state}。`;
-        jobs.value = jobs.value?.map((job) => (job.token === token ? { ...job, mode } : job));
+        jobs.value = jobs.value?.map((job) =>
+          job.token === token ? { ...job, mode } : job,
+        );
       }
     }
   } catch {
@@ -188,14 +209,14 @@ async function request(
       <div>
         <h3 class="text-base font-semibold">设备录像</h3>
         <p class="text-muted-foreground text-sm">
-          {{
-            lab
-              ? '只操作本次 Lab 模拟器生成的录像，不写入设备列表。'
-              : '直接查询摄像头归档，与平台云端录像分开。'
-          }}
+          直接查询摄像头归档，与平台云端录像分开。
         </p>
       </div>
-      <Button :disabled="!!pending" :loading="pending === 'probe'" @click="request('probe')">
+      <Button
+        :disabled="!!pending"
+        :loading="pending === 'probe'"
+        @click="request('probe')"
+      >
         检查设备能力
       </Button>
     </header>
@@ -232,8 +253,9 @@ async function request(
           :disabled="!!pending"
           :loading="pending === 'search'"
           @click="request('search')"
-          >查询录像</Button
         >
+          查询录像
+        </Button>
       </div>
       <p class="text-muted-foreground text-sm">
         查询返回与所选时段重叠的归档；回放打开整个归档，不按查询区间裁剪。
@@ -254,8 +276,9 @@ async function request(
           :disabled="!!pending || !capabilities.replay"
           :type="preview?.token === clip.token ? 'primary' : 'default'"
           @click="request('play', clip.token)"
-          >{{ preview?.token === clip.token ? '正在回放' : '打开归档' }}</Button
         >
+          {{ preview?.token === clip.token ? '正在回放' : '打开归档' }}
+        </Button>
       </div>
     </template>
     <div v-if="preview && previewUrls" class="space-y-2">
@@ -278,9 +301,13 @@ async function request(
       />
     </div>
     <div v-if="capabilities?.recording" class="space-y-2 border-t pt-3">
-      <Button :disabled="!!pending" :loading="pending === 'jobs'" @click="request('jobs')"
-        >读取设备录像任务</Button
+      <Button
+        :disabled="!!pending"
+        :loading="pending === 'jobs'"
+        @click="request('jobs')"
       >
+        读取设备录像任务
+      </Button>
       <Empty v-if="jobs?.length === 0" description="设备没有已配置的录像任务" />
       <div
         v-for="job in jobs"
@@ -292,7 +319,9 @@ async function request(
         </div>
         <Button
           :disabled="!!pending"
-          @click="request('job', job.token, job.mode === 'Active' ? 'Idle' : 'Active')"
+          @click="
+            request('job', job.token, job.mode === 'Active' ? 'Idle' : 'Active')
+          "
         >
           {{ job.mode === 'Active' ? '停止录像任务' : '启动录像任务' }}
         </Button>

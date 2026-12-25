@@ -1,9 +1,11 @@
+import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
-import { mount, flushPromises } from '@vue/test-utils';
+
 import { vi } from 'vitest';
-import Settings from './index.vue';
-import zh from '../../../locales/langs/zh-CN/amap.json';
+
 import en from '../../../locales/langs/en-US/amap.json';
+import zh from '../../../locales/langs/zh-CN/amap.json';
+import Settings from './index.vue';
 const { request, language } = vi.hoisted(() => ({
   request: vi.fn(),
   language: { english: false },
@@ -41,7 +43,11 @@ vi.mock('@vben/common-ui', () => ({
     };
     return [
       {
-        setup: () => ({ open, save: options.onConfirm, close: api.close }),
+        setup: () => ({
+          open,
+          save: options.onConfirm,
+          close: () => api.close(),
+        }),
         template:
           '<div v-if="open"><slot/><button class="confirm" @click="save()">Save</button><button class="cancel" @click="close">Cancel</button></div>',
       },
@@ -66,7 +72,6 @@ vi.mock('./SipServerSettings.vue', () => ({
 vi.mock('./OnvifNetworkSettings.vue', () => ({
   default: { template: '<div/>' },
 }));
-vi.mock('./ProtocolLabSwitch.vue', () => ({ default: { template: '<div/>' } }));
 export const good = {
   webKey: 'fixture_public',
   mapEnabled: true,
@@ -83,7 +88,7 @@ export async function render(map: any = good) {
   await flushPromises();
   return page;
 }
-export { request, language };
+export { language, request };
 vi.mock(
   '../../image/collection/components/CollectionRegionAssignments.vue',
   () => ({ default: { template: '<div/>' } }),

@@ -40,12 +40,6 @@
       "title": "节点与编排",
       "component": ""
     },
-    "ProtocolLab": {
-      "name": "ProtocolLab",
-      "path": "/protocol-lab",
-      "title": "协议验证",
-      "component": ""
-    },
     "Device": {
       "name": "Device",
       "path": "/device",
@@ -76,8 +70,6 @@
     "CascadePlatform": ["cascade"],
     "ImageAssets": ["image"],
     "ImageCollection": ["image,business"],
-    "TaskCenter": ["business"],
-    "ProtocolLabOnvif": ["onviflab"],
-    "ProtocolLabGb28181": ["device"]
+    "TaskCenter": ["business"]
   }
 }

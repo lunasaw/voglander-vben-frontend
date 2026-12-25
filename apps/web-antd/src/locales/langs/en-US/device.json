@@ -112,5 +112,36 @@
     "catalog": "Catalog Sub.",
     "position": "Position Sub.",
     "alarm": "Alarm Sub."
+  },
+  "ptz": {
+    "up": "Up",
+    "down": "Down",
+    "left": "Left",
+    "right": "Right",
+    "upLeft": "Up-Left",
+    "upRight": "Up-Right",
+    "downLeft": "Down-Left",
+    "downRight": "Down-Right",
+    "stop": "Stop",
+    "zoomIn": "Zoom+",
+    "zoomOut": "Zoom-"
+  },
+  "event": {
+    "register": "Device Register",
+    "online": "Online",
+    "offline": "Offline",
+    "keepalive": "Keepalive",
+    "catalog": "Catalog Response",
+    "deviceInfo": "Device Info",
+    "deviceStatus": "Device Status",
+    "ptzPosition": "PTZ Position",
+    "preset": "Preset",
+    "config": "Device Config",
+    "configDownload": "Config Download",
+    "recordInfo": "Record Info",
+    "mobilePosition": "Mobile Position",
+    "inviteOk": "Invite OK",
+    "bye": "Session Bye",
+    "alarm": "Alarm"
   }
 }

@@ -41,12 +41,6 @@ const catalog = [
     description: '承载点播、录像和流媒体。',
   },
   {
-    id: 'protocolLab',
-    name: 'GB28181 协议验证台',
-    group: '业务能力',
-    description: '使用独立的模拟设备和媒体。',
-  },
-  {
     id: 'amapBasemap',
     name: '高德地图底图',
     group: '业务能力',

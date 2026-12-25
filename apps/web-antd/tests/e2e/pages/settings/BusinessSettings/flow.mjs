@@ -528,21 +528,10 @@ async function runPage({
       expect(writes()).toEqual(['refused', 'enable']);
       await capture('enabled', group);
     });
-  } else {
-    const group = await select('protocol');
-    await step('开启后显示协议验证台入口', async () => {
-      const open = button(group, '打开协议验证台');
-      await expect(open).toHaveCount(0);
-      await button(group, '开启协议验证台').click();
-      await expect(open).toBeEnabled();
-      await expect(group.getByRole('status')).toHaveText('协议验证台已开启');
-      expect(writes()).toEqual(['labWrite']);
-      await capture('enabled', group);
-    });
   }
 }
 
 export async function run(ctx) {
-  if (/^(?:lab|region)-/.test(ctx.scenario.id)) return runExtra(ctx);
+  if (ctx.scenario.id.startsWith('region-')) return runExtra(ctx);
   return runPage(ctx);
 }

@@ -12,7 +12,6 @@ import PtzControl from '#/components/PtzControl.vue';
 import amap from '#/locales/langs/zh-CN/amap.json';
 import device from '#/locales/langs/zh-CN/device.json';
 import image from '#/locales/langs/zh-CN/image.json';
-import protocolLab from '#/locales/langs/zh-CN/protocolLab.json';
 import system from '#/locales/langs/zh-CN/system.json';
 import CollectionRegionAssignments from '#/views/image/collection/components/CollectionRegionAssignments.vue';
 import AmapPanel from '#/views/system/business-settings/AmapPanel.vue';
@@ -39,7 +38,6 @@ i18n.global.setLocaleMessage('zh-CN', {
   amap,
   device,
   image,
-  protocolLab,
   ...(component === 'SipServerSettings' ? { common, system } : {}),
 });
 i18n.global.locale.value = 'zh-CN';

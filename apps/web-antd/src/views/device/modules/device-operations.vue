@@ -30,8 +30,8 @@ import {
 import DeviceCommandPanel from '#/components/DeviceCommandPanel.vue';
 import MediaPlayer from '#/components/MediaPlayer.vue';
 import PtzControl from '#/components/PtzControl.vue';
+import SipTimeline from '#/components/SipTimeline.vue';
 import { $t } from '#/locales';
-import SipTimeline from '#/views/protocol-lab/components/SipTimeline.vue';
 
 import GbTalkButton from './gb-talk-button.vue';
 
@@ -524,7 +524,11 @@ watch(
     >
       <template #controls-extra>
         <GbTalkButton
-          v-if="playerOpen && playerTalkTarget && hasAccessByCodes(['Device:Cmd:Broadcast'])"
+          v-if="
+            playerOpen &&
+            playerTalkTarget &&
+            hasAccessByCodes(['Device:Cmd:Broadcast'])
+          "
           :device-id="playerTalkTarget.deviceId"
           :channel-id="playerTalkTarget.channelId"
         />

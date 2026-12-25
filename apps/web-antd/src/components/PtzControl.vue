@@ -13,7 +13,7 @@ import { PTZ_DIRECTIONS, PTZ_ZOOM } from './ptz-control';
  * 由父组件接 `command` 事件后决定调 `/ptz/control` 或做权限/在线态校验。
  *
  * - 点击发出 `command` 事件，payload 已携带完整下发上下文（deviceId/channelId/command/speed）。
- * - i18n 文案前缀默认 `protocolLab.ptz.*`，可由 `labelPrefix` 覆盖（如设备页换 `device.ptz.*`）。
+ * - i18n 文案前缀默认 `device.ptz.*`，可由 `labelPrefix` 覆盖。
  */
 const props = withDefaults(
   defineProps<{
@@ -23,7 +23,7 @@ const props = withDefaults(
     deviceId: string;
     /** 禁用整组按钮（未选在线设备 / 命令进行中）。 */
     disabled?: boolean;
-    /** i18n 文案前缀，默认 protocolLab.ptz（与协议台一致）。 */
+    /** i18n 文案前缀，默认 device.ptz。 */
     labelPrefix?: string;
     /** PTZ 速度，默认 128。 */
     speed?: number;
@@ -31,7 +31,7 @@ const props = withDefaults(
   {
     channelId: undefined,
     disabled: false,
-    labelPrefix: 'protocolLab.ptz',
+    labelPrefix: 'device.ptz',
     speed: 128,
   },
 );
