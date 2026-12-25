@@ -112,5 +112,36 @@
     "catalog": "目录订阅",
     "position": "位置订阅",
     "alarm": "告警订阅"
+  },
+  "ptz": {
+    "up": "上",
+    "down": "下",
+    "left": "左",
+    "right": "右",
+    "upLeft": "左上",
+    "upRight": "右上",
+    "downLeft": "左下",
+    "downRight": "右下",
+    "stop": "停止",
+    "zoomIn": "变倍+",
+    "zoomOut": "变倍-"
+  },
+  "event": {
+    "register": "设备注册",
+    "online": "上线",
+    "offline": "离线",
+    "keepalive": "心跳",
+    "catalog": "目录回包",
+    "deviceInfo": "设备信息",
+    "deviceStatus": "设备状态",
+    "ptzPosition": "云台位置",
+    "preset": "预置位",
+    "config": "设备配置",
+    "configDownload": "配置下载",
+    "recordInfo": "录像信息",
+    "mobilePosition": "移动位置",
+    "inviteOk": "点播成功",
+    "bye": "会话结束",
+    "alarm": "告警"
   }
 }

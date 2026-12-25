@@ -5,9 +5,20 @@
       "id": "refresh",
       "title": "刷新更新记录与媒体指标",
       "kind": "main",
-      "responses": ["before", "lab", "history", "after", "lab", "history"],
-      "snapshots": ["before", "after"],
-      "steps": ["核对异常和心跳", "刷新核对时间、就绪与异常计数"]
+      "responses": [
+        "before",
+        "history",
+        "after",
+        "history"
+      ],
+      "snapshots": [
+        "before",
+        "after"
+      ],
+      "steps": [
+        "核对异常和心跳",
+        "刷新核对时间、就绪与异常计数"
+      ]
     },
     {
       "id": "recover",
@@ -15,15 +26,19 @@
       "kind": "recovery",
       "responses": [
         "before",
-        "lab",
         "history",
         "failed",
         "after",
-        "lab",
         "history"
       ],
-      "snapshots": ["failed", "recovered"],
-      "steps": ["核对失败状态及可用数据", "重试并核对恢复"]
+      "snapshots": [
+        "failed",
+        "recovered"
+      ],
+      "steps": [
+        "核对失败状态及可用数据",
+        "重试并核对恢复"
+      ]
     }
   ],
   "notes": "只读诊断，无编辑。",

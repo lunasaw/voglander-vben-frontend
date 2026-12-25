@@ -24,18 +24,6 @@
         }
       }
     },
-    "lab": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "body": {
-        "code": 0,
-        "data": {
-          "enabled": false,
-          "version": 0,
-          "available": true
-        }
-      }
-    },
     "regions": {
       "method": "GET",
       "path": "/api/business-settings/image-collection-regions",
@@ -213,21 +201,6 @@
         }
       }
     },
-    "labWrite": {
-      "method": "PUT",
-      "path": "/api/business-settings/protocol-lab",
-      "exactRequest": {
-        "enabled": true
-      },
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": true
-        }
-      }
-    },
     "configured": {
       "method": "GET",
       "path": "/api/business-settings/gb28181-sip",
@@ -367,94 +340,6 @@
           "passwordConfigured": false,
           "revision": "0",
           "state": "active"
-        }
-      }
-    },
-    "labDenied": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "status": 403,
-      "body": {
-        "code": 403,
-        "msg": "仅站点管理员"
-      }
-    },
-    "labMissing": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": false,
-          "enabled": false
-        }
-      }
-    },
-    "labOff": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": false
-        }
-      }
-    },
-    "labOn": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": true
-        }
-      }
-    },
-    "labFailure": {
-      "method": "PUT",
-      "path": "/api/business-settings/protocol-lab",
-      "exactRequest": {
-        "enabled": true
-      },
-      "status": 503,
-      "body": {
-        "code": 503,
-        "msg": "协议验证台设置未能保存"
-      },
-      "hold": true
-    },
-    "labEnable": {
-      "method": "PUT",
-      "path": "/api/business-settings/protocol-lab",
-      "exactRequest": {
-        "enabled": true
-      },
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": true
-        }
-      }
-    },
-    "labDisable": {
-      "method": "PUT",
-      "path": "/api/business-settings/protocol-lab",
-      "exactRequest": {
-        "enabled": false
-      },
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": false
         }
       }
     },
@@ -635,34 +520,6 @@
         "code": 0,
         "data": {
           "configured": false
-        }
-      }
-    },
-    "labPlugins": {
-      "method": "GET",
-      "path": "/api/business-settings/runtime",
-      "status": 200,
-      "body": {
-        "code": 0,
-        "data": {
-          "items": [
-            {
-              "key": "pythonPluginManagementEnabled",
-              "type": "BOOLEAN",
-              "value": false,
-              "version": 0,
-              "source": "DEFAULT",
-              "updatedAt": null
-            },
-            {
-              "key": "protocolLabEnabled",
-              "type": "BOOLEAN",
-              "value": true,
-              "version": 0,
-              "source": "DEFAULT",
-              "updatedAt": null
-            }
-          ]
         }
       }
     },

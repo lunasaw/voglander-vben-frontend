@@ -47,24 +47,24 @@ describe('ptzControl —— 渲染', () => {
     expect(PTZ_DIRECTIONS.length + PTZ_ZOOM.length).toBe(11);
   });
 
-  it('按钮文案默认走 protocolLab.ptz.<key>', () => {
+  it('按钮文案默认走 device.ptz.<key>', () => {
     const wrapper = mountPtz();
-    // 方向盘"上" → protocolLab.ptz.up
-    expect(buttonByText(wrapper, 'protocolLab.ptz.up')).toBeTruthy();
-    expect(buttonByText(wrapper, 'protocolLab.ptz.zoomIn')).toBeTruthy();
+    // 方向盘"上" → device.ptz.up
+    expect(buttonByText(wrapper, 'device.ptz.up')).toBeTruthy();
+    expect(buttonByText(wrapper, 'device.ptz.zoomIn')).toBeTruthy();
   });
 
-  it('labelPrefix 可覆盖 i18n 前缀（设备页换 device.ptz.*）', () => {
-    const wrapper = mountPtz({ labelPrefix: 'device.ptz' });
-    expect(buttonByText(wrapper, 'device.ptz.up')).toBeTruthy();
-    expect(buttonByText(wrapper, 'protocolLab.ptz.up')).toBeFalsy();
+  it('labelPrefix 可覆盖 i18n 前缀', () => {
+    const wrapper = mountPtz({ labelPrefix: 'custom.ptz' });
+    expect(buttonByText(wrapper, 'custom.ptz.up')).toBeTruthy();
+    expect(buttonByText(wrapper, 'device.ptz.up')).toBeFalsy();
   });
 });
 
 describe('ptzControl —— 命令下发', () => {
   it('点击方向键 emit command 携带 deviceId/channelId/command/speed', async () => {
     const wrapper = mountPtz({ channelId: 'd101', speed: 64 });
-    await buttonByText(wrapper, 'protocolLab.ptz.up')?.trigger('click');
+    await buttonByText(wrapper, 'device.ptz.up')?.trigger('click');
     const emitted = wrapper.emitted('command');
     expect(emitted).toBeTruthy();
     expect(emitted?.[0]?.[0]).toEqual({
@@ -77,7 +77,7 @@ describe('ptzControl —— 命令下发', () => {
 
   it('speed 默认 128', async () => {
     const wrapper = mountPtz({ channelId: 'd101' });
-    await buttonByText(wrapper, 'protocolLab.ptz.down')?.trigger('click');
+    await buttonByText(wrapper, 'device.ptz.down')?.trigger('click');
     expect(wrapper.emitted('command')?.[0]?.[0]).toMatchObject({
       command: 'DOWN',
       speed: 128,
@@ -86,7 +86,7 @@ describe('ptzControl —— 命令下发', () => {
 
   it('变倍按钮 emit ZOOM_IN / ZOOM_OUT', async () => {
     const wrapper = mountPtz({ channelId: 'd101' });
-    await buttonByText(wrapper, 'protocolLab.ptz.zoomIn')?.trigger('click');
+    await buttonByText(wrapper, 'device.ptz.zoomIn')?.trigger('click');
     expect(wrapper.emitted('command')?.[0]?.[0]).toMatchObject({
       command: 'ZOOM_IN',
     });
@@ -94,7 +94,7 @@ describe('ptzControl —— 命令下发', () => {
 
   it('channelId 缺省时 emit 不含 channelId 字段或为 undefined', async () => {
     const wrapper = mountPtz();
-    await buttonByText(wrapper, 'protocolLab.ptz.stop')?.trigger('click');
+    await buttonByText(wrapper, 'device.ptz.stop')?.trigger('click');
     const payload = wrapper.emitted('command')?.[0]?.[0] as any;
     expect(payload.command).toBe('STOP');
     expect(payload.channelId).toBeUndefined();

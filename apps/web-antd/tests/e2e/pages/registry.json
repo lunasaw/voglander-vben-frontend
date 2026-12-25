@@ -180,35 +180,6 @@
       }
     },
     {
-      "id": "ProtocolLabGb28181",
-      "domain": "protocol",
-      "path": "/protocol-lab/gb28181",
-      "view": "src/views/protocol-lab/index.vue",
-      "title": "GB28181 验证台",
-      "hidden": false,
-      "kind": "business",
-      "groups": ["ProtocolLab"],
-      "menu": {
-        "responses": ["config", "push", "events", "first"],
-        "marker": "设备端"
-      }
-    },
-    {
-      "id": "ProtocolLabOnvif",
-      "domain": "protocol",
-      "path": "/protocol-lab/onvif",
-      "view": "src/views/protocol-lab/onvif.vue",
-      "title": "ONVIF 验证台",
-      "hidden": false,
-      "kind": "business",
-      "groups": ["ProtocolLab"],
-      "menu": {
-        "responses": ["idle", "person"],
-        "marker": "ONVIF",
-        "codes": ["Media:Onvif:Operate"]
-      }
-    },
-    {
       "id": "DeviceList",
       "domain": "device",
       "path": "/device/list",
@@ -343,7 +314,7 @@
       "kind": "business",
       "groups": [],
       "menu": {
-        "responses": ["before", "lab", "history"],
+        "responses": ["before", "history"],
         "marker": "启动分析"
       }
     },
@@ -357,7 +328,7 @@
       "kind": "business",
       "groups": [],
       "menu": {
-        "responses": ["map", "route", "lab", "regions"],
+        "responses": ["map", "route", "regions"],
         "marker": "国标 SIP"
       }
     },

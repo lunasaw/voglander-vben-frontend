@@ -51,12 +51,11 @@ describe('startup service priorities', () => {
     ]);
     expect(queue.business.map(({ status }) => status)).toStrictEqual([
       'NOT_CONFIGURED',
-      'UNKNOWN',
       'CONFIGURED',
     ]);
     expect(queue.counts).toStrictEqual({
       attention: 2,
-      pending: 2,
+      pending: 1,
       ready: 1,
       configured: 1,
       disabled: 0,

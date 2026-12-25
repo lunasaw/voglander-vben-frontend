@@ -95,11 +95,11 @@ test('use concrete operations and only the corresponding synthetic login conditi
       .every((o) => o.body === undefined),
   );
   const onvif = operations.filter((o) =>
-    o.path.includes('/onvif/lab/server/preview/'),
+    o.path.startsWith('/api/v1/onvif/devices/alpha'),
   );
   assert.deepEqual(
     new Set(onvif.map((o) => o.method)),
-    new Set(['DELETE', 'POST']),
+    new Set(['GET', 'POST', 'PUT']),
   );
   const [key, target] = plan.targets.entries().next().value;
   for (const path of [
@@ -136,12 +136,12 @@ test('JSON comparison ignores object key order, not array order or duplicate key
 });
 
 test('verify exact status, media type and body, rejecting defaults even on HTTP 200', () => {
-  const sample = operations.find(
-    ({ rule }) => rule.response.bodyType === 'raw',
+  const rawRule = plan.snapshot.mocks.find(
+    (rule) => rule.response.bodyType === 'raw',
   );
-  assert.ok(sample);
+  assert.ok(rawRule);
   const control = { status: 0, data: '' };
-  for (const { rule } of operations) {
+  for (const { rule } of [...operations, { rule: rawRule }]) {
     const response = rule.response;
     const result = {
       status: response.code,
@@ -155,7 +155,7 @@ test('verify exact status, media type and body, rejecting defaults even on HTTP 
     assert.throws(() => checkHit(rule, { ...result, type: '' }, control));
     assert.throws(() => checkHit(rule, { ...result, data: '' }, control));
     assert.throws(() => checkHit(rule, result, result), /Ambiguous default/);
-    if (rule === sample.rule)
+    if (rule === rawRule)
       assert.throws(() =>
         checkHit(
           rule,
@@ -168,9 +168,10 @@ test('verify exact status, media type and body, rejecting defaults even on HTTP 
 
 test('an unmatched non-JSON default cannot replace an expected error response', async (t) => {
   const failure = operations.find(({ rule }) => rule.response.code === 503);
-  const stream = operations.find(
-    ({ rule }) => rule.response.bodyType === 'raw',
+  const stream = plan.snapshot.mocks.find(
+    (rule) => rule.response.bodyType === 'raw',
   );
+  assert.ok(failure && stream);
   const [key, target] = [...plan.targets].find(
     ([k]) => plan.snapshot.bindings[k] === failure.rule.id,
   );
@@ -184,8 +185,7 @@ test('an unmatched non-JSON default cannot replace an expected error response', 
     assert.equal(options.method, failure.method);
     assert.equal(new URL(url).origin, 'https://m1.apifoxmock.com');
     // Reuse existing frozen bytes as a malformed default labelled JSON.
-    const response =
-      scenario === failure.scenario ? expected : stream.rule.response;
+    const response = scenario === failure.scenario ? expected : stream.response;
     return new Response(response.bodyData, {
       status: response.code,
       headers: { 'content-type': expected.headers[0].value },

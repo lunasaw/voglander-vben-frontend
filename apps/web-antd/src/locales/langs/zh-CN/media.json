@@ -114,7 +114,6 @@
     "inspectError": "读取失败，请检查设备连接、凭证和 Media1 支持。",
     "resolveError": "未能获取所选配置的 RTSP 地址。",
     "previewError": "未能启动预览，请检查媒体节点能否拉取设备流。",
-    "labTitle": "ONVIF Lab",
     "labLead": "独立验证 ONVIF Client 和 Server，实时查看协议事件。",
     "labServer": "Server · 模拟摄像头",
     "labClient": "Client · 模拟平台",

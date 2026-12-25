@@ -63,8 +63,6 @@
     "unit": ["src/components/__tests__/PtzControl.test.ts"],
     "dependencies": [
       "src/components/ptz-control.ts",
-      "src/locales/langs/zh-CN/protocolLab.json",
-      "src/locales/langs/en-US/protocolLab.json",
       "src/locales/langs/zh-CN/device.json",
       "src/locales/langs/en-US/device.json"
     ],

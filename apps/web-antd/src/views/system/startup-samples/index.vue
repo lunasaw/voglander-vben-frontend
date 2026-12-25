@@ -2,9 +2,9 @@
 import type { StartupAnalysis } from './diagnostics';
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { Alert, Button, Skeleton } from 'ant-design-vue';
-import { useRouter } from 'vue-router';
 
 import { requestClient } from '#/api/request';
 
@@ -68,7 +68,7 @@ const sections = computed(
       {
         key: 'business',
         label: '业务能力',
-        description: '地图、路线和协议验证',
+        description: '地图与路线',
         rows: queue.value.business,
       },
     ],
@@ -79,42 +79,6 @@ function time(value: string) {
     dateStyle: 'medium',
     timeStyle: 'medium',
   }).format(new Date(value));
-}
-
-async function refineLab(snapshot: StartupAnalysis, generation: number) {
-  try {
-    // Use the same authorised edge route as Business Settings. The main process
-    // alone may not host the optional, separately deployed managed verification lab.
-    const lab = await requestClient.get<{
-      available: boolean;
-      enabled: boolean;
-    }>('/business-settings/protocol-lab', {
-      signal: ctl.signal,
-      suppressGlobalError: true,
-      timeout: 4000,
-    });
-    if (
-      ctl.signal.aborted ||
-      generation !== refreshGeneration ||
-      lab?.available !== true ||
-      typeof lab.enabled !== 'boolean'
-    )
-      return;
-    report.value = diagnosticsView({
-      ...snapshot,
-      items: [
-        ...snapshot.items.filter((row) => row?.id !== 'protocolLab'),
-        {
-          id: 'protocolLab',
-          observedAt: null,
-          reason: lab.enabled ? 'RUNTIME_ENABLED' : 'OPERATOR_DISABLED',
-          status: lab.enabled ? 'CONFIGURED' : 'DISABLED',
-        },
-      ],
-    });
-  } catch {
-    // Optional edge unavailable or permission absent: retain the primary report.
-  }
 }
 
 async function refreshVisionHistory(generation: number) {
@@ -144,7 +108,6 @@ async function refresh() {
     );
     if (!ctl.signal.aborted) {
       report.value = diagnosticsView(result);
-      void refineLab(result, generation);
       void refreshVisionHistory(generation);
     }
   } catch {
@@ -174,14 +137,16 @@ onBeforeUnmount(() => ctl.abort());
           :loading="pending"
           data-testid="startup-analysis-refresh"
           @click="refresh"
-          >刷新状态</Button
         >
+          刷新状态
+        </Button>
         <Button
           v-if="router.hasRoute('BusinessSettings')"
           type="link"
           @click="router.push({ name: 'BusinessSettings' })"
-          >业务设置</Button
         >
+          业务设置
+        </Button>
       </div>
     </header>
 
@@ -245,28 +210,26 @@ onBeforeUnmount(() => ctl.abort());
         <section
           v-for="section in sections"
           :key="section.key"
-          :aria-labelledby="'startup-' + section.key"
+          :aria-labelledby="`startup-${section.key}`"
           class="startup-section"
         >
           <header>
-            <h2 :id="'startup-' + section.key">{{ section.label }}</h2>
+            <h2 :id="`startup-${section.key}`">{{ section.label }}</h2>
             <p>{{ section.description }}</p>
           </header>
           <ul>
             <li
               v-for="row in section.rows"
               :key="row.id"
-              :data-testid="'startup-status-' + row.id"
+              :data-testid="`startup-status-${row.id}`"
             >
               <div class="startup-service">
                 <h3>{{ row.name }}</h3>
                 <p>{{ row.reason || row.description }}</p>
                 <p v-if="row.media">
                   新鲜心跳
-                  <strong
-                    >{{ row.media.healthy }} /
-                    {{ row.media.configured }}</strong
-                  >
+                  <strong>{{ row.media.healthy }} /
+                    {{ row.media.configured }}</strong>
                   个已配置节点
                 </p>
               </div>
@@ -274,13 +237,10 @@ onBeforeUnmount(() => ctl.abort());
                 <span class="startup-status" :data-status="row.status">{{
                   serviceStatusLabel[row.status]
                 }}</span>
-                <small
-                  >最近检查：<time
+                <small>最近检查：<time
                     v-if="row.observedAt"
                     :datetime="row.observedAt"
-                    >{{ time(row.observedAt) }}</time
-                  ><span v-else>未记录</span></small
-                >
+                    >{{ time(row.observedAt) }}</time><span v-else>未记录</span></small>
               </div>
             </li>
           </ul>
@@ -318,109 +278,127 @@ onBeforeUnmount(() => ctl.abort());
 
 <style scoped>
 .startup-shell {
-  display: grid;
   box-sizing: border-box;
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: min(100%, 1280px);
-  margin-inline: auto;
   padding: clamp(14px, 3vw, 32px);
+  margin-inline: auto;
 }
+
 .startup-head {
   display: flex;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
   align-items: flex-end;
+  justify-content: space-between;
   padding-block: 6px;
 }
+
 .startup-kicker {
   margin: 0 0 5px;
-  color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-weight: 620;
+  color: hsl(var(--muted-foreground));
 }
+
 .startup-head h1 {
   margin: 0;
   font-size: clamp(25px, 4vw, 36px);
   font-weight: 680;
   letter-spacing: -0.025em;
 }
+
 .startup-help,
 .startup-update {
   margin: 3px 0 0;
-  color: hsl(var(--muted-foreground));
   font-size: 13px;
+  color: hsl(var(--muted-foreground));
 }
+
 .startup-update {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 4px;
+  align-items: center;
 }
+
 .startup-update time {
   font-variant-numeric: tabular-nums;
   color: hsl(var(--foreground));
 }
+
 .startup-stale {
   padding: 1px 6px;
-  border-radius: 5px;
-  background: hsl(var(--accent));
   color: hsl(var(--foreground));
+  background: hsl(var(--accent));
+  border-radius: 5px;
 }
+
 .startup-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
+
 .startup-attention {
+  padding: 13px 16px;
+  background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-inline-start: 3px solid hsl(var(--border));
-  background: hsl(var(--card));
   border-radius: var(--radius, 8px);
-  padding: 13px 16px;
 }
+
 .startup-attention.has-issues {
   border-inline-start-color: hsl(var(--destructive));
 }
+
 .startup-attention h2 {
   margin: 0 0 4px;
   font-size: 15px;
   font-weight: 650;
 }
+
 .startup-attention ul {
-  list-style: none;
-  margin: 0;
   padding: 0;
+  margin: 0;
+  list-style: none;
 }
+
 .startup-attention li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px 10px;
+  align-items: center;
   padding-block: 5px;
 }
+
 .startup-attention-note {
-  color: hsl(var(--muted-foreground));
   font-size: 13px;
+  color: hsl(var(--muted-foreground));
 }
+
 .startup-counts {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 9px;
   margin: 0;
 }
+
 .startup-counts > div,
 .startup-section {
+  min-width: 0;
   padding: 13px 16px;
+  background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius, 8px);
-  background: hsl(var(--card));
-  min-width: 0;
 }
+
 .startup-counts dt {
   color: hsl(var(--muted-foreground));
 }
+
 .startup-counts dd {
   margin: 3px 0 0;
   font-size: 30px;
@@ -428,103 +406,123 @@ onBeforeUnmount(() => ctl.abort());
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
+
 .startup-counts small {
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
   display: block;
   margin-top: 4px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
   overflow-wrap: anywhere;
 }
+
 .startup-sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 13px;
 }
+
 .startup-section header {
   padding-bottom: 10px;
   border-bottom: 1px solid hsl(var(--border));
 }
+
 .startup-section h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 650;
 }
+
 .startup-section ul {
   padding: 0;
   margin: 0;
   list-style: none;
 }
+
 .startup-section li {
   display: flex;
+  gap: 12px;
   align-items: start;
   justify-content: space-between;
-  gap: 12px;
   padding-block: 12px;
   border-bottom: 1px solid hsl(var(--border));
 }
+
 .startup-section li:last-child {
   padding-bottom: 2px;
   border: 0;
 }
+
 .startup-service {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .startup-section h3 {
   margin: 0;
-  font-weight: 650;
   font-size: 14px;
+  font-weight: 650;
 }
+
 .startup-section p,
 .startup-reading small {
   display: block;
   margin: 3px 0 0;
-  color: hsl(var(--muted-foreground));
   font-size: 12px;
+  color: hsl(var(--muted-foreground));
 }
+
 .startup-reading {
   display: grid;
   justify-items: end;
-  text-align: end;
   max-width: 43%;
+  text-align: end;
 }
+
 .startup-status {
-  border-radius: 99px;
   padding: 2px 8px;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
   font-size: 12px;
+  color: hsl(var(--muted-foreground));
   white-space: nowrap;
+  background: hsl(var(--muted));
+  border-radius: 99px;
 }
+
 .startup-status[data-status='UP'] {
-  background: hsl(var(--primary) / 0.12);
   color: hsl(var(--primary));
+  background: hsl(var(--primary) / 12%);
 }
+
 .startup-status[data-status='DOWN'] {
-  background: hsl(var(--destructive) / 0.12);
   color: hsl(var(--destructive));
+  background: hsl(var(--destructive) / 12%);
 }
+
 .startup-status[data-status='DEGRADED'] {
-  background: hsl(var(--destructive) / 0.08);
   color: hsl(var(--destructive));
-  border: 1px dashed currentColor;
+  background: hsl(var(--destructive) / 8%);
+  border: 1px dashed currentcolor;
 }
+
 @media (max-width: 1060px) {
   .startup-sections {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
 @media (max-width: 620px) {
   .startup-counts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .startup-counts > div {
     padding: 9px 10px;
   }
+
   .startup-counts dd {
     font-size: 25px;
   }
 }
+
 @media (max-width: 360px) {
   .startup-counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

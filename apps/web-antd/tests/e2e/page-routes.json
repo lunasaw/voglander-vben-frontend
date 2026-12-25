@@ -12,8 +12,6 @@
     ["/media/stream-proxy", "src/views/media/stream-proxy/list.vue", false],
     ["/media/push-proxy", "src/views/media/push-proxy/list.vue", false],
     ["/media/onvif", "src/views/media/onvif/index.vue", false],
-    ["/protocol-lab/gb28181", "src/views/protocol-lab/index.vue", false],
-    ["/protocol-lab/onvif", "src/views/protocol-lab/onvif.vue", false],
     ["/device/list", "src/views/device/list.vue", false],
     ["/device/channel/:deviceId", "src/views/device/channel/list.vue", true],
     ["/device/cascade/platform", "src/views/cascade/platform/list.vue", false],
@@ -62,6 +60,13 @@
     "/vben-admin/antdv": "禁用菜单",
     "/": "根布局重定向",
     "/auth": "认证布局重定向",
-    "aliases": "重复别名与开发占位不计独立页面"
+    "aliases": "重复别名与开发占位不计独立页面",
+    "/protocol-lab/gb28181": "API-01 明确批准下线内置协议实验室，由独立 lunasaw/device-simulator 承接",
+    "/protocol-lab/onvif": "API-01 明确批准下线内置协议实验室，由独立 lunasaw/device-simulator 承接",
+    "cases/BusinessSettings/lab": "API-01 明确批准下线业务设置中的协议实验室开关区块",
+    "cases/BusinessSettings/lab-permission": "API-01 明确批准下线业务设置中的协议实验室开关区块",
+    "cases/BusinessSettings/lab-revoke": "API-01 明确批准下线业务设置中的协议实验室开关区块",
+    "cases/BusinessSettings/lab-retry": "API-01 明确批准下线业务设置中的协议实验室开关区块",
+    "cases/BusinessSettings/lab-disable": "API-01 明确批准下线业务设置中的协议实验室开关区块"
   }
 }

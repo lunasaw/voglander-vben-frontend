@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import type { OnvifCredentials } from '#/api/media/onvif';
-import type { RecordingClip, RecordingTimeline as Timeline, TimelineWindow } from '#/components/recording-timeline';
+import type {
+  RecordingClip,
+  RecordingTimeline as Timeline,
+  TimelineWindow,
+} from '#/components/recording-timeline';
 
 import { computed, ref, watch } from 'vue';
+
 import { useAppConfig } from '@vben/hooks';
+
 import { Alert, Button } from 'ant-design-vue';
+
 import { requestClient } from '#/api/request';
+import {
+  fallbackTimeline,
+  isTimelineUnavailable,
+  recordingGapAt,
+} from '#/components/recording-timeline';
 import RecordingTimeline from '#/components/RecordingTimeline.vue';
-import { fallbackTimeline, isTimelineUnavailable, recordingGapAt } from '#/components/recording-timeline';
 
 const props = defineProps<{
   canOperate: boolean;
   credentials?: OnvifCredentials;
-  deviceId?: string;
-  labFixture?: boolean;
+  deviceId: string;
   profile?: string;
 }>();
 interface RecorderState {
@@ -21,10 +31,9 @@ interface RecorderState {
   recording: boolean;
   reason: string;
 }
-const api = computed(() =>
-  props.labFixture
-    ? '/api/v1/onvif/lab/cloud-recording'
-    : `/api/v1/onvif/devices/${encodeURIComponent(props.deviceId || '')}/cloud-recording`,
+const api = computed(
+  () =>
+    `/api/v1/onvif/devices/${encodeURIComponent(props.deviceId)}/cloud-recording`,
 );
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 const state = ref<RecorderState>();
@@ -40,13 +49,19 @@ const seekAt = ref('');
 let offsetSeconds = 0;
 function localTime(time: number) {
   const d = new Date(time);
-  return new Date(time - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return new Date(time - d.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 }
 const from = ref(localTime(Date.now() - 3_600_000));
 const to = ref(localTime(Date.now() + 60_000));
 let generation = 0;
 
-async function run<T>(callback: () => Promise<T>, apply: (result: T) => void, error: string) {
+async function run<T>(
+  callback: () => Promise<T>,
+  apply: (result: T) => void,
+  error: string,
+) {
   if (busy.value) return;
   const id = generation;
   busy.value = true;
@@ -81,7 +96,7 @@ async function change(action: 'start' | 'stop') {
         `${api.value}/${action}`,
         {
           profile: props.profile,
-          ...(action === 'start' && !props.labFixture
+          ...(action === 'start'
             ? { credentials: { ...props.credentials } }
             : {}),
         },
@@ -98,7 +113,12 @@ async function change(action: 'start' | 'stop') {
 function list() {
   const a = new Date(from.value).getTime();
   const b = new Date(to.value).getTime();
-  if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b || b - a > 7 * 86_400_000) {
+  if (
+    !Number.isFinite(a) ||
+    !Number.isFinite(b) ||
+    a >= b ||
+    b - a > 7 * 86_400_000
+  ) {
     failure.value = '请选择不超过 7 天的有效时间段。';
     return;
   }
@@ -108,16 +128,19 @@ function list() {
     suppressGlobalError: true,
   };
   const oldIndex = async () =>
-    fallbackTimeline(await requestClient.get<RecordingClip[]>(`${base}/clips`, options));
+    fallbackTimeline(
+      await requestClient.get<RecordingClip[]>(`${base}/clips`, options),
+    );
   return run(
     () => {
       timeline.value = undefined;
       queried.value = undefined;
-      if (props.labFixture) return oldIndex();
-      return requestClient.get<Timeline>(`${base}/timeline`, options).catch((cause: unknown) => {
-        if (!isTimelineUnavailable(cause)) throw cause;
-        return oldIndex();
-      });
+      return requestClient
+        .get<Timeline>(`${base}/timeline`, options)
+        .catch((error: unknown) => {
+          if (!isTimelineUnavailable(error)) throw error;
+          return oldIndex();
+        });
     },
     (result) => {
       timeline.value = result;
@@ -155,7 +178,8 @@ function seek() {
   const clip = clips.value
     ?.slice(0, 200)
     .find(
-      ({ closedAt, startedAt }) => Date.parse(startedAt) <= target && target < Date.parse(closedAt),
+      ({ closedAt, startedAt }) =>
+        Date.parse(startedAt) <= target && target < Date.parse(closedAt),
     );
   if (!clip) {
     failure.value = '所选时间没有已完成的云端录像。';
@@ -173,7 +197,7 @@ function applyOffset(event: Event) {
   offsetSeconds = 0;
 }
 watch(
-  () => [props.deviceId, props.profile, props.labFixture],
+  () => [props.deviceId, props.profile],
   (_, __, onCleanup) => {
     onCleanup(() => {
       generation++;
@@ -193,12 +217,11 @@ watch(
 </script>
 
 <template>
-  <section :aria-label="labFixture ? 'Lab 云端录像' : '云端录像'" class="space-y-3">
-    <h3 class="font-medium">{{ labFixture ? 'Lab 云端录像' : '云端录像' }}</h3>
-    <p v-if="labFixture">
-      仅录制本次模拟 Server 的测试码流，单次最长 2 分钟，不进入正式设备录像列表。
+  <section aria-label="云端录像" class="space-y-3">
+    <h3 class="font-medium">云端录像</h3>
+    <p>
+      平台录制所选码流，与设备自带录像独立。分段完成或停止后可查询对应片段。
     </p>
-    <p v-else>平台录制所选码流，与设备自带录像独立。分段完成或停止后可查询对应片段。</p>
     <p v-if="state?.reason">{{ state.reason }}</p>
     <Alert v-if="failure" :message="failure" type="error" show-icon />
     <Button v-if="!state && failure" @click="refresh">刷新状态</Button>
@@ -211,24 +234,40 @@ watch(
           :disabled="busy"
           type="primary"
           @click="change('start')"
-          >开始云端录制</Button
         >
-        <Button v-if="canOperate && state.recording" :disabled="busy" danger @click="change('stop')"
-          >停止云端录制</Button
+          开始云端录制
+        </Button>
+        <Button
+          v-if="canOperate && state.recording"
+          :disabled="busy"
+          danger
+          @click="change('stop')"
         >
+          停止云端录制
+        </Button>
       </div>
       <form class="flex flex-wrap items-center gap-2" @submit.prevent="list">
-        <label
-          >开始
-          <input v-model="from" class="rounded border bg-background" required type="datetime-local"
+        <label>开始
+          <input
+            v-model="from"
+            class="rounded border bg-background"
+            required
+            type="datetime-local"
         /></label>
-        <label
-          >结束
-          <input v-model="to" class="rounded border bg-background" required type="datetime-local"
+        <label>结束
+          <input
+            v-model="to"
+            class="rounded border bg-background"
+            required
+            type="datetime-local"
         /></label>
         <Button :disabled="busy" html-type="submit">查询云录像</Button>
       </form>
-      <RecordingTimeline v-if="timeline && queried && !labFixture" :data="timeline" :window="queried" />
+      <RecordingTimeline
+        v-if="timeline && queried"
+        :data="timeline"
+        :window="queried"
+      />
       <template v-if="clips">
         <p v-if="clips.length > 200">仅显示最近 200 个片段，请缩短查询时段。</p>
         <form
@@ -236,8 +275,7 @@ watch(
           class="flex flex-wrap items-center gap-2"
           @submit.prevent="seek"
         >
-          <label
-            >录像时间
+          <label>录像时间
             <input
               v-model="seekAt"
               class="rounded border bg-background"
@@ -253,18 +291,17 @@ watch(
             :key="clip.key"
             class="flex flex-wrap items-center gap-2"
           >
-            <span
-              >{{ new Date(clip.startedAt).toLocaleString() }} 至
-              {{ new Date(clip.closedAt).toLocaleString() }}</span
-            >
+            <span>{{ new Date(clip.startedAt).toLocaleString() }} 至
+              {{ new Date(clip.closedAt).toLocaleString() }}</span>
             <Button
               v-if="canOperate"
               :disabled="busy"
               :type="clip.key === playbackKey ? 'primary' : 'default'"
               size="small"
               @click="play(clip)"
-              >播放</Button
             >
+              播放
+            </Button>
           </li>
         </ul>
         <p v-else>这个时段没有已完成的云录像。</p>
@@ -279,7 +316,9 @@ watch(
         controls
         playsinline
         @loadedmetadata="applyOffset"
-        @error="failure = '录像播放失败，请重新打开片段或检查浏览器是否支持该编码。'"
+        @error="
+          failure = '录像播放失败，请重新打开片段或检查浏览器是否支持该编码。'
+        "
       ></video>
     </template>
   </section>

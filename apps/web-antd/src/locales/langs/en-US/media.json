@@ -114,7 +114,6 @@
     "inspectError": "Read failed. Check connectivity, credentials and Media1 support.",
     "resolveError": "Could not resolve the RTSP address for this profile.",
     "previewError": "Preview could not start. Check that the media node can pull the camera stream.",
-    "labTitle": "ONVIF Lab",
     "labLead": "Test ONVIF clients and servers independently and inspect their events in real time.",
     "labServer": "Server · Camera simulator",
     "labClient": "Client · Platform simulator",

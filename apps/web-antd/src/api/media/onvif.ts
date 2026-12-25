@@ -114,10 +114,14 @@ export function previewOnvif(
   profile: string,
   credentials: OnvifCredentials,
 ) {
-  return requestClient.post<OnvifPreview>(`${camera(id)}/preview`, {
-    credentials,
-    profile,
-  }, { suppressGlobalError: true });
+  return requestClient.post<OnvifPreview>(
+    `${camera(id)}/preview`,
+    {
+      credentials,
+      profile,
+    },
+    { suppressGlobalError: true },
+  );
 }
 
 export function stopOnvif(id: string, stream: string) {
@@ -125,37 +129,6 @@ export function stopOnvif(id: string, stream: string) {
     `${camera(id)}/preview/${encodeURIComponent(stream)}`,
     { suppressGlobalError: true },
   );
-}
-
-export interface OnvifLabServer {
-  configured: boolean;
-  endpoint?: string;
-  owned: boolean;
-  running: boolean;
-}
-
-export function loadOnvifLabServer() {
-  return requestClient.get<OnvifLabServer>(`${root}/lab/server`);
-}
-
-export function startOnvifLabServer() {
-  return requestClient.post<OnvifLabServer>(`${root}/lab/server`);
-}
-
-export function stopOnvifLabServer() {
-  return requestClient.delete(`${root}/lab/server`);
-}
-
-export function runOnvifLabClient(
-  address: string,
-  credentials: OnvifCredentials,
-) {
-  return requestClient.post<{
-    model: string;
-    profiles: number;
-    selected: string;
-    streamResolved: boolean;
-  }>(`${root}/lab/client`, { address, credentials });
 }
 
 export interface OnvifCredentialRule {
@@ -167,7 +140,13 @@ export interface OnvifCredentialRule {
 }
 
 export interface OnvifCredentialCandidate extends OnvifDiscovery {
-  state: 'deferred' | 'identity-changed' | 'no-rule' | 'pending' | 'verified' | 'verify-failed';
+  state:
+    | 'deferred'
+    | 'identity-changed'
+    | 'no-rule'
+    | 'pending'
+    | 'verified'
+    | 'verify-failed';
   rule?: string;
   info?: OnvifInformation;
 }
@@ -175,22 +154,48 @@ export interface OnvifCredentialCandidate extends OnvifDiscovery {
 const credentialApi = `${root}/credential-discovery`;
 
 export function getOnvifCredentialRules() {
-  return requestClient.get<{ available: boolean; items: OnvifCredentialRule[] }>(`${credentialApi}/rules`);
+  return requestClient.get<{
+    available: boolean;
+    items: OnvifCredentialRule[];
+  }>(`${credentialApi}/rules`);
 }
 
-export function saveOnvifCredentialRule(input: Omit<OnvifCredentialRule, 'id'> & OnvifCredentials, id?: string) {
-  return id ? requestClient.put<OnvifCredentialRule>(`${credentialApi}/rules/${encodeURIComponent(id)}`, input)
+export function saveOnvifCredentialRule(
+  input: Omit<OnvifCredentialRule, 'id'> & OnvifCredentials,
+  id?: string,
+) {
+  return id
+    ? requestClient.put<OnvifCredentialRule>(
+        `${credentialApi}/rules/${encodeURIComponent(id)}`,
+        input,
+      )
     : requestClient.post<OnvifCredentialRule>(`${credentialApi}/rules`, input);
 }
 
 export function removeOnvifCredentialRule(id: string) {
-  return requestClient.delete(`${credentialApi}/rules/${encodeURIComponent(id)}`);
+  return requestClient.delete(
+    `${credentialApi}/rules/${encodeURIComponent(id)}`,
+  );
 }
 
 export function scanOnvifWithRules(node: string) {
-  return requestClient.post<OnvifCredentialCandidate[]>(`${credentialApi}/scan`, undefined, { params: { node }, timeout: 45000 });
+  return requestClient.post<OnvifCredentialCandidate[]>(
+    `${credentialApi}/scan`,
+    undefined,
+    { params: { node }, timeout: 45_000 },
+  );
 }
 
-export function confirmOnvifCandidate(input: { node: string; address: string; name: string; manufacturer: string; ruleId: string }) {
-  return requestClient.post<{ camera: OnvifCamera; info: OnvifInformation }>(`${credentialApi}/confirm`, input, { timeout: 20000 });
+export function confirmOnvifCandidate(input: {
+  node: string;
+  address: string;
+  name: string;
+  manufacturer: string;
+  ruleId: string;
+}) {
+  return requestClient.post<{ camera: OnvifCamera; info: OnvifInformation }>(
+    `${credentialApi}/confirm`,
+    input,
+    { timeout: 20_000 },
+  );
 }
