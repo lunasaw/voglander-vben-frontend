@@ -155,6 +155,12 @@ export namespace DeviceApi {
     speed?: number;
   }
 
+  /** PTZ 停止请求（既有 /ptz/stop 端点，deviceId 与 channelId 均为必填）。 */
+  export interface PtzStopReq {
+    deviceId: string;
+    channelId: string;
+  }
+
   /** 实时点播请求（既有 /live/start 端点）。 */
   export interface LiveStartReq {
     deviceId: string;
@@ -300,9 +306,10 @@ export async function ptzControl(data: DeviceApi.PtzControlReq) {
   return requestClient.post<boolean>('/api/v1/ptz/control', data);
 }
 
-/** PTZ 停止。 */
-export async function ptzStop(deviceId: string) {
-  return requestClient.post<boolean>('/api/v1/ptz/stop', { deviceId });
+/** PTZ 停止（deviceId、channelId 均为契约必填项）。 */
+export async function ptzStop(deviceId: string, channelId: string) {
+  const payload: DeviceApi.PtzStopReq = { deviceId, channelId };
+  return requestClient.post<boolean>('/api/v1/ptz/stop', payload);
 }
 
 /** 查目录（回包后收 device.catalog）。 */
@@ -325,9 +332,16 @@ export async function rebootDevice(deviceId: string) {
 }
 
 /** 实时点播（返回 LivePlayVO，含 playUrls）。 */
-export async function liveStart(data: DeviceApi.LiveStartReq, timeout?: number, suppressGlobalError?: boolean) {
+export async function liveStart(
+  data: DeviceApi.LiveStartReq,
+  timeout?: number,
+  suppressGlobalError?: boolean,
+) {
   return timeout
-    ? requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data, { timeout, ...(suppressGlobalError ? { suppressGlobalError } : {}) })
+    ? requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data, {
+        timeout,
+        ...(suppressGlobalError ? { suppressGlobalError } : {}),
+      })
     : requestClient.post<DeviceApi.LivePlayVO>('/api/v1/live/start', data);
 }
 
@@ -440,22 +454,44 @@ export interface DeviceRecordRange {
   endTime: string;
 }
 
-export function queryChannelRecordings(data: DeviceRecordRange, signal?: AbortSignal) {
-  return requestClient.post<DeviceRecordItem[]>('/api/v1/playback/records', data, {
-    signal,
-    timeout: 35_000,
-  });
+export function queryChannelRecordings(
+  data: DeviceRecordRange,
+  signal?: AbortSignal,
+) {
+  return requestClient.post<DeviceRecordItem[]>(
+    '/api/v1/playback/records',
+    data,
+    {
+      signal,
+      timeout: 35_000,
+    },
+  );
 }
 export function startChannelPlayback(data: DeviceRecordRange) {
-  return requestClient.post<DeviceApi.LivePlayVO>('/api/v1/playback/session', data, {
-    timeout: 30_000,
-    suppressGlobalError: true,
-  });
+  return requestClient.post<DeviceApi.LivePlayVO>(
+    '/api/v1/playback/session',
+    data,
+    {
+      timeout: 30_000,
+      suppressGlobalError: true,
+    },
+  );
 }
 export function liveKeepalive(streamId: string) {
-  return requestClient.post<boolean>('/api/v1/live/keepalive', { streamId }, { suppressGlobalError: true });
+  return requestClient.post<boolean>(
+    '/api/v1/live/keepalive',
+    { streamId },
+    { suppressGlobalError: true },
+  );
 }
-export function negotiateDeviceWebRtc(streamId: string, sdp: string, signal: AbortSignal) {
-  return requestClient.post<string>('/api/v1/live/' + encodeURIComponent(streamId) + '/webrtc',
-    { sdp }, { signal, timeout: 14_000, suppressGlobalError: true });
+export function negotiateDeviceWebRtc(
+  streamId: string,
+  sdp: string,
+  signal: AbortSignal,
+) {
+  return requestClient.post<string>(
+    `/api/v1/live/${encodeURIComponent(streamId)}/webrtc`,
+    { sdp },
+    { signal, timeout: 14_000, suppressGlobalError: true },
+  );
 }
