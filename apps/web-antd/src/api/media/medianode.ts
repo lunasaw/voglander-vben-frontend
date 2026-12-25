@@ -6,8 +6,8 @@ export namespace MediaNodeApi {
   /** 流媒体节点信息 */
   export interface MediaNodeVO {
     id?: number;
-    createTime?: string;
-    updateTime?: string;
+    createTime?: number;
+    updateTime?: number;
     serverId: string;
     name?: string;
     host: string;
@@ -57,8 +57,8 @@ export namespace MediaNodeApi {
   /** 流媒体节点查询参数 */
   export interface MediaNodeQueryParams {
     id?: number;
-    createTime?: string;
-    updateTime?: string;
+    createTime?: number | string;
+    updateTime?: number | string;
     serverId?: string;
     name?: string;
     host?: string;

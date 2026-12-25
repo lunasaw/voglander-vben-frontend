@@ -83,10 +83,42 @@ describe('image region rule API', () => {
       ],
       [`${path}/one`, { signal, suppressGlobalError: true }],
     ]);
-    expect(api.post).toHaveBeenCalledWith(
-      `${path}/one/disable`,
-      {},
-      { suppressGlobalError: true },
-    );
+    expect(api.post).toHaveBeenCalledWith(`${path}/one/disable`, undefined, {
+      suppressGlobalError: true,
+    });
+  });
+
+  it('does not serialize a JSON body when RequestClient.post receives undefined data', async () => {
+    const { RequestClient } = await import('@vben/request');
+    const captured: Array<{ data: unknown; method?: string; url?: string }> =
+      [];
+    const client = new RequestClient({
+      adapter: async (config) => {
+        captured.push({
+          data: config.data,
+          method: config.method,
+          url: config.url,
+        });
+        return {
+          config,
+          data: { code: 0, data: { ruleId: 'one' } },
+          headers: {},
+          status: 200,
+          statusText: 'OK',
+        };
+      },
+    });
+
+    await client.post(`${path}/one/disable`, undefined, {
+      suppressGlobalError: true,
+    });
+
+    expect(captured).toEqual([
+      {
+        data: undefined,
+        method: 'post',
+        url: `${path}/one/disable`,
+      },
+    ]);
   });
 });

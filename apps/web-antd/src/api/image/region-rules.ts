@@ -82,7 +82,7 @@ export function getRegionRule(ruleId: string, signal?: AbortSignal) {
 export function disableRegionRule(ruleId: string) {
   return requestClient.post<RegionRule>(
     `${rulePath}/${encodeURIComponent(ruleId)}/disable`,
-    {},
+    undefined,
     { suppressGlobalError: true },
   );
 }

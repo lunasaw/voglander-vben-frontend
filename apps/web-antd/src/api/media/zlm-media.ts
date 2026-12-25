@@ -16,17 +16,17 @@ export namespace ZlmMediaApi {
   /** 媒体播放器信息 */
   export interface MediaPlayer {
     /** 会话唯一标识符 */
-    identifier: string;
+    identifier?: null | string;
     /** 本地IP地址 */
-    local_ip: string;
+    localIp?: null | string;
     /** 本地端口号 */
-    local_port: number;
+    localPort?: number;
     /** 对端IP地址 */
-    peer_ip: string;
+    peerIp?: null | string;
     /** 对端端口号 */
-    peer_port: number;
+    peerPort?: number;
     /** 类型标识符 */
-    typeid: string;
+    typeId?: null | string;
   }
 
   /** 音视频轨道信息 */
@@ -107,13 +107,18 @@ export namespace ZlmMediaApi {
     force?: number;
   }
 
+  /** 媒体在线状态解包数据（兼容旧样例对象与契约字符串） */
+  export interface MediaOnlineData {
+    online?: boolean;
+  }
+
   /** 媒体在线状态响应 */
   export interface MediaOnlineStatus {
     code: number;
     data: string;
     msg: string;
     result: string;
-    online: string;
+    online?: boolean;
   }
 
   /** 媒体信息详情 - 包含更完整的信息 */
@@ -326,7 +331,7 @@ export async function checkZlmMediaOnline(
     headers['X-Node-Key'] = nodeKey;
   }
 
-  return requestClient.post<ZlmMediaApi.MediaOnlineStatus>(
+  return requestClient.post<string | ZlmMediaApi.MediaOnlineData>(
     '/zlm/api/media/online',
     params,
     {
@@ -372,7 +377,7 @@ export async function getZlmMediaPlayUrls(
     headers['X-Node-Key'] = nodeKey;
   }
 
-  return requestClient.post<ZlmMediaApi.ServerResponsePlayUrls>(
+  return requestClient.post<ZlmMediaApi.PlayUrls>(
     '/zlm/api/media/play-urls',
     params,
     {
@@ -418,11 +423,7 @@ export async function getZlmMediaSnapshotUrl(
     headers['X-Node-Key'] = nodeKey;
   }
 
-  return requestClient.post<ZlmMediaApi.SnapshotResponse>(
-    '/zlm/api/snapshot-url',
-    params,
-    {
-      headers,
-    },
-  );
+  return requestClient.post<string>('/zlm/api/snapshot-url', params, {
+    headers,
+  });
 }

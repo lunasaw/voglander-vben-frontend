@@ -28,8 +28,8 @@ export namespace PushProxyApi {
   /** 推流代理信息 */
   export interface PushProxyVO {
     id?: number;
-    createTime?: string;
-    updateTime?: string;
+    createTime?: number;
+    updateTime?: number;
     app: string;
     stream: string;
     dstUrl: string;

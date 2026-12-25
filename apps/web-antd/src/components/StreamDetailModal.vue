@@ -69,12 +69,17 @@ const previewUrls = computed(() => {
   const node = props.nodeKey || getCurrentNodeKey();
   if (!target || !node) return undefined;
   return buildMediaPreviewUrls(apiURL || '', {
-    node, vhost: target.vhost, app: target.app, stream: target.stream,
+    node,
+    vhost: target.vhost,
+    app: target.app,
+    stream: target.stream,
   });
 });
-const previewHeaders = computed(() => access.accessToken
-  ? { Authorization: `Bearer ${access.accessToken}` }
-  : undefined);
+const previewHeaders = computed(() =>
+  access.accessToken
+    ? { Authorization: `Bearer ${access.accessToken}` }
+    : undefined,
+);
 
 const loading = ref(false);
 const playerRef = ref();
@@ -172,13 +177,13 @@ async function loadStreamData() {
     }
 
     if (playUrlsResponse) {
-      // 检查是否是包装的响应格式 {code, data, msg}
+      const wrapped = playUrlsResponse as
+        | ZlmMediaApi.PlayUrls
+        | ZlmMediaApi.ServerResponsePlayUrls;
       playUrls.value =
-        typeof playUrlsResponse === 'object' &&
-        'code' in playUrlsResponse &&
-        'data' in playUrlsResponse
-          ? playUrlsResponse.data
-          : (playUrlsResponse as ZlmMediaApi.PlayUrls);
+        typeof wrapped === 'object' && 'code' in wrapped && 'data' in wrapped
+          ? wrapped.data
+          : wrapped;
     }
   } catch (error) {
     if (generation !== loadGeneration || !props.open) return;
@@ -290,7 +295,8 @@ function handleFormatNotSupported(data: { format: string; message: string }) {
 
 // 获取格式支持状态
 function isFormatSupported(format: string): boolean {
-  if (format === 'webrtc') return !!previewUrls.value && typeof RTCPeerConnection !== 'undefined';
+  if (format === 'webrtc')
+    return !!previewUrls.value && typeof RTCPeerConnection !== 'undefined';
   const supportedFormats = ['hls', 'httpFlv', 'wsFlv', 'httpFmp4'];
 
   // WS-fMP4 需要专门的WebSocket播放器，标准Video.js不支持
@@ -621,13 +627,25 @@ defineExpose({
               (当前: {{ getFormatDisplayName(currentPlayingFormat) }})
             </span>
             <span class="player-action-buttons">
-              <Button v-if="previewUrls" size="small" title="HTTP-FLV 实时预览"
-                :type="currentPlayingFormat === 'httpFlv' ? 'primary' : 'default'"
-                @click="playFormat('httpFlv')">HTTP-FLV</Button>
-              <Button v-if="previewUrls" size="small" title="WebRTC 实时预览"
+              <Button
+                v-if="previewUrls"
+                size="small"
+                title="HTTP-FLV 实时预览"
+                :type="
+                  currentPlayingFormat === 'httpFlv' ? 'primary' : 'default'
+                "
+                @click="playFormat('httpFlv')"
+                >HTTP-FLV</Button>
+              <Button
+                v-if="previewUrls"
+                size="small"
+                title="WebRTC 实时预览"
                 :disabled="!isFormatSupported('webrtc')"
-                :type="currentPlayingFormat === 'webrtc' ? 'primary' : 'default'"
-                @click="playFormat('webrtc')">WebRTC</Button>
+                :type="
+                  currentPlayingFormat === 'webrtc' ? 'primary' : 'default'
+                "
+                @click="playFormat('webrtc')"
+                >WebRTC</Button>
               <Button
                 type="text"
                 @click="handleRefreshPlayer"
@@ -1254,9 +1272,9 @@ strong {
 .player-action-buttons {
   display: inline-flex;
   flex-wrap: wrap;
-  max-width: calc(100% - 16px);
   gap: 8px;
   align-items: center;
+  max-width: calc(100% - 16px);
   margin-left: 16px;
 }
 
