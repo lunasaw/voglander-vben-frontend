@@ -179,10 +179,17 @@ describe('device API —— 复用既有端点（§1.3，与协议台同源，�
     });
   });
 
-  it('ptzStop → POST /api/v1/ptz/stop {deviceId}', async () => {
-    await ptzStop('d1');
-    expect(postMock).toHaveBeenCalledWith('/api/v1/ptz/stop', {
+  it('ptzStop → POST /api/v1/ptz/stop {deviceId, channelId} 并随通道切换更新', async () => {
+    await ptzStop('d1', 'd101');
+    expect(postMock).toHaveBeenLastCalledWith('/api/v1/ptz/stop', {
       deviceId: 'd1',
+      channelId: 'd101',
+    });
+
+    await ptzStop('d1', 'd102');
+    expect(postMock).toHaveBeenLastCalledWith('/api/v1/ptz/stop', {
+      deviceId: 'd1',
+      channelId: 'd102',
     });
   });
 
