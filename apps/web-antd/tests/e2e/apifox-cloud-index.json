@@ -1,5 +1,5 @@
 {
-  "exportSha256": "076ce572de45f485a0f088f043a47430ca73477efe15ff62c738047c622e5ce2",
+  "exportSha256": "c758e8224a98422734444ac0f77be237c1ea8e8dc87d4bd539f2765f252586ba",
   "selectors": {
     "17899754": "fe37:bootstrap:login-001",
     "17899756": "fe37:bootstrap:info-001",
@@ -483,6 +483,17 @@
     "17926585": "fe37:contract:17900051",
     "17926586": "fe37:contract:17900084",
     "17931293": "fe-offline:component:PythonPluginManagementSwitch:off:no-lab",
-    "17931294": "fe-offline:component:PythonPluginManagementSwitch:on:no-lab"
+    "17931294": "fe-offline:component:PythonPluginManagementSwitch:on:no-lab",
+    "17932076": "fe-offline:page:DeviceEventList:detail",
+    "17932077": "fe-offline:page:DeviceEventList:detailNotFound",
+    "17932078": "fe-offline:page:DeviceEventList:empty",
+    "17932079": "fe-offline:page:DeviceEventList:events",
+    "17932080": "fe-offline:bootstrap:DeviceEventList:info-admin",
+    "17932081": "fe-offline:bootstrap:DeviceEventList:info-viewer",
+    "17932082": "fe-offline:page:DeviceEventList:list",
+    "17932083": "fe-offline:page:DeviceEventList:listActive",
+    "17932084": "fe-offline:bootstrap:DeviceEventList:menu-direct",
+    "17932085": "fe-offline:bootstrap:DeviceEventList:menu-nav",
+    "17932086": "fe-offline:page:DeviceEventList:types"
   }
 }
