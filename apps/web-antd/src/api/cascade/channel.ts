@@ -87,7 +87,7 @@ export async function updateCascadeChannel(
   id: number,
   data: CascadeChannelApi.ChannelUpdateReq,
 ) {
-  return requestClient.put<number>(`/api/v1/cascade/channel/${id}`, data);
+  return requestClient.put<boolean>(`/api/v1/cascade/channel/${id}`, data);
 }
 
 /**
