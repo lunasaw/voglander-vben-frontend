@@ -195,6 +195,21 @@
       }
     },
     {
+      "id": "DeviceEventList",
+      "domain": "device",
+      "path": "/device/events",
+      "view": "src/views/device-event/list.vue",
+      "title": "设备事件",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["Device"],
+      "menu": {
+        "responses": ["types", "list"],
+        "marker": "门口摄像机",
+        "codes": ["Device:Device:Query"]
+      }
+    },
+    {
       "id": "DeviceChannelList",
       "domain": "device",
       "path": "/device/channel/:deviceId",

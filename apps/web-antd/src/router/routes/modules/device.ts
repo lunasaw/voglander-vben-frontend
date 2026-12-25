@@ -37,6 +37,15 @@ const routes: RouteRecordRaw[] = [
         component: () => import('#/views/media/onvif/index.vue'),
       },
       {
+        path: '/device/events',
+        name: 'DeviceEventList',
+        meta: {
+          icon: 'mdi:bell-ring-outline',
+          title: $t('deviceEvent.title'),
+        },
+        component: () => import('#/views/device-event/list.vue'),
+      },
+      {
         // S5 通道层级钻取页（隐藏于菜单，由设备列表「通道数」path 导航进入）。
         path: '/device/channel/:deviceId',
         name: 'DeviceChannel',

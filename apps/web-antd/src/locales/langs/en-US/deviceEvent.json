@@ -1,0 +1,96 @@
+{
+  "title": "Device Perception Events",
+  "subtitle": "Read-only motion detection events with live change notifications",
+  "noPermission": "Missing Device:Device:Query permission to view device perception events.",
+  "unauthorized": "Session expired. Sign in again to view device perception events.",
+  "empty": "No events match the current filters",
+  "loadError": "Failed to load device events. Please retry.",
+  "typesLoadError": "Failed to load event types. Please retry.",
+  "validation": {
+    "channelRequiresDevice": "Device ID is required when filtering by channel",
+    "invalidTimeRange": "Start time must be earlier than end time",
+    "idTooLong": "Identifier length must not exceed 64 characters"
+  },
+  "stream": {
+    "idle": "Disconnected",
+    "connecting": "Connecting",
+    "open": "Connected",
+    "reconnecting": "Reconnecting",
+    "closed": "Closed",
+    "error": "Error",
+    "lastRead": "Last read",
+    "refresh": "Refresh"
+  },
+  "filter": {
+    "deviceId": "Device ID",
+    "deviceIdPlaceholder": "Enter device ID",
+    "channelId": "Channel ID",
+    "channelIdPlaceholder": "Requires Device ID",
+    "protocol": "Protocol",
+    "eventType": "Event Type",
+    "eventMode": "Mode",
+    "status": "Status",
+    "timeRange": "Time Range",
+    "all": "All",
+    "search": "Search",
+    "reset": "Reset"
+  },
+  "column": {
+    "time": "Occurred / Received",
+    "device": "Device",
+    "channel": "Channel",
+    "protocol": "Protocol",
+    "mode": "Mode",
+    "status": "Status",
+    "revision": "Revision",
+    "duration": "Duration",
+    "action": "Action"
+  },
+  "time": {
+    "unknownOccurred": "Unknown (sorted by received time)",
+    "receivedPrefix": "Received",
+    "occurredPrefix": "Occurred"
+  },
+  "action": {
+    "detail": "Details",
+    "retry": "Reload",
+    "close": "Close"
+  },
+  "drawer": {
+    "title": "Event Details",
+    "subtitle": "Read-only snapshot of the current revision exposing contract fields only.",
+    "notFound": "Event not found",
+    "staleUpdate": "Update pending confirmation. Showing last confirmed revision.",
+    "loadFailed": "Failed to load event details. Please retry.",
+    "section": {
+      "overview": "Status & Attribution",
+      "timeline": "Timeline & Duration",
+      "diagnostics": "Diagnostics"
+    },
+    "field": {
+      "eventId": "Event ID",
+      "eventType": "Event Type",
+      "eventName": "Event Name",
+      "eventMode": "Mode",
+      "status": "Status",
+      "revision": "Revision",
+      "sourceType": "Source Type",
+      "protocol": "Protocol",
+      "deviceId": "Device ID",
+      "deviceName": "Device Name",
+      "channelId": "Channel ID",
+      "channelName": "Channel Name",
+      "occurredTime": "Occurred Time",
+      "timeSource": "Time Source",
+      "receivedTime": "Received Time",
+      "updatedTime": "Updated Time",
+      "lastObservedTime": "Last Observed Time",
+      "endedTime": "Ended Time",
+      "durationMs": "Duration",
+      "sourceKey": "Source Key",
+      "originalType": "Original Type",
+      "description": "Description",
+      "sourceLevel": "Source Level"
+    }
+  }
+}
