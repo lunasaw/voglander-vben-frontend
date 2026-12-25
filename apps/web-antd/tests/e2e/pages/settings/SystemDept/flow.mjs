@@ -14,8 +14,9 @@ export async function run(ctx) {
   if (['dismiss', 'escape'].includes(scenario.id)) {
     const trigger = button(page, /新增部门/);
     await ui.dismiss(trigger, name);
-    if (scenario.id === 'escape')
-      await expect(trigger.and(page.locator(':focus-visible'))).toBeFocused();
+    await (scenario.id === 'escape'
+      ? expect(trigger.and(page.locator(':focus-visible'))).toBeFocused()
+      : ui.expectFormattedTimes());
     return undefined;
   }
   const addChild = action('新增下级');
@@ -23,6 +24,7 @@ export async function run(ctx) {
     await expect(rows.first()).toContainText('研发中心');
     await expand('平台组');
     await expect(rows.last()).toContainText('运营中心');
+    await ui.expectFormattedTimes();
     await expect(action(/删\s*除/)).toBeDisabled();
     await capture('tree', grid);
     await addChild.click();
@@ -51,7 +53,9 @@ export async function run(ctx) {
       await expect(rows).toHaveCount(4);
       await expect(rows.nth(2)).toContainText('测试组');
       await expect(rows.nth(2)).toHaveClass(/row--level-1/);
+      await ui.expectFormattedTimes();
       await capture('updated', grid);
+      await ui.expectFormattedTimes({ scroll: true });
     },
   );
   if (scenario.resolvedDefect)

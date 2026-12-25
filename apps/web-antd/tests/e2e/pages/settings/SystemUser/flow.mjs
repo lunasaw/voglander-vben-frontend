@@ -157,6 +157,7 @@ export async function run(ctx) {
       }
       await expect(rows.first()).toContainText('东区复核');
       await expect(rows.last()).toContainText('西区巡检');
+      await controls(ctx).expectFormattedTimes();
       await edit.click();
       await expect(nick).toHaveValue('东区复核');
       await expect(dialog.getByPlaceholder('用户名不可修改')).toHaveValue(

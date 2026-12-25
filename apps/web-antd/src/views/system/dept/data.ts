@@ -95,6 +95,7 @@ export function useColumns(
     },
     {
       field: 'createTime',
+      formatter: 'formatDateTime',
       title: $t('system.dept.createTime'),
       width: 180,
     },
