@@ -264,11 +264,13 @@ async function onViewDetails(row: ZlmMediaApi.MediaData) {
 
     // 设置数据并显示弹窗
     currentMediaInfo.value = mediaInfo;
-    // play-urls 接口返回包装结构 {code,data,msg}，实际地址在 data
+    const wrappedPlayUrls = playUrls as
+      | ZlmMediaApi.PlayUrls
+      | ZlmMediaApi.ServerResponsePlayUrls;
     currentPlayUrls.value =
-      playUrls && 'data' in playUrls
-        ? playUrls.data
-        : (playUrls as unknown as ZlmMediaApi.PlayUrls);
+      wrappedPlayUrls && 'data' in wrappedPlayUrls
+        ? wrappedPlayUrls.data
+        : wrappedPlayUrls;
     detailModalRef.value?.show();
   } catch (error) {
     message.destroy();

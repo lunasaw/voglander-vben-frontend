@@ -35,8 +35,8 @@ export namespace StreamProxyApi {
   /** 拉流代理信息 */
   export interface StreamProxyVO {
     id?: number;
-    createTime?: string;
-    updateTime?: string;
+    createTime?: number;
+    updateTime?: number;
     app: string;
     stream: string;
     url: string;
