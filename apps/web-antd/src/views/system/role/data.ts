@@ -105,6 +105,7 @@ export function useColumns<T = SystemRoleApi.SystemRole>(
     },
     {
       field: 'createTime',
+      formatter: 'formatDateTime',
       title: $t('system.role.createTime'),
       width: 200,
     },

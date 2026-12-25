@@ -329,6 +329,7 @@ export function useColumns<T = SystemUserApi.UserVO>(
     },
     {
       field: 'createTime',
+      formatter: 'formatDateTime',
       title: $t('system.user.createTime'),
       width: 180,
     },

@@ -149,6 +149,45 @@ export function controls({
     await expect(rows).toHaveCount(0);
     await capture('empty', grid);
   }
+  async function expectFormattedTimes({ scroll = false } = {}) {
+    const texts = await rows.allTextContents();
+    expect(texts.length).toBeGreaterThan(0);
+    for (const text of texts) {
+      expect(text).not.toMatch(/\b\d{13}\b/);
+      expect(text).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+    }
+    if (scroll) {
+      const cell = rows
+        .first()
+        .locator('td')
+        .filter({ hasText: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/ })
+        .first();
+      await cell.evaluate((el) => {
+        let scroller = el.parentElement;
+        while (scroller && scroller !== document.body) {
+          if (scroller.scrollWidth > scroller.clientWidth + 1) break;
+          scroller = scroller.parentElement;
+        }
+        if (scroller && scroller !== document.body) {
+          const sRect = scroller.getBoundingClientRect();
+          const cRect = el.getBoundingClientRect();
+          scroller.scrollLeft += cRect.left - sRect.left;
+        }
+      });
+      await expect(cell).toBeVisible();
+      const box = await cell.boundingBox();
+      expect(box).not.toBeNull();
+      const hit = await cell.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const target = document.elementFromPoint(
+          rect.left + Math.min(rect.width / 2, 60),
+          rect.top + rect.height / 2,
+        );
+        return Boolean(target && (el === target || el.contains(target)));
+      });
+      expect(hit).toBe(true);
+    }
+  }
   async function list(user) {
     const name = user ? 'alpha' : '巡检专员';
     if (scenario.id === 'paging') {
@@ -159,6 +198,7 @@ export function controls({
         await expect(rows).toHaveCount(20);
         await expect(rows.first()).toContainText(name);
         await expect(rows.last()).toContainText(user ? 'beta' : '报表专员');
+        await expectFormattedTimes();
         const records = await rows.allTextContents();
         for (const [index, item] of items.entries())
           expect(records[index]).toContain(user ? item.username : item.name);
@@ -167,6 +207,7 @@ export function controls({
         await page.locator('.vxe-pager--next-btn').click();
         await expect(rows).toHaveCount(1);
         await expect(rows.first()).toContainText(user ? 'gamma' : '夜班专员');
+        await expectFormattedTimes();
         expect(calls.find((c) => c.id === 'second').query).toMatchObject({
           pageNum: '2',
           pageSize: '20',
@@ -179,6 +220,7 @@ export function controls({
       await expect(rows).toHaveCount(2);
       await expect(rows.first()).toContainText(name);
       await expect(rows.last()).toContainText(user ? 'beta' : '报表专员');
+      await expectFormattedTimes();
     });
     if (scenario.id === 'filter') {
       await step('输入无匹配条件并重置', async () => {
@@ -191,7 +233,9 @@ export function controls({
         await expect(input).toHaveValue('');
         await expect(rows).toHaveCount(2);
         await expect(rows.first()).toContainText(name);
+        await expectFormattedTimes();
         await capture('restored', grid);
+        await expectFormattedTimes({ scroll: true });
       });
       return true;
     }
@@ -211,6 +255,7 @@ export function controls({
     reject,
     retry,
     empty,
+    expectFormattedTimes,
     list,
   };
 }

@@ -24,8 +24,11 @@ async function checkClosedList(ctx, trigger) {
   const { items } = ctx.readFixture('unassigned');
   const records = await rows.allTextContents();
   expect(records).toHaveLength(items.length);
-  for (const [index, role] of items.entries())
+  for (const [index, role] of items.entries()) {
     expect(records[index]).toContain(role.name);
+    expect(records[index]).not.toMatch(/\b\d{13}\b/);
+    expect(records[index]).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+  }
   expect(calls.map((call) => call.id)).toEqual(scenario.responses);
   expect(writes()).toEqual([]);
 }
