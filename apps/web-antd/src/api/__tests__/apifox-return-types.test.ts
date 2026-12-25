@@ -200,6 +200,9 @@ const AUDITED_ENDPOINTS: Array<[string, string, string]> = [
   ['468952829', 'api/system/role.ts', 'getRoleList'],
   ['468952821', 'api/system/user.ts', 'getUserList'],
   ['468952822', 'api/system/user.ts', 'getUserById'],
+  ['552102476', 'api/device-event.ts', 'listDeviceEvents'],
+  ['552102619', 'api/device-event.ts', 'getDeviceEvent'],
+  ['552102655', 'api/device-event.ts', 'getDeviceEventTypes'],
 ];
 
 describe('apifox shared contract TypeScript return declarations (#293)', () => {
