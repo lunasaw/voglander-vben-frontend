@@ -1,0 +1,67 @@
+{
+  "id": "DeviceEventList",
+  "cases": [
+    {
+      "id": "browse",
+      "title": "浏览事件列表并核对详情诊断字段",
+      "kind": "main",
+      "codes": ["Device:Device:Query"],
+      "responses": ["types", "list", "detail"],
+      "snapshots": ["list", "detail"],
+      "steps": [
+        "事件列表展示服务端顺序与核心字段",
+        "打开详情抽屉核对诊断字段并关闭恢复焦点"
+      ]
+    },
+    {
+      "id": "filter-empty",
+      "title": "校验通道依赖并按设备筛选进入空态与重置",
+      "kind": "empty",
+      "codes": ["Device:Device:Query"],
+      "responses": ["types", "list", "empty", "list"],
+      "resetTo": "list",
+      "snapshots": ["empty"],
+      "steps": [
+        "仅填通道 ID 时拦截查询且不发请求",
+        "按设备筛选进入空态并重置恢复首屏"
+      ]
+    },
+    {
+      "id": "sse-live",
+      "title": "接收 V1 SSE 更新提示并回读单条事件",
+      "kind": "interaction",
+      "codes": ["Device:Device:Query"],
+      "responses": ["types", "listActive", "events", "detail"],
+      "snapshots": ["updated"],
+      "steps": ["首屏展示进行中事件后通过 SSE 提示回读更新为已结束"]
+    },
+    {
+      "id": "detail-missing",
+      "title": "详情返回 404 时提示事件不存在并移除列表行",
+      "kind": "error",
+      "codes": ["Device:Device:Query"],
+      "responses": ["types", "list", "detailNotFound"],
+      "snapshots": ["not-found"],
+      "steps": ["打开详情收到 404 事件不存在并从列表中移除该行"]
+    },
+    {
+      "id": "no-query-permission",
+      "title": "缺少查询权限时阻断请求和 SSE 订阅",
+      "kind": "permission",
+      "roles": ["viewer"],
+      "codes": [],
+      "responses": [],
+      "snapshots": ["denied"],
+      "steps": ["缺少 Device:Device:Query 权限时展示提示且零请求零订阅"]
+    }
+  ],
+  "dependencies": [
+    "src/api/device-event.ts",
+    "src/composables/useDeviceEventStream.ts",
+    "src/views/device-event/data.ts",
+    "src/views/device-event/modules/EventDetailDrawer.vue",
+    "src/locales/langs/zh-CN/deviceEvent.json",
+    "src/locales/langs/en-US/deviceEvent.json"
+  ],
+  "notes": "覆盖设备感知事件 V1 列表展示、详情与诊断折叠、通道依赖校验、空态与重置、V1 SSE 精确主题回读、404 移除及权限门控。"
+}

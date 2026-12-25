@@ -67,6 +67,7 @@
   },
   "eventTopics": {
     "DeviceList": ["device", "device,session,alarm"],
+    "DeviceEventList": ["event.created,event.updated"],
     "CascadePlatform": ["cascade"],
     "ImageAssets": ["image"],
     "ImageCollection": ["image,business"],
