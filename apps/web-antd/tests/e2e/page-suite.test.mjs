@@ -1273,12 +1273,19 @@ await test('reset cases bind two responses, subscriptions bind an allowed page, 
     groups: {},
     events: ['/api/events'],
     auth: { accessToken: 'fixture.test' },
-    eventTopics: { Books: ['books', 'books,stock'] },
+    eventTopics: {
+      Books: ['books', 'books,stock', 'event.created,event.updated'],
+    },
   };
   for (const diff of [
     { auth: { accessToken: 'untrusted' } },
     { eventTopics: { Missing: ['books'] } },
     { eventTopics: { Books: ['*'] } },
+    { eventTopics: { Books: ['event.*'] } },
+    { eventTopics: { Books: ['event.'] } },
+    { eventTopics: { Books: ['.event'] } },
+    { eventTopics: { Books: ['event..created'] } },
+    { eventTopics: { Books: ['event.created,event.created'] } },
     { eventTopics: { Books: ['books', 'books'] } },
     { events: ['/api/events?token=private'] },
   ]) {
