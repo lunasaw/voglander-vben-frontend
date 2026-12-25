@@ -7,6 +7,14 @@ description: 用于 Voglander 前端需求、页面和组件开发、Apifox 快�
 
 按[公共协作流程](../contract-collaboration/SKILL.md)确认本次依赖，再从仓库根执行以下步骤。管理表单、抽屉和概览另读[设计规范](../../../docs/skills/voglander-management-forms/SKILL.md)。
 
+## 新环境依赖与基线
+
+配合 `$voglander-workflow` 的公共预检，在本仓全新环境中按需补齐以下本仓专属依赖：
+
+- **构建与运行时**：Node.js（优先对齐 `.node-version` 的 `24.16.0`，`engines` 要求 `^22.18.0 || ^24.12.0`）与 `pnpm`（`packageManager` 为 `pnpm@11.16.0`，`>=11.0.0`），首次进入执行 `pnpm install --frozen-lockfile`。
+- **按需工具**：需要同步或导出 Apifox 快照时按 `$voglander-workflow` 准备 `apifox-cli@2.2.12` 与鉴权；运行整页或组件功能回放时确认 Playwright Chromium 已安装。
+- **离线基线命令**：`pnpm test:offline`、`pnpm test:components:unit` 或按变更选 `pnpm test:pages <PageId>`（不启动后端，默认 `replay=true`、`visual=false`）。
+
 ## 契约与开发
 
 1. 将页面、动作、权限、成功及拒绝场景映射到接口和规则 ID。缺少定义或样例时先在 Apifox 修订。沿用已有契约的交互改动直接复用锁定输入。
