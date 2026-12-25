@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import Startup from './index.vue';
@@ -21,7 +22,7 @@ const original = {
 };
 const note = '历史合成示例，只展示摘要；未启用运行，也不代表插件已发布。';
 const base = Array.from({ length: 8 }, (_, i) => ({
-  id: 'startup-legacy-' + i,
+  id: `startup-legacy-${i}`,
   category: 'LEGACY',
   title: '旧示例',
   type: '示例值',
@@ -47,7 +48,6 @@ const person = {
 function setup(read: () => unknown) {
   get.mockImplementation(async (url: string) => {
     if (url === '/business-settings/startup-analysis') return original;
-    if (url === '/business-settings/protocol-lab') return { available: false };
     if (url === '/business-settings/startup-samples') return read();
     throw new Error('unexpected request');
   });
@@ -113,7 +113,10 @@ describe('read-only historical vision startup samples', () => {
     'keeps diagnostics and no history for %s',
     async (input) => {
       const page = setup(() => {
-        if (typeof input === 'number') throw { response: { status: input } };
+        if (typeof input === 'number')
+          throw Object.assign(new Error(`HTTP ${input}`), {
+            response: { status: input },
+          });
         return input === 'old8'
           ? pack(base)
           : { schemaVersion: 2, source: 'STARTUP_SAMPLE', items: [face] };
@@ -140,7 +143,7 @@ describe('read-only historical vision startup samples', () => {
         return new Promise((resolve) => {
           deferred.resolve = resolve;
         });
-      throw { response: { status: 403 } };
+      throw Object.assign(new Error('HTTP 403'), { response: { status: 403 } });
     });
     try {
       await flushPromises();

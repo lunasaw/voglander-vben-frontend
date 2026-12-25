@@ -8,7 +8,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "configured",
         "failure",
@@ -37,7 +36,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "forbidden",
         "configured",
@@ -57,7 +55,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "configured",
         "reveal",
@@ -79,7 +76,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "configured",
         "sipRevealHeld",
@@ -98,7 +94,7 @@
       "id": "sip-dismiss",
       "title": "丢弃草稿与焦点恢复",
       "kind": "interaction",
-      "responses": ["map", "route", "lab", "regions", "configured"],
+      "responses": ["map", "route", "regions", "configured"],
       "snapshots": ["restored"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
@@ -113,7 +109,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "mapWrite",
         "mapSaved",
@@ -141,7 +136,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "defaults",
         "networkWrite",
@@ -161,7 +155,6 @@
       "responses": [
         "map",
         "route",
-        "lab",
         "regions",
         "off",
         "refused",
@@ -177,29 +170,10 @@
       ]
     },
     {
-      "id": "lab",
-      "title": "启用隔离协议验证台",
-      "kind": "interaction",
-      "responses": ["map", "route", "lab", "regions", "labWrite"],
-      "snapshots": ["enabled"],
-      "steps": [
-        "从业务设置进入地图与路线，两个面板待配置",
-        "开启后显示协议验证台入口"
-      ]
-    },
-    {
       "id": "sip-header",
       "title": "SIP 面板标题与状态同组",
       "kind": "interaction",
-      "responses": [
-        "map",
-        "route",
-        "lab",
-        "regions",
-        "defaults",
-        "off",
-        "configured"
-      ],
+      "responses": ["map", "route", "regions", "defaults", "off", "configured"],
       "snapshots": ["network", "plugins", "sip"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
@@ -217,7 +191,7 @@
       "id": "map-overlay",
       "title": "高德底图状态文字无遮挡",
       "kind": "interaction",
-      "responses": ["map", "route", "lab", "regions"],
+      "responses": ["map", "route", "regions"],
       "snapshots": ["map"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
@@ -235,14 +209,7 @@
       "id": "network-overlay",
       "title": "ONVIF 状态和说明无遮挡",
       "kind": "interaction",
-      "responses": [
-        "map",
-        "route",
-        "lab",
-        "regions",
-        "defaults",
-        "networkWrite"
-      ],
+      "responses": ["map", "route", "regions", "defaults", "networkWrite"],
       "snapshots": ["network", "saved-overview"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
@@ -260,7 +227,7 @@
       "id": "sip-toolbar",
       "title": "SIP 读取失败和恢复后，顶栏退出图标右缘完整可见",
       "kind": "recovery",
-      "responses": ["map", "route", "lab", "regions", "missing", "default"],
+      "responses": ["map", "route", "regions", "missing", "default"],
       "snapshots": ["missing", "default"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
@@ -281,7 +248,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionDenied",
         "regionReadError",
         "regionEmpty",
@@ -303,7 +269,7 @@
       "id": "region-validation",
       "title": "空白值与首错焦点",
       "kind": "validation",
-      "responses": ["regionMap", "regionRoute", "labOff", "regionEmpty"],
+      "responses": ["regionMap", "regionRoute", "regionEmpty"],
       "snapshots": ["required", "picker"],
       "steps": [
         "校验空表单和三个字段的错误定位",
@@ -323,7 +289,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionEmpty",
         "regionStaleCatalog",
         "regionCatalog"
@@ -347,7 +312,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionEmpty",
         "regionCatalog",
         "regionSave",
@@ -372,7 +336,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionEmpty",
         "regionCatalog",
         "regionConflict",
@@ -397,7 +360,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionEmpty",
         "regionCatalog",
         "regionWriteError",
@@ -420,7 +382,6 @@
       "responses": [
         "regionMap",
         "regionRoute",
-        "labOff",
         "regionBound",
         "regionClear",
         "regionCleared"
@@ -441,13 +402,7 @@
       "id": "region-duplicate",
       "title": "防止同一通道重复绑定",
       "kind": "validation",
-      "responses": [
-        "regionMap",
-        "regionRoute",
-        "labOff",
-        "regionBound",
-        "regionCatalog"
-      ],
+      "responses": ["regionMap", "regionRoute", "regionBound", "regionCatalog"],
       "snapshots": ["duplicate"],
       "steps": [
         "填写已存在的设备和通道并重新选区",
@@ -458,87 +413,12 @@
         "channelId": "34020000001320007352",
         "regionCode": "500000"
       }
-    },
-    {
-      "id": "lab-permission",
-      "title": "权限恢复和依赖检查",
-      "kind": "permission",
-      "responses": [
-        "regionMap",
-        "regionRoute",
-        "labDenied",
-        "regionEmpty",
-        "labMissing",
-        "labOff"
-      ],
-      "snapshots": ["denied", "missing"],
-      "steps": [
-        "协议读取未授权时隐藏操作",
-        "重新读取区分运行依赖缺失",
-        "恢复依赖后只提供开启入口"
-      ]
-    },
-    {
-      "id": "lab-revoke",
-      "title": "验证台开启后撤销权限",
-      "kind": "permission",
-      "responses": [
-        "regionMap",
-        "regionRoute",
-        "labOn",
-        "regionEmpty",
-        "labDenied"
-      ],
-      "snapshots": ["revoked"],
-      "steps": ["核对已开启的操作", "重新读取被拒后移除打开及修改入口"]
-    },
-    {
-      "id": "lab-retry",
-      "title": "启用失败防重及手动重试",
-      "kind": "recovery",
-      "responses": [
-        "regionMap",
-        "regionRoute",
-        "labOff",
-        "regionEmpty",
-        "labFailure",
-        "labOff",
-        "labEnable",
-        "labOn"
-      ],
-      "snapshots": ["unconfirmed", "restored"],
-      "steps": [
-        "按回车开启并尝试重提",
-        "失败后不显示成功或打开入口",
-        "重新读取再开启并回读"
-      ]
-    },
-    {
-      "id": "lab-disable",
-      "title": "停用验证台并比较同页开关",
-      "kind": "interaction",
-      "responses": [
-        "regionMap",
-        "regionRoute",
-        "labOn",
-        "regionEmpty",
-        "labPlugins",
-        "labDisable",
-        "labOff"
-      ],
-      "snapshots": ["plugins", "disabled"],
-      "steps": [
-        "核对同页插件开关作为参照",
-        "关闭后移除打开入口",
-        "回读仍为已关闭"
-      ]
     }
   ],
   "dependencies": [
     "src/views/system/business-settings/AmapPanel.vue",
     "src/views/system/business-settings/OnvifNetworkSettings.vue",
     "src/views/system/business-settings/PythonPluginManagementSwitch.vue",
-    "src/views/system/business-settings/ProtocolLabSwitch.vue",
     "src/views/system/business-settings/SipServerSettings.vue",
     "src/views/image/collection/components/CollectionRegionAssignments.vue",
     "src/views/image/collection/components/CollectionRegionPicker.vue",

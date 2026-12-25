@@ -22,9 +22,7 @@ export async function run(ctx) {
       'datetime',
       updated ? '2026-01-15T03:59:00.000Z' : '2026-01-15T03:45:00.000Z',
     );
-    await expect(root.getByTestId('startup-status-protocolLab')).toContainText(
-      '未启用',
-    );
+    await expect(root.getByTestId('startup-status-protocolLab')).toHaveCount(0);
     await expect(root.getByTestId('startup-status-zlm')).toContainText(
       updated ? '3 / 3' : '2 / 2',
     );
@@ -32,7 +30,7 @@ export async function run(ctx) {
       updated ? '就绪' : '不可用',
     );
     await expect(counts).toHaveText(
-      updated ? ['0', '3', '2', '0', '1'] : ['1', '3', '1', '0', '1'],
+      updated ? ['0', '3', '2', '0', '0'] : ['1', '3', '1', '0', '0'],
     );
     if (updated) {
       await expect(root.getByText('未发现已确认的异常')).toBeVisible();
@@ -48,7 +46,7 @@ export async function run(ctx) {
     await expect(root.getByText('业务设置', { exact: true })).toHaveCount(0);
     if (!firstFailed) {
       await report(false);
-      await expect.poll(() => calls.length).toBe(3);
+      await expect.poll(() => calls.length).toBe(2);
       if (recover) await refresh.click();
     }
     if (recover) {

@@ -20,14 +20,6 @@
           "data": {
             "items": [
               {
-                "key": "protocolLabEnabled",
-                "type": "BOOLEAN",
-                "value": false,
-                "version": 0,
-                "source": "DEFAULT",
-                "updatedAt": null
-              },
-              {
                 "key": "pythonPluginManagementEnabled",
                 "type": "BOOLEAN",
                 "value": false,
@@ -83,14 +75,6 @@
           "msg": "操作成功",
           "data": {
             "items": [
-              {
-                "key": "protocolLabEnabled",
-                "type": "BOOLEAN",
-                "value": false,
-                "version": 0,
-                "source": "DEFAULT",
-                "updatedAt": null
-              },
               {
                 "key": "pythonPluginManagementEnabled",
                 "type": "BOOLEAN",
@@ -148,14 +132,6 @@
           "data": {
             "items": [
               {
-                "key": "protocolLabEnabled",
-                "type": "BOOLEAN",
-                "value": false,
-                "version": 0,
-                "source": "DEFAULT",
-                "updatedAt": null
-              },
-              {
                 "key": "pythonPluginManagementEnabled",
                 "type": "BOOLEAN",
                 "value": false,
@@ -180,16 +156,7 @@
           "code": 0,
           "msg": "操作成功",
           "data": {
-            "items": [
-              {
-                "key": "protocolLabEnabled",
-                "type": "BOOLEAN",
-                "value": false,
-                "version": 0,
-                "source": "DEFAULT",
-                "updatedAt": null
-              }
-            ]
+            "items": []
           }
         }
       }

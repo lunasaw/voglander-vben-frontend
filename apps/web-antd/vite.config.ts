@@ -1,4 +1,12 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from '@vben/vite-config';
+
+import { menuIcons } from './menu-icons.ts';
+
+const localIcons = fileURLToPath(
+  new URL('src/local-icons.ts', import.meta.url),
+);
 
 export default defineConfig(async () => {
   return {
@@ -8,7 +16,14 @@ export default defineConfig(async () => {
     // 详见 theme.css 层序注释与 adapter/component 中 InputNumber 的说明。
     application: {},
     vite: {
+      define: { __VOG_MENU_ICONS__: JSON.stringify(menuIcons()) },
       resolve: {
+        // Switch both consumers only in web-antd. The exact match leaves
+        // @iconify/vue/offline itself intact.
+        alias: [
+          { find: /^@iconify\/vue$/, replacement: localIcons },
+          { find: '#vben-icon-picker-source', replacement: localIcons },
+        ],
         dedupe: ['vue-router'],
       },
       server: {

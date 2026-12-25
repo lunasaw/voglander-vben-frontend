@@ -15,16 +15,6 @@
     }
   },
   "events": ["/api/api/v1/stream/events"],
-  "static": {
-    "https://hm.baidu.com/hm.js": "analytics",
-    "https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp": "logo",
-    "https://unpkg.com/@vbenjs/static-source@0.1.7/source/avatar-v1.webp": "avatar"
-  },
-  "iconHosts": ["api.iconify.design", "api.simplesvg.com", "api.unisvg.com"],
-  "placeholder": {
-    "avatar": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"32\" fill=\"#dbeafe\"/><circle cx=\"32\" cy=\"23\" r=\"11\" fill=\"#5a80aa\"/><path d=\"M11 55a21 18 0 0 1 42 0\" fill=\"#5a80aa\"/></svg>",
-    "logo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M3 8h16l13 29L45 8h16L39 56H25Z\" fill=\"#407ded\"/></svg>"
-  },
   "groups": {
     "Dashboard": {
       "name": "Dashboard",
@@ -48,12 +38,6 @@
       "name": "MediaNodeOperations",
       "path": "/media/node-operations",
       "title": "节点与编排",
-      "component": ""
-    },
-    "ProtocolLab": {
-      "name": "ProtocolLab",
-      "path": "/protocol-lab",
-      "title": "协议验证",
       "component": ""
     },
     "Device": {
@@ -86,8 +70,6 @@
     "CascadePlatform": ["cascade"],
     "ImageAssets": ["image"],
     "ImageCollection": ["image,business"],
-    "TaskCenter": ["business"],
-    "ProtocolLabOnvif": ["onviflab"],
-    "ProtocolLabGb28181": ["device"]
+    "TaskCenter": ["business"]
   }
 }

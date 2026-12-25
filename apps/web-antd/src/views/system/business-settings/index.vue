@@ -4,11 +4,10 @@ import type { Component } from 'vue';
 import { computed, defineAsyncComponent, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
-
 import { $t } from '@vben/locales';
+
 import AmapPanel from './AmapPanel.vue';
 import OnvifNetworkSettings from './OnvifNetworkSettings.vue';
-import ProtocolLabSwitch from './ProtocolLabSwitch.vue';
 import PythonPluginManagementSwitch from './PythonPluginManagementSwitch.vue';
 import SipServerSettings from './SipServerSettings.vue';
 
@@ -28,11 +27,6 @@ const categories = computed(() => [
     key: 'map',
     label: $t('amap.title'),
     icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
-  },
-  {
-    key: 'protocol',
-    label: '协议验证',
-    icon: 'M12 13h.01M8.5 9.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7m-10-3a9 9 0 0 0 0 13m13 0a9 9 0 0 0 0-13',
   },
   {
     key: 'sip',
@@ -84,9 +78,9 @@ function selectCategory(key: string) {
           v-for="item in categories"
           :key="item.key"
           type="button"
-          :data-testid="'settings-tab-' + item.key"
+          :data-testid="`settings-tab-${item.key}`"
           :aria-pressed="category === item.key"
-          :aria-controls="'settings-' + item.key"
+          :aria-controls="`settings-${item.key}`"
           @click="selectCategory(item.key)"
         >
           <span
@@ -122,19 +116,6 @@ function selectCategory(key: string) {
           </header>
           <AmapPanel />
           <AmapPanel route />
-        </section>
-
-        <section
-          v-show="category === 'protocol'"
-          id="settings-protocol"
-          class="settings-group"
-          aria-labelledby="settings-protocol-title"
-        >
-          <header class="group-head">
-            <h2 id="settings-protocol-title">协议验证</h2>
-            <p>控制隔离验证环境，不影响业务设备。</p>
-          </header>
-          <ProtocolLabSwitch />
         </section>
 
         <section
@@ -196,9 +177,10 @@ function selectCategory(key: string) {
 <style scoped>
 .group-head p {
   margin: 3px 0 0;
-  color: hsl(var(--muted-foreground));
   font-size: 13px;
+  color: hsl(var(--muted-foreground));
 }
+
 .settings-layout {
   display: grid;
   grid-template-columns: clamp(144px, 18%, 200px) minmax(0, 1fr);
@@ -206,87 +188,102 @@ function selectCategory(key: string) {
   width: 100%;
   min-height: 100%;
 }
+
 .settings-menu {
   display: flex;
-  align-self: stretch;
   flex-direction: column;
-  padding-inline-end: 12px;
   gap: 4px;
+  align-self: stretch;
+  padding-inline-end: 12px;
   border-inline-end: 1px solid hsl(var(--border));
 }
+
 .settings-menu button {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
   padding: 7px 9px;
-  background: transparent;
-  text-align: start;
-  border-radius: 6px;
   color: hsl(var(--foreground));
+  text-align: start;
   white-space: nowrap;
+  background: transparent;
+  border-radius: 6px;
 }
+
 .settings-menu button:hover {
   background: hsl(var(--accent));
 }
+
 .settings-menu button[aria-pressed='true'] {
-  background: hsl(var(--primary) / 0.13);
-  color: hsl(var(--foreground));
   font-weight: 650;
+  color: hsl(var(--foreground));
+  background: hsl(var(--primary) / 13%);
 }
+
 .settings-menu button:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
+
 .category-icon {
   display: grid;
+  flex: 0 0 22px;
   place-items: center;
   width: 22px;
   height: 22px;
-  flex: 0 0 22px;
-  color: currentColor;
+  color: currentcolor;
 }
+
 .category-icon svg {
   width: 15px;
   height: 15px;
 }
+
 .settings-content {
   min-width: 0;
   padding-inline-start: 24px;
 }
+
 .settings-group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
   gap: 14px;
+  min-width: 0;
 }
+
 .settings-group :deep(.ant-card),
 .settings-group :deep(.ant-space-item) {
   min-width: 0;
 }
+
 .settings-group :deep(.ant-card-head-wrapper) {
   flex-wrap: wrap;
   column-gap: 8px;
 }
+
 .settings-group :deep(.ant-space) {
-  max-width: 100%;
   flex-wrap: wrap;
+  max-width: 100%;
 }
+
 .group-head h2 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
 }
+
 @media (max-width: 720px) {
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .settings-menu {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-flow: row wrap;
     padding: 0 0 10px;
     border-inline-end: 0;
     border-bottom: 1px solid hsl(var(--border));
   }
+
   .settings-content {
     padding: 16px 0 0;
   }

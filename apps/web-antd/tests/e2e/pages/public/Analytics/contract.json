@@ -53,17 +53,6 @@
         }
       }
     },
-    "lab": {
-      "method": "GET",
-      "path": "/api/business-settings/protocol-lab",
-      "body": {
-        "code": 0,
-        "data": {
-          "available": true,
-          "enabled": false
-        }
-      }
-    },
     "history": {
       "method": "GET",
       "path": "/api/business-settings/startup-samples",

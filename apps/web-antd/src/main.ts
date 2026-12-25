@@ -1,7 +1,11 @@
 import { initPreferences } from '@vben/preferences';
 import { unmountGlobalLoading } from '@vben/utils';
 
-import { overridesPreferences, preferencesExtension } from './preferences';
+import {
+  migrateImagePreferences,
+  overridesPreferences,
+  preferencesExtension,
+} from './preferences';
 
 /**
  * 应用初始化完成之后再进行页面加载渲染
@@ -19,6 +23,7 @@ async function initApplication() {
     namespace,
     overrides: overridesPreferences,
   });
+  migrateImagePreferences();
 
   // 启动应用并挂载
   // vue应用主要逻辑及视图

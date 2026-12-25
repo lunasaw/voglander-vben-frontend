@@ -61,7 +61,6 @@ async function exercise(browser, viewport, mode) {
     dist,
     shared,
     result,
-    root,
     globalResponses: {},
   });
   const pendingLogout = Promise.withResolvers();

@@ -1,5 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { render, request } from './amap-test-helper';
 
 afterEach(() => vi.resetAllMocks());
@@ -27,17 +29,21 @@ describe('business settings category layout', () => {
       await webKey.setValue('fixture_draft');
       await page.get('[data-testid="settings-tab-sip"]').trigger('click');
       expect(page.get('#settings-sip').text()).toContain('GB28181 SIP Server');
-      expect(
-        page.find('[data-testid="settings-tab-plugins"]').exists(),
-      ).toBe(true);
-      await page.get('[data-testid="settings-tab-protocol"]').trigger('click');
+      expect(page.find('[data-testid="settings-tab-protocol"]').exists()).toBe(
+        false,
+      );
+      expect(page.find('#settings-protocol').exists()).toBe(false);
+      expect(page.find('[data-testid="settings-tab-plugins"]').exists()).toBe(
+        true,
+      );
+      await page.get('[data-testid="settings-tab-regions"]').trigger('click');
       expect(
         page
-          .get('[data-testid="settings-tab-protocol"]')
+          .get('[data-testid="settings-tab-regions"]')
           .attributes('aria-pressed'),
       ).toBe('true');
       expect(page.get('#settings-map').isVisible()).toBe(false);
-      expect(page.get('#settings-protocol').isVisible()).toBe(true);
+      expect(page.get('#settings-regions').isVisible()).toBe(true);
       expect(page.get('nav').findAll('a')).toHaveLength(0);
       await page.get('[data-testid="settings-tab-map"]').trigger('click');
       expect(webKey.element.value).toBe('fixture_draft');
