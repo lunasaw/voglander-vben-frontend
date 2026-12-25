@@ -1,0 +1,96 @@
+{
+  "title": "设备感知事件",
+  "subtitle": "只读查看移动侦测事件与实时变更提示",
+  "noPermission": "缺少 Device:Device:Query 权限，无法查看设备感知事件。",
+  "unauthorized": "登录会话已失效，请重新登录后查看设备感知事件。",
+  "empty": "当前筛选下暂无事件",
+  "loadError": "事件列表加载失败，请重试",
+  "typesLoadError": "事件类型字典加载失败，请重试",
+  "validation": {
+    "channelRequiresDevice": "按通道筛选时必须同时填写设备 ID",
+    "invalidTimeRange": "开始时间必须早于结束时间",
+    "idTooLong": "编号长度不能超过 64 个字符"
+  },
+  "stream": {
+    "idle": "未连接",
+    "connecting": "连接中",
+    "open": "已连接",
+    "reconnecting": "重连中",
+    "closed": "已断开",
+    "error": "连接异常",
+    "lastRead": "最近回读",
+    "refresh": "刷新"
+  },
+  "filter": {
+    "deviceId": "设备 ID",
+    "deviceIdPlaceholder": "输入设备编号",
+    "channelId": "通道 ID",
+    "channelIdPlaceholder": "需配合设备 ID",
+    "protocol": "协议",
+    "eventType": "事件类型",
+    "eventMode": "事件模式",
+    "status": "状态",
+    "timeRange": "时间范围",
+    "all": "全部",
+    "search": "查询",
+    "reset": "重置"
+  },
+  "column": {
+    "time": "发生 / 接收时间",
+    "device": "设备",
+    "channel": "通道",
+    "protocol": "协议",
+    "mode": "模式",
+    "status": "状态",
+    "revision": "版本",
+    "duration": "持续时长",
+    "action": "操作"
+  },
+  "time": {
+    "unknownOccurred": "未知（按接收时间排序）",
+    "receivedPrefix": "接收",
+    "occurredPrefix": "发生"
+  },
+  "action": {
+    "detail": "详情",
+    "retry": "重新读取",
+    "close": "关闭"
+  },
+  "drawer": {
+    "title": "事件详情",
+    "subtitle": "按当前版本只读回读，仅展示契约公开字段。",
+    "notFound": "事件不存在",
+    "staleUpdate": "更新待确认，当前展示上一已确认版本，可重新读取。",
+    "loadFailed": "详情读取失败，请重试。",
+    "section": {
+      "overview": "核心状态与归属",
+      "timeline": "时间与持续时长",
+      "diagnostics": "诊断字段"
+    },
+    "field": {
+      "eventId": "事件 ID",
+      "eventType": "事件编码",
+      "eventName": "事件名称",
+      "eventMode": "事件模式",
+      "status": "当前状态",
+      "revision": "版本号",
+      "sourceType": "来源类型",
+      "protocol": "协议",
+      "deviceId": "设备 ID",
+      "deviceName": "设备名称",
+      "channelId": "通道 ID",
+      "channelName": "通道名称",
+      "occurredTime": "发生时间",
+      "timeSource": "时间来源",
+      "receivedTime": "首次接收时间",
+      "updatedTime": "最近更新时间",
+      "lastObservedTime": "最后观测时间",
+      "endedTime": "结束时间",
+      "durationMs": "持续时长",
+      "sourceKey": "来源键（sourceKey）",
+      "originalType": "原始类型（originalType）",
+      "description": "描述",
+      "sourceLevel": "来源级别"
+    }
+  }
+}
