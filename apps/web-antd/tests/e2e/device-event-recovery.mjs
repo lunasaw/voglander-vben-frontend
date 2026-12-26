@@ -325,6 +325,7 @@ const checks = [
       await expect(rows).toContainText('v3');
       await page.getByRole('button', { name: '重新读取' }).click();
       await waitCalls(3);
+      await expect(page.locator('.event-status-strip button')).toBeFocused();
       await expect(page.locator('.event-filter-card .ant-alert')).toHaveCount(
         0,
       );
@@ -381,6 +382,8 @@ const checks = [
       const message = page.getByText('事件不存在', { exact: true });
       await expect(message).toHaveCount(1);
       await expect(message).toBeVisible();
+      if (retry)
+        await expect(page.locator('.event-status-strip button')).toBeFocused();
       await expect(
         page.locator('.event-table-card').getByRole('alert'),
       ).toContainText('事件不存在');
@@ -596,6 +599,7 @@ const checks = [
       await rows.getByRole('button', { name: /详\s*情/ }).click();
       await waitCalls(3);
       await expect(dialog).toContainText('v2');
+      await expect(dialog.getByRole('button', { name: '关闭' })).toBeFocused();
       await page.goto(`${origin}/#/analytics`);
       await expect(page.locator('main').first()).toContainText('站点概览');
       await expect(dialog).toBeHidden();
@@ -606,13 +610,140 @@ const checks = [
       await expect(page).toHaveURL(`${origin}/#/device/events`);
       await waitCalls(5);
       await expect(rows).toContainText('v3');
+      const input = page.getByPlaceholder('输入设备编号');
+      await input.focus();
       await release('pendingDetail');
+      await expect(input).toBeFocused();
       await expect(dialog).toBeHidden();
       await expect(rows).toHaveCount(1);
       await expect(rows).toContainText('v3');
       await expect(page.getByText('事件不存在', { exact: true })).toHaveCount(
         0,
       );
+    },
+  },
+  {
+    id: 'drawer-keyboard',
+    title: '详情在途即聚焦关闭，双向 Tab 留在抽屉，重试只激活前景按钮',
+    ids: ['types', 'listActive', 'detailFailed', 'pendingDetail'],
+    async verify({ page, rows, dialog, release, waitCalls, expect }) {
+      const trigger = rows.locator('[data-event-detail]');
+      const close = dialog.getByRole('button', { name: '关闭', exact: true });
+      const retry = dialog.getByRole('button', { name: '重新读取' });
+      const diagnostics = dialog.getByRole('button', { name: '诊断字段' });
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await waitCalls(3);
+      await expect(dialog.getByRole('alert')).toContainText('更新待确认');
+      await expect(close).toBeFocused();
+      await expect(close).toBeInViewport();
+      const background = rows.locator('[role=status] button');
+      await expect(background).toHaveCount(1);
+      await background.evaluate((button) => button.focus());
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(diagnostics).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(retry).toBeFocused();
+      await expect(retry).toBeInViewport();
+      await page.keyboard.press('Space');
+      await waitCalls(4);
+      await expect(retry).toHaveClass(/ant-btn-loading/);
+      await page.keyboard.press('Enter');
+      await release('pendingDetail');
+      await expect(rows).toContainText('v3');
+      await expect(dialog).toContainText('v3');
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    },
+  },
+  {
+    id: 'drawer-retry-missing',
+    title: '抽屉内重试收到 404，焦点回关闭，唯一按钮循环，退出回刷新',
+    ids: ['types', 'listActive', 'detailFailed', 'detailNotFound', 'emptyPage'],
+    async verify({ page, rows, dialog, waitCalls, expect }) {
+      await rows.locator('[data-event-detail]').click();
+      await expect(dialog.getByRole('alert')).toContainText('更新待确认');
+      const retry = dialog.getByRole('button', { name: '重新读取' });
+      await retry.focus();
+      await page.keyboard.press('Enter');
+      await waitCalls(5);
+      await expect(dialog.getByRole('alert')).toContainText('事件不存在');
+      await expect(retry).toHaveCount(0);
+      const close = dialog.getByRole('button', { name: '关闭', exact: true });
+      await expect(close).toBeFocused();
+      for (const key of ['Tab', 'Shift+Tab']) {
+        await page.keyboard.press(key);
+        await expect(close).toBeFocused();
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(page.locator('.event-status-strip button')).toBeFocused();
+    },
+  },
+  ...['confirmed', 'moved', 'forbidden'].map((outcome) => ({
+    id: `row-retry-${outcome}`,
+    title: `行内键盘重试后的焦点归属与权限清理 ${outcome}`,
+    ids: [
+      'types',
+      'listActive',
+      'detailFailed',
+      outcome === 'forbidden' ? 'detailForbidden' : 'pendingDetail',
+    ],
+    async verify({ page, rows, dialog, release, waitCalls, expect }) {
+      const trigger = rows.locator('[data-event-detail]');
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('alert')).toContainText('更新待确认');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      const retry = rows.getByRole('button', { name: '重新读取' });
+      await page.keyboard.press('Tab');
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Enter');
+      await waitCalls(4);
+      if (outcome === 'forbidden') {
+        await expect(page.locator('.device-event-page')).toContainText(
+          '请联系管理员核对站点和资源授权',
+        );
+        await expect(rows).toHaveCount(0);
+        await expect(page.locator('.event-status-strip')).toHaveCount(0);
+        await expect(dialog).toBeHidden();
+        await page.clock.fastForward(32_000);
+        return;
+      }
+      await expect(retry).toHaveClass(/ant-btn-loading/);
+      await expect(retry).toBeFocused();
+      const input = page.getByPlaceholder('输入设备编号');
+      if (outcome === 'moved') await input.focus();
+      await release('pendingDetail');
+      await expect(rows).toContainText('v3');
+      await expect(retry).toHaveCount(0);
+      const target = outcome === 'moved' ? input : trigger;
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+    },
+  })),
+  {
+    id: 'list-retry-keyboard',
+    title: '列表错误消退时键盘焦点回到刷新',
+    ids: ['types', 'failed', 'list'],
+    async verify({ page, rows, expect }) {
+      const retry = page
+        .locator('.event-table-card')
+        .getByRole('button', { name: '重新读取' });
+      await retry.focus();
+      await page.keyboard.press('Enter');
+      await expect(rows).toContainText('v3');
+      await expect(retry).toHaveCount(0);
+      await expect(page.locator('.event-status-strip button')).toBeFocused();
     },
   },
 ];

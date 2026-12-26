@@ -1122,3 +1122,124 @@ describe('设备事件授权与列表时序边界', () => {
     expect(wrapper.text()).not.toContain('门口摄像机');
   });
 });
+
+describe('事件页焦点与在途回读', () => {
+  beforeEach(() => {
+    typesMock.mockResolvedValue(types);
+    listMock.mockResolvedValue(active);
+    getMock.mockRejectedValueOnce(failure('get', 'error'));
+  });
+
+  async function beginRowRetry() {
+    const held = Promise.withResolvers<DeviceEventApi.DeviceEventVO>();
+    getMock.mockReturnValueOnce(held.promise);
+    const wrapper = mount(DeviceEventList, { attachTo: document.body });
+    await flushPromises();
+    deliverUpdate();
+    await flushPromises();
+    const button = wrapper.get<HTMLButtonElement>('tbody [role=status] button');
+    button.element.focus();
+    await button.trigger('click');
+    expect(getMock).toHaveBeenCalledTimes(2);
+    expect(document.activeElement === button.element).toBe(true);
+    return { held, wrapper };
+  }
+
+  it('行内重试确认 v3 后聚焦同一行详情', async () => {
+    const { held, wrapper } = await beginRowRetry();
+    held.resolve(detail);
+    await flushPromises();
+    expect(wrapper.find('tbody [role=status]').exists()).toBe(false);
+    expect(wrapper.get('tbody').text()).toContain('v3');
+    expect(
+      document.activeElement === wrapper.get('[data-event-detail]').element,
+    ).toBe(true);
+  });
+
+  it('行内重试返回 404 后聚焦刷新', async () => {
+    const { held, wrapper } = await beginRowRetry();
+    held.reject(failure('get', 'notFound'));
+    await flushPromises();
+    expect(wrapper.find('tbody [role=status]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('事件不存在');
+    expect(
+      document.activeElement ===
+        wrapper.get('.event-status-strip button').element,
+    ).toBe(true);
+  });
+
+  it('行内重试在途时用户移焦，回读完成不抢焦点', async () => {
+    const { held, wrapper } = await beginRowRetry();
+    const input = wrapper.get<HTMLInputElement>('.filter-grid input');
+    input.element.focus();
+    held.resolve(detail);
+    await flushPromises();
+    expect(wrapper.find('tbody [role=status]').exists()).toBe(false);
+    expect(wrapper.get('tbody').text()).toContain('v3');
+    expect(document.activeElement === input.element).toBe(true);
+  });
+
+  it('同令牌换代时取消行内重试，不把焦点带到新会话', async () => {
+    const { held, wrapper } = await beginRowRetry();
+    changeSession();
+    access.accessCodes = [...access.accessCodes];
+    await flushPromises();
+    expect(getMock.mock.calls[1]?.[1].signal.aborted).toBe(true);
+    expect(wrapper.get('tbody').text()).toContain('v2');
+    expect(document.activeElement === document.body).toBe(true);
+    const input = wrapper.get<HTMLInputElement>('.filter-grid input');
+    input.element.focus();
+    held.resolve(detail);
+    await flushPromises();
+    expect(wrapper.find('tbody [role=status]').exists()).toBe(false);
+    expect(wrapper.get('tbody').text()).toContain('v2');
+    expect(document.activeElement === input.element).toBe(true);
+  });
+
+  it('行内重试收到 403 后不再展示重试和刷新', async () => {
+    const { held, wrapper } = await beginRowRetry();
+    held.reject(failure('get', 'forbidden'));
+    await flushPromises();
+    expect(wrapper.find('tbody [role=status]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('请联系管理员核对站点和资源授权');
+    expect(wrapper.find('.event-status-strip').exists()).toBe(false);
+    expect(FakeEventSource.last().closed).toBe(true);
+  });
+
+  it('缓存停用时解除抽屉隔离，恢复权限后晚到详情不改变焦点', async () => {
+    const held = Promise.withResolvers<DeviceEventApi.DeviceEventVO>();
+    getMock.mockReset().mockReturnValueOnce(held.promise);
+    const showing = ref(true);
+    const wrapper = mount(
+      {
+        setup: () => () =>
+          h(KeepAlive, null, {
+            default: () => (showing.value ? h(DeviceEventList) : null),
+          }),
+      },
+      { attachTo: document.body },
+    );
+    await flushPromises();
+    const trigger = wrapper.get<HTMLButtonElement>('[data-event-detail]');
+    trigger.element.focus();
+    await trigger.trigger('click');
+    expect(
+      wrapper.get('.device-event-page').element.hasAttribute('inert'),
+    ).toBe(true);
+    showing.value = false;
+    await flushPromises();
+    expect(getMock.mock.calls[0]?.[1].signal.aborted).toBe(true);
+    showing.value = true;
+    await flushPromises();
+    expect(
+      wrapper.get('.device-event-page').element.hasAttribute('inert'),
+    ).toBe(false);
+    const input = wrapper.get<HTMLInputElement>('.filter-grid input');
+    input.element.focus();
+    held.resolve(detail);
+    await flushPromises();
+    expect(document.activeElement === input.element).toBe(true);
+    expect(wrapper.find('.drawer-stub').exists()).toBe(false);
+    expect(wrapper.get('tbody').text()).toContain('v2');
+  });
+});

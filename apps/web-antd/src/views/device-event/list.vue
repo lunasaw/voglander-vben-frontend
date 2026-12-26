@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { Dayjs } from 'dayjs';
 
+import type { VNode } from 'vue';
+
 import type { DeviceEventApi } from '#/api/device-event';
 
 import { computed, nextTick, reactive, ref } from 'vue';
@@ -57,7 +59,39 @@ const filterForm = reactive<{
 
 const validationError = ref('');
 const pageRoot = ref<HTMLElement>();
-let triggerId = '';
+const triggerId = ref('');
+let focusedControl: EventTarget | null = null;
+
+function rememberFocus(event: FocusEvent) {
+  focusedControl = event.target;
+}
+
+// Locate the current row by identity. A re-read may have replaced the button
+// or removed the row entirely while a detail request was pending.
+function focusList(id?: string) {
+  const root = pageRoot.value;
+  if (!root?.isConnected || triggerId.value || authBlocked.value) return;
+  const trigger =
+    id &&
+    [
+      ...root.querySelectorAll<HTMLButtonElement>('button[data-event-detail]'),
+    ].find((button) => button.dataset.eventDetail === id);
+  const target =
+    trigger ||
+    root.querySelector<HTMLButtonElement>('.event-status-strip button');
+  target?.focus();
+}
+
+function beforeRetryRemoved({ el }: VNode, id?: string) {
+  // Check ownership at removal, not at request start. A user may already
+  // have tabbed to a filter or opened the drawer while waiting.
+  if (!el || focusedControl !== el || document.activeElement !== el) return;
+  void nextTick(() => {
+    if (focusedControl === el && document.activeElement === document.body) {
+      focusList(id);
+    }
+  });
+}
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: EventDetailDrawer,
@@ -66,23 +100,10 @@ const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
     if (!open) closeDetail();
   },
   onClosed() {
-    void nextTick(() => {
-      if (!triggerId || drawer.value) return;
-      const id = triggerId;
-      triggerId = '';
-      const root = pageRoot.value;
-      if (authBlocked.value || !root?.isConnected) return;
-      // A revision change can replace the DOM node without removing its row.
-      const trigger = [
-        ...root.querySelectorAll<HTMLButtonElement>(
-          'button[data-event-detail]',
-        ),
-      ].find((button) => button.dataset.eventDetail === id);
-      const target =
-        trigger ??
-        root.querySelector<HTMLButtonElement>('.event-status-strip button');
-      target?.focus();
-    });
+    if (!triggerId.value || drawer.value) return;
+    const id = triggerId.value;
+    triggerId.value = '';
+    void nextTick(() => focusList(id));
   },
 });
 
@@ -113,8 +134,11 @@ const {
 } = useDeviceEventPage({
   clearDraft,
   closeDrawer() {
-    if (!triggerId) return;
-    triggerId = '';
+    // A session can reset and regain permissions before Vue's next DOM patch.
+    // A removed control from the old session must never focus the new page.
+    focusedControl = null;
+    if (!triggerId.value) return;
+    triggerId.value = '';
     void detailDrawerApi.close();
   },
 });
@@ -289,7 +313,7 @@ function onReset() {
 
 function openDetail(row: DeviceEventApi.DeviceEventVO) {
   if (select(row.eventId)) {
-    triggerId = row.eventId;
+    triggerId.value = row.eventId;
     detailDrawerApi.open();
   }
 }
@@ -304,7 +328,12 @@ function openDetail(row: DeviceEventApi.DeviceEventVO) {
       @retry="retry"
     />
 
-    <div ref="pageRoot" class="device-event-page space-y-4">
+    <div
+      ref="pageRoot"
+      class="device-event-page space-y-4"
+      :inert="!!triggerId"
+      @focusin="rememberFocus"
+    >
       <header class="event-header">
         <div class="event-header-main">
           <h2 class="event-title">{{ $t('deviceEvent.title') }}</h2>
@@ -354,7 +383,12 @@ function openDetail(row: DeviceEventApi.DeviceEventVO) {
             :message="typesError"
           >
             <template #action>
-              <Button size="small" :loading="typesLoading" @click="loadTypes()">
+              <Button
+                size="small"
+                :loading="typesLoading"
+                @vue:before-unmount="beforeRetryRemoved"
+                @click="loadTypes()"
+              >
                 {{ $t('deviceEvent.action.retry') }}
               </Button>
             </template>
@@ -469,7 +503,11 @@ function openDetail(row: DeviceEventApi.DeviceEventVO) {
             :message="listError"
           >
             <template #action>
-              <Button size="small" @click="readList()">
+              <Button
+                size="small"
+                @vue:before-unmount="beforeRetryRemoved"
+                @click="readList()"
+              >
                 {{ $t('deviceEvent.action.retry') }}
               </Button>
             </template>
@@ -571,6 +609,9 @@ function openDetail(row: DeviceEventApi.DeviceEventVO) {
                     type="link"
                     size="small"
                     :loading="!!rowState(record.eventId)?.request"
+                    @vue:before-unmount="
+                      beforeRetryRemoved($event, record.eventId)
+                    "
                     @click="retryRow(record.eventId)"
                   >
                     {{ $t('deviceEvent.action.retry') }}

@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import type { DeviceEventApi } from '#/api/device-event';
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-import { useVbenDrawer } from '@vben/common-ui';
+import { useVbenDrawer, VbenIconButton } from '@vben/common-ui';
+import { X } from '@vben/icons';
 
 import {
   Alert,
@@ -31,9 +32,26 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ retry: [] }>();
 const diagnosticPanels = ref<string[]>([]);
+const body = ref<HTMLElement>();
+
+// A 404 removes the retry and diagnostics controls. Move their focus before
+// they disappear so even a drawer with only a close button keeps its Tab loop.
+watch(
+  () => props.issue,
+  (issue) => {
+    if (issue === 'missing' && body.value?.contains(document.activeElement)) {
+      body.value
+        .closest('[role=dialog]')
+        ?.querySelector<HTMLButtonElement>('[data-event-close]')
+        ?.focus();
+    }
+  },
+);
+
 const [Drawer] = useVbenDrawer({
   closeOnPressEscape: true,
   footer: false,
+  openAutoFocus: true,
   onOpenChange() {
     diagnosticPanels.value = [];
   },
@@ -69,7 +87,15 @@ const displayOrDash = (value: null | string | undefined) =>
     :title="$t('deviceEvent.drawer.title')"
     :description="$t('deviceEvent.drawer.subtitle')"
   >
-    <div class="event-detail-body space-y-4">
+    <template #close-icon>
+      <VbenIconButton
+        data-event-close
+        :aria-label="$t('deviceEvent.action.close')"
+      >
+        <X class="size-4" />
+      </VbenIconButton>
+    </template>
+    <div ref="body" class="event-detail-body space-y-4">
       <div v-if="issue !== 'missing'" class="event-detail-actions">
         <Button size="small" :loading="reading" @click="emit('retry')">
           {{ $t('deviceEvent.action.retry') }}
