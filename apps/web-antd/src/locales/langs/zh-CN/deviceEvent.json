@@ -1,6 +1,9 @@
 {
   "title": "设备感知事件",
   "subtitle": "只读查看移动侦测事件与实时变更提示",
+  "forbidden": "当前无法查看事件，请联系管理员核对站点和资源授权",
+  "invalid": "请求参数无效，请检查查询条件",
+  "pending": "更新待确认，可重试",
   "noPermission": "缺少 Device:Device:Query 权限，无法查看设备感知事件。",
   "unauthorized": "登录会话已失效，请重新登录后查看设备感知事件。",
   "empty": "当前筛选下暂无事件",

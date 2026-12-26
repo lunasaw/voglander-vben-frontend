@@ -348,3 +348,41 @@ describe('useDeviceEventStream —— 精确主题、代次隔离、去重与熔
     expect(FakeEventSource.instances).toHaveLength(countAfterTrip);
   });
 });
+
+it('每次打开仅通知一次，旧连接在退避中发来的 open 和 error 均无效', () => {
+  vi.useFakeTimers();
+  const onReady = vi.fn();
+  const { api, wrapper } = mountStream({ onReady });
+  api.connect();
+  const first = FakeEventSource.last();
+  first.emit('open');
+  first.emit('open');
+  expect(onReady).toHaveBeenCalledOnce();
+  first.emit('error');
+  first.emit('open');
+  first.emit('error');
+  expect(api.status.value).toBe('reconnecting');
+  expect(onReady).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(1000);
+  expect(FakeEventSource.instances).toHaveLength(2);
+  FakeEventSource.last().emit('open');
+  expect(onReady).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});
+
+it('退避 1/2/4/8/16/30 秒封顶，连续失败定期探测权限', () => {
+  vi.useFakeTimers();
+  const onHealthProbe = vi.fn();
+  const { api, wrapper } = mountStream({ onHealthProbe });
+  api.connect();
+  for (const seconds of [1, 2, 4, 8, 16, 30, 30]) {
+    const count = FakeEventSource.instances.length;
+    FakeEventSource.last().emit('error');
+    vi.advanceTimersByTime(seconds * 1000 - 1);
+    expect(FakeEventSource.instances).toHaveLength(count);
+    vi.advanceTimersByTime(1);
+    expect(FakeEventSource.instances).toHaveLength(count + 1);
+  }
+  expect(onHealthProbe).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});

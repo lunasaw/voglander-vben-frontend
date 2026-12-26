@@ -2,11 +2,9 @@
 import type { Dayjs } from 'dayjs';
 
 import type { DeviceEventApi } from '#/api/device-event';
-import type { DeviceEventSseNoticeFrame } from '#/composables/useDeviceEventStream';
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
 
-import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 
 import {
@@ -23,30 +21,21 @@ import {
 } from 'ant-design-vue';
 
 import {
-  classifyDeviceEventError,
   DEVICE_EVENT_MAX_ID_LENGTH,
-  getDeviceEvent,
-  getDeviceEventTypes,
-  listDeviceEvents,
+  DEVICE_EVENT_MAX_TIME_MS,
+  DEVICE_EVENT_MIN_TIME_MS,
 } from '#/api/device-event';
-import { useDeviceEventStream } from '#/composables/useDeviceEventStream';
 import { $t } from '#/locales';
 
 import {
-  applyDetailUpdate,
-  dedupePageEvents,
   formatDurationMs,
   formatEventTime,
   getEventModeLabel,
   getEventStatusMeta,
   getTimeSourceLabel,
-  removeEventById,
 } from './data';
 import EventDetailDrawer from './modules/EventDetailDrawer.vue';
-
-const { hasAccessByCodes } = useAccess();
-
-const canQuery = computed(() => hasAccessByCodes(['Device:Device:Query']));
+import { useDeviceEventPage } from './useDeviceEventPage';
 
 const filterForm = reactive<{
   channelId: string;
@@ -66,51 +55,57 @@ const filterForm = reactive<{
   timeRange: undefined,
 });
 
-const page = ref(1);
-const size = ref(20);
-const total = ref(0);
-const rows = ref<DeviceEventApi.DeviceEventVO[]>([]);
-const loading = ref(false);
-const typesLoading = ref(false);
-const eventTypes = ref<DeviceEventApi.DeviceEventTypeItem[]>([]);
-const typesError = ref('');
-const listError = ref('');
 const validationError = ref('');
-const authBlocked = ref<'' | 'forbidden' | 'unauthorized'>('');
-const lastReadAt = ref<null | number>(null);
-const openDetailEventId = ref('');
-
-let lastTriggerElement: HTMLElement | null = null;
-let listReadGeneration = 0;
-let listController: AbortController | null = null;
-let detailUpdateController: AbortController | null = null;
-let debouncedRefreshTimer: null | ReturnType<typeof setTimeout> = null;
-let typesReadGeneration = 0;
-let typesController: AbortController | null = null;
-
-const detailDrawerRef = ref<InstanceType<typeof EventDetailDrawer> | null>(
-  null,
-);
+const pageRoot = ref<HTMLElement>();
+let lastTrigger: HTMLElement | undefined;
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: EventDetailDrawer,
   destroyOnClose: true,
+  onOpenChange(open) {
+    if (!open) closeDetail();
+  },
+  onClosed() {
+    const trigger = lastTrigger;
+    lastTrigger = undefined;
+    void nextTick(() => {
+      if (!trigger || drawer.value) return;
+      const target = trigger.isConnected
+        ? trigger
+        : pageRoot.value?.querySelector('button');
+      target?.focus();
+    });
+  },
 });
 
-const stream = useDeviceEventStream({
-  autoConnect: false,
-  canSubscribe: () => canQuery.value && !authBlocked.value,
-  onEvent(frame, meta) {
-    handleSseEvent(frame, meta.gap);
-  },
-  onHealthProbe() {
-    void probeSessionHealth();
-  },
-  onReconnect() {
-    void loadList({ silent: true });
-    if (openDetailEventId.value) {
-      detailDrawerRef.value?.refreshIfOpen(openDetailEventId.value);
-    }
+const {
+  authBlocked,
+  closeDetail,
+  drawer,
+  eventTypes,
+  lastReadAt,
+  listError,
+  loading,
+  loadTypes,
+  page,
+  pageChange,
+  readList,
+  retry,
+  retryRow,
+  rows,
+  rowState,
+  select,
+  size,
+  stream,
+  submit,
+  total,
+  typesError,
+  typesLoading,
+} = useDeviceEventPage({
+  clearDraft,
+  closeDrawer() {
+    lastTrigger = undefined;
+    void detailDrawerApi.close();
   },
 });
 
@@ -213,38 +208,11 @@ const columns = computed(() => [
     fixed: 'right' as const,
     key: 'action',
     title: $t('deviceEvent.column.action'),
-    width: 88,
+    width: 120,
   },
 ]);
 
-function clearPendingTimers() {
-  if (debouncedRefreshTimer !== null) {
-    clearTimeout(debouncedRefreshTimer);
-    debouncedRefreshTimer = null;
-  }
-}
-
-function abortActiveRequests() {
-  listController?.abort();
-  listController = null;
-  detailUpdateController?.abort();
-  detailUpdateController = null;
-  typesController?.abort();
-  typesController = null;
-}
-
-function clearPageStateOnAuthLoss(reason: 'forbidden' | 'unauthorized') {
-  authBlocked.value = reason;
-  clearPendingTimers();
-  abortActiveRequests();
-  stream.tripAuthCircuitBreaker(reason);
-  rows.value = [];
-  total.value = 0;
-  openDetailEventId.value = '';
-  detailDrawerApi.close();
-}
-
-function buildCurrentQuery(): DeviceEventApi.DeviceEventPageReq | null {
+function onSearch() {
   validationError.value = '';
   const deviceId = filterForm.deviceId.trim();
   const channelId = filterForm.channelId.trim();
@@ -254,11 +222,11 @@ function buildCurrentQuery(): DeviceEventApi.DeviceEventPageReq | null {
     channelId.length > DEVICE_EVENT_MAX_ID_LENGTH
   ) {
     validationError.value = $t('deviceEvent.validation.idTooLong');
-    return null;
+    return;
   }
   if (channelId && !deviceId) {
     validationError.value = $t('deviceEvent.validation.channelRequiresDevice');
-    return null;
+    return;
   }
 
   let from: number | undefined;
@@ -267,13 +235,19 @@ function buildCurrentQuery(): DeviceEventApi.DeviceEventPageReq | null {
     const [start, end] = filterForm.timeRange;
     from = Math.trunc(start.valueOf());
     to = Math.trunc(end.valueOf());
-    if (from >= to) {
+    if (
+      !Number.isSafeInteger(from) ||
+      !Number.isSafeInteger(to) ||
+      from < DEVICE_EVENT_MIN_TIME_MS ||
+      to > DEVICE_EVENT_MAX_TIME_MS ||
+      from >= to
+    ) {
       validationError.value = $t('deviceEvent.validation.invalidTimeRange');
-      return null;
+      return;
     }
   }
 
-  return {
+  submit({
     ...(deviceId ? { deviceId } : {}),
     ...(channelId ? { channelId } : {}),
     ...(filterForm.protocol ? { protocol: filterForm.protocol } : {}),
@@ -282,168 +256,12 @@ function buildCurrentQuery(): DeviceEventApi.DeviceEventPageReq | null {
     ...(filterForm.status ? { status: filterForm.status } : {}),
     ...(typeof from === 'number' ? { from } : {}),
     ...(typeof to === 'number' ? { to } : {}),
-    page: page.value,
+    page: 1,
     size: size.value,
-  };
+  });
 }
 
-async function loadTypes() {
-  if (!canQuery.value) {
-    clearPageStateOnAuthLoss('forbidden');
-    return false;
-  }
-  typesController?.abort();
-  const generation = ++typesReadGeneration;
-  const controller = new AbortController();
-  typesController = controller;
-  typesLoading.value = true;
-  typesError.value = '';
-
-  try {
-    const resp = await getDeviceEventTypes({ signal: controller.signal });
-    if (generation !== typesReadGeneration) return false;
-    eventTypes.value = resp?.items ?? [];
-    return true;
-  } catch (error) {
-    if (generation !== typesReadGeneration) return false;
-    const info = classifyDeviceEventError(error);
-    if (info.kind === 'abort') return false;
-    if (info.kind === 'unauthorized') {
-      clearPageStateOnAuthLoss('unauthorized');
-      return false;
-    }
-    if (info.kind === 'forbidden') {
-      clearPageStateOnAuthLoss('forbidden');
-      return false;
-    }
-    typesError.value = info.message || $t('deviceEvent.typesLoadError');
-    return false;
-  } finally {
-    if (generation === typesReadGeneration) {
-      typesLoading.value = false;
-      typesController = null;
-    }
-  }
-}
-
-async function loadList(options: { silent?: boolean } = {}) {
-  if (!canQuery.value) {
-    clearPageStateOnAuthLoss('forbidden');
-    return false;
-  }
-  const req = buildCurrentQuery();
-  if (!req) return false;
-
-  listController?.abort();
-  const generation = ++listReadGeneration;
-  const controller = new AbortController();
-  listController = controller;
-
-  if (!options.silent) {
-    loading.value = true;
-  }
-  listError.value = '';
-
-  try {
-    const resp = await listDeviceEvents(req, { signal: controller.signal });
-    if (generation !== listReadGeneration) return false;
-    authBlocked.value = '';
-    const deduped = dedupePageEvents(resp?.items ?? []);
-    rows.value = deduped;
-    total.value = resp?.total ?? 0;
-    lastReadAt.value = Date.now();
-    stream.seedConfirmedRevisions(deduped);
-    return true;
-  } catch (error) {
-    if (generation !== listReadGeneration) return false;
-    const info = classifyDeviceEventError(error);
-    if (info.kind === 'abort') return false;
-    if (info.kind === 'unauthorized') {
-      clearPageStateOnAuthLoss('unauthorized');
-      return false;
-    }
-    if (info.kind === 'forbidden') {
-      clearPageStateOnAuthLoss('forbidden');
-      return false;
-    }
-    listError.value = info.message || $t('deviceEvent.loadError');
-    return false;
-  } finally {
-    if (generation === listReadGeneration) {
-      loading.value = false;
-      listController = null;
-    }
-  }
-}
-
-function scheduleListRefresh() {
-  clearPendingTimers();
-  debouncedRefreshTimer = setTimeout(() => {
-    debouncedRefreshTimer = null;
-    void loadList({ silent: true });
-  }, 250);
-}
-
-async function refreshSingleEvent(eventId: string) {
-  detailUpdateController?.abort();
-  const controller = new AbortController();
-  detailUpdateController = controller;
-  try {
-    const detail = await getDeviceEvent(eventId, {
-      signal: controller.signal,
-    });
-    rows.value = applyDetailUpdate(rows.value, detail);
-    stream.recordConfirmedRevision(detail.eventId, detail.revision);
-    lastReadAt.value = Date.now();
-  } catch (error) {
-    const info = classifyDeviceEventError(error);
-    if (info.kind === 'abort') return;
-    if (info.kind === 'unauthorized') {
-      clearPageStateOnAuthLoss('unauthorized');
-      return;
-    }
-    if (info.kind === 'forbidden') {
-      clearPageStateOnAuthLoss('forbidden');
-      return;
-    }
-    if (info.kind === 'notFound') {
-      rows.value = removeEventById(rows.value, eventId);
-    }
-  } finally {
-    if (detailUpdateController === controller) {
-      detailUpdateController = null;
-    }
-  }
-}
-
-function handleSseEvent(frame: DeviceEventSseNoticeFrame, gap: boolean) {
-  if (frame.type === 'event.created' || gap) {
-    scheduleListRefresh();
-    if (openDetailEventId.value === frame.eventId) {
-      detailDrawerRef.value?.refreshIfOpen(frame.eventId);
-    }
-    return;
-  }
-
-  const inCurrentPage = rows.value.some((row) => row.eventId === frame.eventId);
-  if (inCurrentPage) {
-    void refreshSingleEvent(frame.eventId);
-  }
-  if (openDetailEventId.value === frame.eventId) {
-    detailDrawerRef.value?.refreshIfOpen(frame.eventId);
-  }
-}
-
-async function probeSessionHealth() {
-  await loadList({ silent: true });
-}
-
-function onSearch() {
-  page.value = 1;
-  void loadList();
-}
-
-function onReset() {
+function clearDraft() {
   filterForm.deviceId = '';
   filterForm.channelId = '';
   filterForm.protocol = undefined;
@@ -452,74 +270,31 @@ function onReset() {
   filterForm.status = undefined;
   filterForm.timeRange = undefined;
   validationError.value = '';
-  page.value = 1;
-  size.value = 20;
-  void loadList();
 }
 
-function onPageChange(nextPage: number, nextSize: number) {
-  page.value = nextPage;
-  size.value = nextSize;
-  void loadList();
+function onReset() {
+  clearDraft();
+  submit({ page: 1, size: 20 });
 }
 
-function openDetail(row: DeviceEventApi.DeviceEventVO, event?: MouseEvent) {
-  if (!canQuery.value) {
-    clearPageStateOnAuthLoss('forbidden');
-    return;
+function openDetail(row: DeviceEventApi.DeviceEventVO, event: MouseEvent) {
+  if (select(row.eventId)) {
+    lastTrigger = event.currentTarget as HTMLElement;
+    detailDrawerApi.open();
   }
-  lastTriggerElement =
-    (event?.currentTarget as HTMLElement | null) ??
-    (document.activeElement as HTMLElement | null);
-  openDetailEventId.value = row.eventId;
-  detailDrawerApi.setData({ eventId: row.eventId, initialEvent: row }).open();
 }
-
-function onDrawerLoaded(detail: DeviceEventApi.DeviceEventVO) {
-  rows.value = applyDetailUpdate(rows.value, detail);
-  stream.recordConfirmedRevision(detail.eventId, detail.revision);
-}
-
-function onDrawerNotFound(eventId: string) {
-  rows.value = removeEventById(rows.value, eventId);
-}
-
-function onDrawerClosed() {
-  openDetailEventId.value = '';
-  lastTriggerElement?.focus?.();
-  lastTriggerElement = null;
-}
-
-onMounted(async () => {
-  if (!canQuery.value) {
-    clearPageStateOnAuthLoss('forbidden');
-    return;
-  }
-  const [, listOk] = await Promise.all([loadTypes(), loadList()]);
-  if (listOk && !authBlocked.value && canQuery.value) {
-    stream.connect();
-  }
-});
-
-onBeforeUnmount(() => {
-  clearPendingTimers();
-  abortActiveRequests();
-  stream.close();
-});
 </script>
 
 <template>
   <Page auto-content-height>
     <DetailDrawer
-      ref="detailDrawerRef"
-      @closed="onDrawerClosed"
-      @forbidden="clearPageStateOnAuthLoss('forbidden')"
-      @loaded="onDrawerLoaded"
-      @not-found="onDrawerNotFound"
-      @unauthorized="clearPageStateOnAuthLoss('unauthorized')"
+      :confirmed-event="drawer?.confirmed"
+      :issue="drawer?.issue"
+      :reading="!!drawer?.request"
+      @retry="retry"
     />
 
-    <div class="device-event-page space-y-4">
+    <div ref="pageRoot" class="device-event-page space-y-4">
       <header class="event-header">
         <div class="event-header-main">
           <h2 class="event-title">{{ $t('deviceEvent.title') }}</h2>
@@ -534,17 +309,23 @@ onBeforeUnmount(() => {
               formatEventTime(lastReadAt)
             }}
           </span>
-          <Button size="small" :loading="loading" @click="loadList()">
+          <Button size="small" :loading="loading" @click="readList()">
             {{ $t('deviceEvent.stream.refresh') }}
           </Button>
         </div>
       </header>
 
       <Alert
-        v-if="authBlocked === 'forbidden'"
+        v-if="authBlocked === 'missing'"
         show-icon
         type="warning"
         :message="$t('deviceEvent.noPermission')"
+      />
+      <Alert
+        v-else-if="authBlocked === 'forbidden'"
+        show-icon
+        type="warning"
+        :message="$t('deviceEvent.forbidden')"
       />
       <Alert
         v-else-if="authBlocked === 'unauthorized'"
@@ -670,7 +451,7 @@ onBeforeUnmount(() => {
             :message="listError"
           >
             <template #action>
-              <Button size="small" @click="loadList()">
+              <Button size="small" @click="readList()">
                 {{ $t('deviceEvent.action.retry') }}
               </Button>
             </template>
@@ -757,6 +538,27 @@ onBeforeUnmount(() => {
                 >
                   {{ $t('deviceEvent.action.detail') }}
                 </Button>
+                <div
+                  v-if="rowState(record.eventId)?.issue"
+                  class="cell-sub"
+                  role="status"
+                >
+                  {{
+                    $t(
+                      rowState(record.eventId)?.issue === 'invalid'
+                        ? 'deviceEvent.invalid'
+                        : 'deviceEvent.pending',
+                    )
+                  }}
+                  <Button
+                    type="link"
+                    size="small"
+                    :loading="!!rowState(record.eventId)?.request"
+                    @click="retryRow(record.eventId)"
+                  >
+                    {{ $t('deviceEvent.action.retry') }}
+                  </Button>
+                </div>
               </template>
             </template>
           </Table>
@@ -768,7 +570,7 @@ onBeforeUnmount(() => {
               :page-size-options="['10', '20', '50', '100']"
               show-size-changer
               :total="total"
-              @change="onPageChange"
+              @change="pageChange"
             />
           </div>
         </section>

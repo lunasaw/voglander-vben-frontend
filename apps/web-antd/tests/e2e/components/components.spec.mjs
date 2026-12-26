@@ -189,9 +189,29 @@ for (const component of process.env.COMPONENT_IDS.split(',')) {
           );
           await page.setViewportSize(viewport);
           try {
+            // The event drawer is presentational. Supply the same confirmed
+            // prop as its parent from the locked page binding, without an API.
+            const props = { ...scenario.props };
+            if (component === 'EventDetailDrawer' && scenario.confirmed) {
+              const original = readJson(
+                '../pages/device/DeviceEventList/contract.json',
+              );
+              const { method, path } = original.responses.detail;
+              const record = snapshot.response(
+                'page:DeviceEventList:detail',
+                method,
+                path.slice(4),
+              );
+              assert.equal(record.status, 200);
+              props.confirmedEvent = record.body.data;
+              info.annotations.push({
+                type: 'confirmedEvent',
+                description: JSON.stringify(record.apifox),
+              });
+            }
             const errors = await mount(
               page,
-              { component, props: scenario.props },
+              { component, props },
               replay,
               holds,
             );

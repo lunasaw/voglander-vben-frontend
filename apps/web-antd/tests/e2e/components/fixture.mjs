@@ -11,6 +11,7 @@ import DeviceCommandPanel from '#/components/DeviceCommandPanel.vue';
 import PtzControl from '#/components/PtzControl.vue';
 import amap from '#/locales/langs/zh-CN/amap.json';
 import device from '#/locales/langs/zh-CN/device.json';
+import deviceEvent from '#/locales/langs/zh-CN/deviceEvent.json';
 import image from '#/locales/langs/zh-CN/image.json';
 import system from '#/locales/langs/zh-CN/system.json';
 import CollectionRegionAssignments from '#/views/image/collection/components/CollectionRegionAssignments.vue';
@@ -22,11 +23,13 @@ import SipServerSettings from '#/views/system/business-settings/SipServerSetting
 import { globalShareState } from '../../../../../packages/@core/base/shared/src/global-state';
 import { useAntdDesignTokens } from '../../../../../packages/effects/hooks/src/use-design-tokens';
 import common from '../../../../../packages/locales/src/langs/zh-CN/common.json';
+import EventDetailDrawer from './EventDetailDrawer/fixture.mjs';
 
 const components = {
   AmapPanel,
   CollectionRegionAssignments,
   DeviceCommandPanel,
+  EventDetailDrawer,
   PtzControl,
   OnvifNetworkSettings,
   PythonPluginManagementSwitch,
@@ -38,6 +41,7 @@ i18n.global.setLocaleMessage('zh-CN', {
   amap,
   device,
   image,
+  ...(component === 'EventDetailDrawer' ? { deviceEvent } : {}),
   ...(component === 'SipServerSettings' ? { common, system } : {}),
 });
 i18n.global.locale.value = 'zh-CN';

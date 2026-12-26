@@ -1,0 +1,60 @@
+{
+  "viewports": [
+    { "width": 1440, "height": 900 },
+    { "width": 390, "height": 844 }
+  ],
+  "cases": [
+    {
+      "id": "pending-confirmation",
+      "confirmed": true,
+      "props": { "reading": false, "issue": "pending" },
+      "steps": [
+        { "action": "click", "role": "button", "name": "查看详情" },
+        { "action": "visible", "role": "dialog" },
+        { "action": "visible", "text": "事件详情" },
+        {
+          "action": "visible",
+          "text": "更新待确认，当前展示上一已确认版本，可重新读取。"
+        },
+        { "action": "visible", "text": "门口摄像机" },
+        { "action": "visible", "text": "v3" },
+        { "action": "visible", "text": "已结束" },
+        { "action": "visible", "text": "6s" },
+        { "action": "hidden", "text": "来源键（sourceKey）" },
+        { "action": "snapshot", "name": "pending" },
+        { "action": "click", "role": "button", "name": "重新读取" },
+        { "action": "commands", "expected": ["retry"] },
+        { "action": "click", "text": "诊断字段" },
+        {
+          "action": "visible",
+          "text": "3f497f295c1720f7ef33210db5bba8fd8ce1a124ac287a7c04f2c92051ffbb39"
+        },
+        { "action": "press", "key": "Escape" },
+        { "action": "hidden", "role": "dialog" },
+        { "action": "focused", "role": "button", "name": "查看详情" },
+        { "action": "press", "key": "Enter" },
+        { "action": "visible", "role": "dialog" },
+        {
+          "action": "hidden",
+          "text": "3f497f295c1720f7ef33210db5bba8fd8ce1a124ac287a7c04f2c92051ffbb39"
+        }
+      ]
+    },
+    {
+      "id": "not-found",
+      "props": { "reading": false, "issue": "missing" },
+      "steps": [
+        { "action": "click", "role": "button", "name": "查看详情" },
+        { "action": "visible", "text": "事件不存在" },
+        { "action": "hidden", "text": "门口摄像机" },
+        { "action": "hidden", "text": "诊断字段" },
+        { "action": "hidden", "role": "button", "name": "重新读取" },
+        { "action": "snapshot", "name": "missing" },
+        { "action": "press", "key": "Escape" },
+        { "action": "hidden", "role": "dialog" },
+        { "action": "focused", "role": "button", "name": "查看详情" },
+        { "action": "commands", "expected": [] }
+      ]
+    }
+  ]
+}
