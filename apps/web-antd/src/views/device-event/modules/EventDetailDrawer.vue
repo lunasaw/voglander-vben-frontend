@@ -45,7 +45,7 @@ const statusMeta = computed(() =>
 const errorBanner = computed(() => {
   switch (props.issue) {
     case 'missing': {
-      return $t('deviceEvent.drawer.notFound');
+      return $t('deviceEvent.notFound');
     }
     case 'invalid': {
       return $t('deviceEvent.invalid');

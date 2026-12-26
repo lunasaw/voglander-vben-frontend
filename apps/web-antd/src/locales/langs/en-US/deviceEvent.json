@@ -3,6 +3,7 @@
   "subtitle": "Read-only motion detection events with live change notifications",
   "forbidden": "Events are unavailable. Ask an administrator to check your site and resource access.",
   "invalid": "Invalid request. Check your filters.",
+  "notFound": "Event not found",
   "pending": "Update pending. Retry to confirm.",
   "noPermission": "Missing Device:Device:Query permission to view device perception events.",
   "unauthorized": "Session expired. Sign in again to view device perception events.",
@@ -62,7 +63,6 @@
   "drawer": {
     "title": "Event Details",
     "subtitle": "Read-only snapshot of the current revision exposing contract fields only.",
-    "notFound": "Event not found",
     "staleUpdate": "Update pending confirmation. Showing last confirmed revision.",
     "loadFailed": "Failed to load event details. Please retry.",
     "section": {

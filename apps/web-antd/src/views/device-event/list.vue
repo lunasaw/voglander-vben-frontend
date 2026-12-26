@@ -57,7 +57,7 @@ const filterForm = reactive<{
 
 const validationError = ref('');
 const pageRoot = ref<HTMLElement>();
-let lastTrigger: HTMLElement | undefined;
+let triggerId = '';
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: EventDetailDrawer,
@@ -66,13 +66,21 @@ const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
     if (!open) closeDetail();
   },
   onClosed() {
-    const trigger = lastTrigger;
-    lastTrigger = undefined;
     void nextTick(() => {
-      if (!trigger || drawer.value) return;
-      const target = trigger.isConnected
-        ? trigger
-        : pageRoot.value?.querySelector('button');
+      if (!triggerId || drawer.value) return;
+      const id = triggerId;
+      triggerId = '';
+      const root = pageRoot.value;
+      if (authBlocked.value || !root?.isConnected) return;
+      // A revision change can replace the DOM node without removing its row.
+      const trigger = [
+        ...root.querySelectorAll<HTMLButtonElement>(
+          'button[data-event-detail]',
+        ),
+      ].find((button) => button.dataset.eventDetail === id);
+      const target =
+        trigger ??
+        root.querySelector<HTMLButtonElement>('.event-status-strip button');
       target?.focus();
     });
   },
@@ -87,6 +95,7 @@ const {
   listError,
   loading,
   loadTypes,
+  missingNotice,
   page,
   pageChange,
   readList,
@@ -104,7 +113,8 @@ const {
 } = useDeviceEventPage({
   clearDraft,
   closeDrawer() {
-    lastTrigger = undefined;
+    if (!triggerId) return;
+    triggerId = '';
     void detailDrawerApi.close();
   },
 });
@@ -277,9 +287,9 @@ function onReset() {
   submit({ page: 1, size: 20 });
 }
 
-function openDetail(row: DeviceEventApi.DeviceEventVO, event: MouseEvent) {
+function openDetail(row: DeviceEventApi.DeviceEventVO) {
   if (select(row.eventId)) {
-    lastTrigger = event.currentTarget as HTMLElement;
+    triggerId = row.eventId;
     detailDrawerApi.open();
   }
 }
@@ -444,6 +454,14 @@ function openDetail(row: DeviceEventApi.DeviceEventVO, event: MouseEvent) {
 
         <section class="event-table-card">
           <Alert
+            v-if="missingNotice"
+            class="mb-3"
+            show-icon
+            type="warning"
+            aria-atomic="true"
+            :message="$t('deviceEvent.notFound')"
+          />
+          <Alert
             v-if="listError"
             class="mb-3"
             show-icon
@@ -532,9 +550,8 @@ function openDetail(row: DeviceEventApi.DeviceEventVO, event: MouseEvent) {
                 <Button
                   size="small"
                   type="link"
-                  @click="
-                    openDetail(record as DeviceEventApi.DeviceEventVO, $event)
-                  "
+                  :data-event-detail="record.eventId"
+                  @click="openDetail(record as DeviceEventApi.DeviceEventVO)"
                 >
                   {{ $t('deviceEvent.action.detail') }}
                 </Button>

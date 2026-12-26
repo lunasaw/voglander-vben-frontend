@@ -46,6 +46,8 @@
       "steps": [
         { "action": "click", "role": "button", "name": "查看详情" },
         { "action": "visible", "text": "事件不存在" },
+        { "action": "count", "text": "事件不存在", "count": 1 },
+        { "action": "count", "role": "alert", "count": 1 },
         { "action": "hidden", "text": "门口摄像机" },
         { "action": "hidden", "text": "诊断字段" },
         { "action": "hidden", "role": "button", "name": "重新读取" },

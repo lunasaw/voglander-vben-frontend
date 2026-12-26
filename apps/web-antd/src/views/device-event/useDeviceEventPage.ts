@@ -66,6 +66,7 @@ export function useDeviceEventPage(options: {
   const typesLoading = ref(false);
   const loading = ref(false);
   const listError = ref('');
+  const missingRow = ref('');
   const total = ref(0);
   const lastReadAt = ref<null | number>(null);
   const states = shallowReactive(new Map<string, EventState>());
@@ -154,7 +155,7 @@ export function useDeviceEventPage(options: {
       stream.close();
       stream.resetState();
     }
-    if (selected.value) options.closeDrawer();
+    options.closeDrawer();
     selected.value = '';
     states.clear();
     ids.value = [];
@@ -164,6 +165,7 @@ export function useDeviceEventPage(options: {
     typesLoading.value = false;
     typesError.value = '';
     listError.value = '';
+    missingRow.value = '';
     listReady = false;
     invalidQuery = false;
     if (reason) {
@@ -237,6 +239,7 @@ export function useDeviceEventPage(options: {
     listRequest = request;
     const submitted = query.value;
     loading.value = !silent;
+    if (!silent) missingRow.value = '';
     listError.value = '';
     try {
       const response = await listDeviceEvents(submitted, {
@@ -283,6 +286,7 @@ export function useDeviceEventPage(options: {
           state.issue = 'pending';
       }
       ids.value = items.map((event) => event.eventId);
+      if (ids.value.includes(missingRow.value)) missingRow.value = '';
       for (const id of states.keys()) releaseIfUnused(id);
       total.value = response.total;
       lastReadAt.value = Date.now();
@@ -375,6 +379,9 @@ export function useDeviceEventPage(options: {
         state.confirmed = undefined;
         state.target = undefined;
         state.issue = 'missing';
+        // A shared read is announced once. Keep a list notice through the
+        // silent refill when no drawer is presenting this event's 404.
+        missingRow.value = selected.value === id ? '' : id;
         remove(id);
       } else {
         state.issue = info.kind === 'invalid' ? 'invalid' : 'pending';
@@ -406,6 +413,7 @@ export function useDeviceEventPage(options: {
     if (!allowed() || !ids.value.includes(id)) return false;
     closeDetail();
     selected.value = id;
+    missingRow.value = '';
     void readDetail(id);
     return true;
   }
@@ -523,6 +531,7 @@ export function useDeviceEventPage(options: {
     listError,
     loading,
     loadTypes,
+    missingNotice: computed(() => !!missingRow.value),
     page: computed(() => query.value.page),
     pageChange: (page: number, size: number) =>
       submit({ ...query.value, page, size }),

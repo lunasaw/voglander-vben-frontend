@@ -74,6 +74,7 @@ vi.mock('@vben/common-ui', () => {
             if (!open.value) return;
             open.value = false;
             options.onOpenChange?.(false);
+            options.onClosed?.();
           },
           open() {
             open.value = true;
@@ -1016,6 +1017,82 @@ describe('设备事件授权与列表时序边界', () => {
     await click(wrapper, retry);
     expect(getMock).toHaveBeenCalledOnce();
     expect(wrapper.get('tbody').text()).toContain('v3');
+  });
+
+  it.each(['后台回读', '行内重试'])(
+    '%s 的 404 在移除行和补位后只提示一次，用户操作或换代时清除',
+    async (source) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      listMock.mockResolvedValueOnce(active).mockResolvedValue(empty);
+      if (source === '行内重试')
+        getMock.mockRejectedValueOnce(failure('get', 'error'));
+      getMock.mockRejectedValueOnce(failure('get', 'notFound'));
+      const wrapper = mount(DeviceEventList);
+      await flushPromises();
+      deliverUpdate();
+      await flushPromises();
+      if (source === '行内重试') await click(wrapper, retry);
+      deliverUpdate();
+      vi.advanceTimersByTime(300);
+      await flushPromises();
+      expect(listMock).toHaveBeenCalledTimes(2);
+      expect(getMock).toHaveBeenCalledTimes(source === '行内重试' ? 2 : 1);
+      expect(wrapper.find('.drawer-stub').exists()).toBe(false);
+      expect(wrapper.text()).toContain('当前筛选下暂无事件');
+      expect(wrapper.text()).not.toContain('门口摄像机');
+      expect(wrapper.text().match(/事件不存在/g)).toHaveLength(1);
+      expect(wrapper.get('.event-table-card [role="alert"]').text()).toContain(
+        '事件不存在',
+      );
+      if (source === '行内重试') {
+        await click(wrapper, refresh);
+      } else {
+        changeSession();
+        access.accessCodes = [...access.accessCodes];
+        await flushPromises();
+      }
+      expect(wrapper.text()).not.toContain('事件不存在');
+      expect(wrapper.text()).toContain('当前筛选下暂无事件');
+    },
+  );
+
+  it('列表与抽屉共享回读收到 404 时只由抽屉提示，不向列表重复播报', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const missing = Promise.withResolvers<DeviceEventApi.DeviceEventVO>();
+    listMock.mockResolvedValueOnce(active).mockResolvedValue(empty);
+    getMock.mockReturnValueOnce(missing.promise);
+    const wrapper = mount(DeviceEventList);
+    await flushPromises();
+    await click(wrapper, open);
+    deliverUpdate();
+    missing.reject(failure('get', 'notFound'));
+    await flushPromises();
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    expect(getMock).toHaveBeenCalledOnce();
+    expect(wrapper.get('.drawer-stub').text()).toContain('事件不存在');
+    expect(wrapper.text().match(/事件不存在/g)).toHaveLength(1);
+    closeTestDrawer();
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('事件不存在');
+  });
+
+  it('抽屉详情从 500 恢复至 v3，关闭后焦点回到重绘后的同一行详情', async () => {
+    listMock.mockResolvedValueOnce(active).mockResolvedValue(ended);
+    getMock.mockRejectedValueOnce(failure('get', 'error'));
+    const wrapper = mount(DeviceEventList, { attachTo: document.body });
+    await flushPromises();
+    await click(wrapper, open);
+    expect(wrapper.get('.drawer-stub').text()).toContain('更新待确认');
+    FakeEventSource.last().emit('open');
+    await flushPromises();
+    expect(wrapper.get('.drawer-stub').text()).toContain('v3');
+    expect(wrapper.get('.drawer-stub').text()).not.toContain('更新待确认');
+    closeTestDrawer();
+    await flushPromises();
+    const trigger = wrapper.get('tbody button');
+    expect(trigger.text()).toMatch(open);
+    expect(document.activeElement === trigger.element).toBe(true);
   });
 
   it('切换筛选后，旧列表与旧详情即使忽略取消也不能回填', async () => {

@@ -98,7 +98,16 @@ export async function run(ctx) {
         dialog.getByText('事件不存在', { exact: true }),
       ).toBeVisible();
       await expect(rows).toHaveCount(0);
+      await expect(page.getByText('事件不存在', { exact: true })).toHaveCount(
+        1,
+      );
       await capture('not-found');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('button', { name: /刷\s*新/ })).toBeFocused();
+      await expect(page.getByText('事件不存在', { exact: true })).toHaveCount(
+        0,
+      );
     });
     return;
   }
