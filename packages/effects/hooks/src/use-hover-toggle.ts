@@ -148,6 +148,8 @@ export function useHoverToggle(
     },
     disable() {
       hoverWatcher.pause();
+      // 切换为点击控制时，先前排队的悬停回调仍可能改变菜单状态。
+      clearTimers();
     },
   };
 
