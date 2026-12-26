@@ -3,7 +3,7 @@ import type { DeviceEventApi } from '#/api/device-event';
 
 import { computed, ref, watch } from 'vue';
 
-import { useVbenDrawer, VbenIconButton } from '@vben/common-ui';
+import { useVbenDrawer } from '@vben/common-ui';
 import { X } from '@vben/icons';
 
 import {
@@ -88,12 +88,14 @@ const displayOrDash = (value: null | string | undefined) =>
     :description="$t('deviceEvent.drawer.subtitle')"
   >
     <template #close-icon>
-      <VbenIconButton
+      <button
+        type="button"
         data-event-close
+        class="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center px-1 text-lg font-medium whitespace-nowrap focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         :aria-label="$t('deviceEvent.action.close')"
       >
         <X class="size-4" />
-      </VbenIconButton>
+      </button>
     </template>
     <div ref="body" class="event-detail-body space-y-4">
       <div v-if="issue !== 'missing'" class="event-detail-actions">
