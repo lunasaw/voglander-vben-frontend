@@ -21,7 +21,7 @@
     "replacement": "Change SIP password (optional)",
     "keepPassword": "Leave blank to keep the saved password.",
     "forbidden": "Only site administrators can manage SIP settings.",
-    "conflict": "Save conflict. Cancel and reload the settings. If the issue persists, check the deployment key.",
+    "conflict": "The SIP settings have changed. Cancel editing and reload the settings before saving again.",
     "readError": "Could not load SIP settings. Check the service and retry.",
     "revealError": "Could not load the saved SIP password. Please retry.",
     "saveError": "Could not save SIP settings. Check the values and retry.",
