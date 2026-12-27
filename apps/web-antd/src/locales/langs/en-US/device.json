@@ -3,6 +3,7 @@
   "title": "Device List",
   "channel": {
     "loadFailed": "Failed to load channels. Search again to retry.",
+    "reload": "Reload channels",
     "title": "Channels",
     "subtitle": "GB28181 realtime channel status",
     "back": "Back to devices",

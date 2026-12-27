@@ -2,7 +2,7 @@
 import type { DeviceApi } from '#/api/device';
 import type { LabEvent } from '#/composables/useSseEvents';
 
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useAccess } from '@vben/access';
 
@@ -78,52 +78,47 @@ const playerTitle = ref('');
 const playerTalkTarget = ref<{ channelId: string; deviceId: string }>();
 
 const deviceId = computed(() => props.device?.deviceId ?? '');
-/** catalog 通道命名规则：deviceId + 两位序号；缺省回退 deviceId+'01'（与协议台一致）。 */
-const defaultChannelId = computed(() =>
-  deviceId.value ? `${deviceId.value}01` : '',
-);
 const hasDevice = computed(() => !!deviceId.value);
 
-/* ----------------------------- 通道选择（点播 / PTZ 共享） -----------------------------
-   点播与 PTZ 必须指定通道。拉取该设备通道列表填充下拉；未加载到时回退 deviceId+'01'
-   （与协议台一致），保证空目录设备仍可操作。 */
+/* 点播与 PTZ 共享同一条目录记录，切换设备时立即丢弃旧请求及其选择。 */
 const channelOptions = ref<Array<{ label: string; value: string }>>([]);
-const selectedChannelId = ref('');
+const channelId = ref('');
+const channelLoading = ref(false);
+let catalogRequest: AbortController | undefined;
 
-/** 生效通道：用户选中优先，否则回退默认 deviceId+'01'。 */
-const channelId = computed(
-  () => selectedChannelId.value || defaultChannelId.value,
-);
-
-async function loadChannels() {
+async function loadChannels(preferred = '') {
+  catalogRequest?.abort();
   const id = deviceId.value;
+  channelId.value = '';
+  channelOptions.value = [];
+  channelLoading.value = !!id;
   if (!id) {
-    channelOptions.value = [];
-    selectedChannelId.value = '';
-    return;
+    return false;
   }
-  // 先用默认通道兜底，异步拉取成功后替换为真实列表。
-  selectedChannelId.value = defaultChannelId.value;
+  const request = new AbortController();
+  catalogRequest = request;
   try {
     const resp = await getDeviceChannelPage(
       { page: 1, size: 200 },
       { deviceId: id },
+      request.signal,
     );
-    const items = resp?.items ?? [];
-    channelOptions.value = items.map((c) => ({
+    if (request.signal.aborted) return false;
+    channelOptions.value = resp.items.map((c) => ({
       label: c.name ? `${c.channelId} · ${c.name}` : c.channelId,
       value: c.channelId,
     }));
-    // 列表非空且当前选中不在其中时，选第一个真实通道。
-    if (
-      channelOptions.value.length > 0 &&
-      !channelOptions.value.some((o) => o.value === selectedChannelId.value)
-    ) {
-      selectedChannelId.value = channelOptions.value[0]?.value ?? '';
-    }
+    // 旧协议台的短编码在空目录时可追加序号，完整国标编码不能再拼成 22 位。
+    const legacy = id.length <= 18 ? `${id}01` : '';
+    channelId.value = channelOptions.value.some((o) => o.value === preferred)
+      ? preferred
+      : (channelOptions.value[0]?.value ?? legacy);
+    return !!channelId.value;
   } catch {
-    // 拉取失败保持默认通道兜底，不打扰。
-    channelOptions.value = [];
+    if (!request.signal.aborted) message.error($t('device.channel.loadFailed'));
+    return false;
+  } finally {
+    if (!request.signal.aborted) channelLoading.value = false;
   }
 }
 
@@ -309,12 +304,18 @@ function onPtz(payload: {
   deviceId: string;
   speed: number;
 }) {
+  if (
+    !channelId.value ||
+    payload.channelId !== channelId.value ||
+    payload.deviceId !== deviceId.value
+  )
+    return;
   run('Device:Cmd:Ptz', () => ptzControl(payload), 'device.msg.ptzSent');
 }
 
 /* ----------------------------- 点播（复用 /live） ----------------------------- */
 function onLiveStart() {
-  if (!hasDevice.value) {
+  if (!hasDevice.value || !channelId.value) {
     return;
   }
   if (!hasAccessByCodes(['Device:Cmd:Live'])) {
@@ -343,20 +344,20 @@ function onPlayerClose() {
   playerOpen.value = false;
 }
 
-onMounted(async () => {
-  await loadChannels();
-  if (props.autoLive && hasDevice.value) {
-    onLiveStart();
-  }
-});
-
-// 设备切换（抽屉复用同实例时）重新加载通道下拉。
 watch(
-  () => props.device?.deviceId,
-  () => {
-    loadChannels();
+  deviceId,
+  async () => {
+    if ((await loadChannels()) && props.autoLive) onLiveStart();
+  },
+  { immediate: true },
+);
+watch(
+  () => props.events.findLast((event) => event.topic === 'device.catalog')?.seq,
+  (seq) => {
+    if (seq !== undefined) void loadChannels(channelId.value);
   },
 );
+onBeforeUnmount(() => catalogRequest?.abort());
 </script>
 
 <template>
@@ -460,7 +461,7 @@ watch(
       <PtzControl
         :device-id="deviceId"
         :channel-id="channelId"
-        :disabled="!hasDevice || loading"
+        :disabled="!hasDevice || loading || !channelId"
         @command="onPtz"
       />
     </section>
@@ -483,14 +484,21 @@ watch(
       </div>
       <div class="media-row">
         <Select
-          v-model:value="selectedChannelId"
+          v-model:value="channelId"
           class="channel-select"
           :options="channelOptions"
-          :disabled="!hasDevice || loading"
+          :loading="channelLoading"
+          :disabled="!hasDevice || loading || channelLoading"
           :placeholder="$t('device.channel.select')"
           show-search
           option-filter-prop="label"
         />
+        <Button
+          v-if="hasDevice && !channelLoading && !channelId"
+          @click="loadChannels()"
+        >
+          {{ $t('device.channel.reload') }}
+        </Button>
         <Button
           type="primary"
           :disabled="!hasDevice || loading || !channelId"
@@ -885,12 +893,13 @@ watch(
 /* ============================ 点播行（通道下拉 + 起播） ============================ */
 .media-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
 
 .channel-select {
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
   max-width: 360px;
 }

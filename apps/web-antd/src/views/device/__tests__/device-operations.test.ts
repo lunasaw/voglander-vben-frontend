@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import deviceList from '../../../../tests/e2e/pages/device/DeviceList/contract.json';
 import DeviceOperations from '../modules/device-operations.vue';
 
 /**
@@ -323,9 +324,113 @@ describe('deviceOperations —— 订阅开关（GB28181-2022 §9.11 SUBSCRIBE �
   });
 });
 
+describe('deviceOperations —— 设备目录与真实通道', () => {
+  const { detail, list } = deviceList.responses;
+  const [camera] = list.body.data.items;
+  const channels = detail.body.data;
+  const [firstChannel, secondChannel] = channels.items;
+  assert.isDefined(camera);
+  assert.isDefined(firstChannel);
+  assert.isDefined(secondChannel);
+
+  it('目录请求失败时不拼接通道下发，收到新目录后点播和云台使用同一真实编号', async () => {
+    m.getDeviceChannelPage.mockRejectedValueOnce(new Error('timeout'));
+    const wrapper = mountPanel({ device: camera, autoLive: true });
+    await flushPromises();
+    expect(m.liveStart).not.toHaveBeenCalled();
+    expect(wrapper.getComponent({ name: 'PtzControl' }).props('disabled')).toBe(
+      true,
+    );
+    expect(
+      buttonByText(wrapper, 'device.action.live').attributes('disabled'),
+    ).toBeDefined();
+    m.getDeviceChannelPage.mockResolvedValueOnce(channels);
+    await wrapper.setProps({
+      events: [
+        { topic: 'device.catalog', seq: 1, ts: 1, data: {}, dir: 'out' },
+      ],
+    });
+    await flushPromises();
+    expect(m.getDeviceChannelPage).toHaveBeenCalledTimes(2);
+    expect(m.liveStart).not.toHaveBeenCalled();
+    await wrapper.get('.ptz-stub').trigger('click');
+    await flushPromises();
+    await buttonByText(wrapper, 'device.action.live').trigger('click');
+    const target = {
+      deviceId: camera.deviceId,
+      channelId: firstChannel.channelId,
+    };
+    expect(m.ptzControl).toHaveBeenCalledWith(expect.objectContaining(target));
+    expect(m.liveStart).toHaveBeenCalledWith(target);
+  });
+
+  it('20 位国标设备在目录为空时不合成 22 位编号，允许原地重试', async () => {
+    const gb = { ...camera, deviceId: firstChannel.channelId };
+    const wrapper = mountPanel({ device: gb });
+    await flushPromises();
+    expect(
+      wrapper.getComponent({ name: 'PtzControl' }).props('channelId'),
+    ).toBe('');
+    await buttonByText(wrapper, 'device.channel.reload').trigger('click');
+    expect(m.getDeviceChannelPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('切换设备后，旧设备迟到的目录不能替换当前通道', async () => {
+    let finish!: (data: typeof channels) => void;
+    m.getDeviceChannelPage.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const wrapper = mountPanel({ device: camera });
+    await wrapper.setProps({ device });
+    await flushPromises();
+    finish(channels);
+    await flushPromises();
+    expect(
+      wrapper.getComponent({ name: 'PtzControl' }).props('channelId'),
+    ).toBe('d101');
+  });
+
+  it('加载中不下发，目录更新后保留手选通道，心跳不重复拉取', async () => {
+    m.getDeviceChannelPage.mockResolvedValue(channels);
+    const wrapper = mountPanel({ device: camera });
+    expect(
+      buttonByText(wrapper, 'device.action.live').attributes('disabled'),
+    ).toBeDefined();
+    await wrapper.get('.ptz-stub').trigger('click');
+    expect(m.ptzControl).not.toHaveBeenCalled();
+    await flushPromises();
+    const selected = secondChannel.channelId;
+    const picker = wrapper
+      .findAllComponents({ name: 'Select' })
+      .find((select) => select.classes().includes('channel-select'));
+    assert.isDefined(picker);
+    picker.vm.$emit('update:value', selected);
+    await nextTick();
+    const catalog = {
+      topic: 'device.catalog',
+      seq: 1,
+      ts: 1,
+      data: {},
+      dir: 'out' as const,
+    };
+    await wrapper.setProps({ events: [catalog] });
+    await flushPromises();
+    await wrapper.setProps({
+      events: [catalog, { ...catalog, topic: 'device.keepalive', seq: 2 }],
+    });
+    expect(m.getDeviceChannelPage).toHaveBeenCalledTimes(2);
+    expect(
+      wrapper.getComponent({ name: 'PtzControl' }).props('channelId'),
+    ).toBe(selected);
+  });
+});
+
 describe('deviceOperations —— PTZ 复用 /ptz（§1.3 同源）', () => {
   it('ptzControl emit command → ptzControl(payload 透传)', async () => {
     const wrapper = mountPanel();
+    await flushPromises();
     await wrapper.find('.ptz-stub').trigger('click');
     expect(m.ptzControl).toHaveBeenCalledWith({
       deviceId: 'd1',
@@ -349,6 +454,7 @@ describe('deviceOperations —— 点播复用 /live（§4.3 红线）', () => {
   it('点播 → liveStart({deviceId, channelId}) 拿 playUrls → 开播放器', async () => {
     m.liveStart.mockResolvedValueOnce({ status: 1, playUrls });
     const wrapper = mountPanel();
+    await flushPromises();
     await buttonByText(wrapper, 'device.action.live')?.trigger('click');
     expect(m.liveStart).toHaveBeenCalledWith({
       deviceId: 'd1',
@@ -365,6 +471,7 @@ describe('deviceOperations —— 点播复用 /live（§4.3 红线）', () => {
   it('点播无 playUrls 时不开弹窗', async () => {
     m.liveStart.mockResolvedValueOnce({ status: 0, playUrls: null });
     const wrapper = mountPanel();
+    await flushPromises();
     await buttonByText(wrapper, 'device.action.live')?.trigger('click');
     await nextTick();
     await nextTick();
@@ -402,6 +509,7 @@ describe('deviceOperations —— 权限双重防护', () => {
   it('无权限时点播不调 liveStart', async () => {
     m.hasAccess.mockReturnValue(false);
     const wrapper = mountPanel();
+    await flushPromises();
     await buttonByText(wrapper, 'device.action.live')?.trigger('click');
     expect(m.liveStart).not.toHaveBeenCalled();
   });

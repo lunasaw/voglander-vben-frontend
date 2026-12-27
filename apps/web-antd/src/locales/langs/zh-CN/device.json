@@ -3,6 +3,7 @@
   "title": "GB28181设备列表",
   "channel": {
     "loadFailed": "通道列表加载失败，请重新查询",
+    "reload": "重新加载通道",
     "title": "通道列表",
     "subtitle": "GB28181 通道实时态势",
     "back": "返回设备列表",
