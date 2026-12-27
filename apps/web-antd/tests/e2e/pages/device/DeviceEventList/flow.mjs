@@ -33,7 +33,7 @@ export async function run(ctx) {
       async () => {
         await expect
           .poll(() => calls.map((c) => c.id))
-          .toEqual(['types', 'listActive', 'events', 'detail']);
+          .toEqual(['types', 'listActive', 'events', 'listActive', 'detail']);
         await expect(rows).toHaveCount(1);
         await expect(rows.first()).toContainText('门口摄像机');
         await expect(rows.first()).toContainText('已结束');
@@ -66,8 +66,14 @@ export async function run(ctx) {
         page.getByText('当前筛选下暂无事件', { exact: true }),
       ).toBeVisible();
       await capture('empty');
+      // The draft must not change the submitted device filter on refresh.
+      await deviceInput.fill('draft');
+      await page.getByRole('button', { name: /刷\s*新/ }).click();
+      await waitCalls('types', 'list', 'empty', 'empty');
+      await expect(deviceInput).toHaveValue('draft');
+      await expect(rows).toHaveCount(0);
       await resetBtn.click();
-      await waitCalls('types', 'list', 'empty', 'list');
+      await waitCalls('types', 'list', 'empty', 'empty', 'list');
       await expect(deviceInput).toHaveValue('');
       await expect(rows).toHaveCount(1);
       await expect(rows.first()).toContainText('门口摄像机');
@@ -82,14 +88,26 @@ export async function run(ctx) {
       const detailBtn = rows.first().getByRole('button', { name: /详\s*情/ });
       await detailBtn.scrollIntoViewIfNeeded();
       await detailBtn.click();
-      await waitCalls('types', 'list', 'detailNotFound');
+      await waitCalls('types', 'list', 'detailNotFound', 'listActive');
+      await expect(page.locator('.event-table-card')).toContainText(
+        '更新待确认',
+      );
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await expect(
         dialog.getByText('事件不存在', { exact: true }),
       ).toBeVisible();
       await expect(rows).toHaveCount(0);
+      await expect(page.getByText('事件不存在', { exact: true })).toHaveCount(
+        1,
+      );
       await capture('not-found');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('button', { name: /刷\s*新/ })).toBeFocused();
+      await expect(page.getByText('事件不存在', { exact: true })).toHaveCount(
+        0,
+      );
     });
     return;
   }
@@ -122,6 +140,16 @@ export async function run(ctx) {
     await expect(dialog).toContainText(
       '3f497f295c1720f7ef33210db5bba8fd8ce1a124ac287a7c04f2c92051ffbb39',
     );
+    const sourceKey = dialog.getByText(
+      '3f497f295c1720f7ef33210db5bba8fd8ce1a124ac287a7c04f2c92051ffbb39',
+      { exact: true },
+    );
+    await sourceKey.scrollIntoViewIfNeeded();
+    await expect(sourceKey).toBeInViewport();
+    const overflow = await dialog.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
     await capture('detail');
     const closeBtn = dialog
       .locator('[data-slot="sheet-header"]')
@@ -129,5 +157,6 @@ export async function run(ctx) {
       .first();
     await closeBtn.click();
     await expect(dialog).toBeHidden();
+    await expect(detailBtn).toBeFocused();
   });
 }

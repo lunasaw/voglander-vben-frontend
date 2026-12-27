@@ -78,7 +78,9 @@ export interface UseDeviceEventStreamOptions {
     meta: DeviceEventSseDeliveryMeta,
   ) => void;
   /** 连续断线达到阈值时回调，调用方可发轻量 HTTP 回读检测 401/403。 */
-  onHealthProbe?: () => void;
+  onHealthProbe?: (() => Promise<unknown>) | (() => void);
+  /** 每个连接第一次成功打开时回读，包括初次连接前的空窗。 */
+  onReady?: () => void;
   /** 断线后重新打开连接时回调（必须经 HTTP 回读列表/详情，不依赖服务端补发）。 */
   onReconnect?: () => void;
 }
@@ -215,7 +217,6 @@ export function useDeviceEventStream(
   let es: EventSource | null = null;
   let reconnectTimer: null | ReturnType<typeof setTimeout> = null;
   let connectionGeneration = 0;
-  let activeSession = currentSession();
   let manuallyClosed = false;
   let circuitTripped = false;
   let unmounted = false;
@@ -236,7 +237,7 @@ export function useDeviceEventStream(
   }
 
   function isStale(generation: number, session: number): boolean {
-    if (unmounted || generation !== connectionGeneration) {
+    if (!es || unmounted || generation !== connectionGeneration) {
       return true;
     }
     if (session !== currentSession()) {
@@ -295,6 +296,12 @@ export function useDeviceEventStream(
     options.onEvent?.(frame, { gap, previousRevision });
   }
 
+  // A successful list read is also the recovery path after an initial error.
+  // Never replace an active connection or bypass its pending backoff.
+  function ensureConnected() {
+    if (!es && reconnectTimer === null && !circuitTripped) connect();
+  }
+
   function connect() {
     if (unmounted) return;
 
@@ -313,8 +320,7 @@ export function useDeviceEventStream(
     closeSocketOnly();
 
     const generation = ++connectionGeneration;
-    activeSession = currentSession();
-    const session = activeSession;
+    const session = currentSession();
 
     const url = `${apiURL}${DEVICE_EVENT_SSE_PATH}?topics=${encodeURIComponent(
       DEVICE_EVENT_SSE_TOPICS_PARAM,
@@ -323,15 +329,18 @@ export function useDeviceEventStream(
     status.value = hasOpenedOnce ? 'reconnecting' : 'connecting';
     const socket = new EventSource(url);
     es = socket;
+    let ready = false;
 
     socket.addEventListener('open', () => {
-      if (isStale(generation, session)) return;
+      if (ready || isStale(generation, session)) return;
+      ready = true;
       const isReconnect = hasOpenedOnce;
       hasOpenedOnce = true;
       reconnectAttempts = 0;
       consecutiveErrors = 0;
       lastDiagnosticCode.value = null;
       status.value = 'open';
+      options.onReady?.();
       if (isReconnect) {
         options.onReconnect?.();
       }
@@ -375,12 +384,11 @@ export function useDeviceEventStream(
       }
 
       consecutiveErrors += 1;
-      if (consecutiveErrors === probeThreshold) {
-        options.onHealthProbe?.();
-        if (manuallyClosed || circuitTripped || unmounted) {
-          return;
-        }
-      }
+      const probe =
+        consecutiveErrors % probeThreshold === 0
+          ? options.onHealthProbe?.()?.catch(() => undefined)
+          : undefined;
+      if (manuallyClosed || circuitTripped || unmounted) return;
 
       const delay =
         backoffSequence[
@@ -388,7 +396,9 @@ export function useDeviceEventStream(
         ] ?? 30_000;
       reconnectAttempts += 1;
       status.value = 'reconnecting';
-      reconnectTimer = setTimeout(() => {
+      reconnectTimer = setTimeout(async () => {
+        // Keep the timer reserved until the HTTP authorization check finishes.
+        if (probe) await probe;
         if (
           unmounted ||
           manuallyClosed ||
@@ -432,6 +442,7 @@ export function useDeviceEventStream(
   }
 
   function resetState() {
+    circuitTripped = false;
     seenKeys.clear();
     confirmedRevisions.clear();
     hasOpenedOnce = false;
@@ -448,9 +459,9 @@ export function useDeviceEventStream(
    * HTTP 401/403 联动熔断：立即断开 SSE、阻止后续退避重连并清理状态。
    */
   function tripAuthCircuitBreaker(reason: 'forbidden' | 'unauthorized') {
-    circuitTripped = true;
     close();
     resetState();
+    circuitTripped = true;
     if (!unmounted) {
       lastDiagnosticCode.value =
         reason === 'unauthorized' ? 'AUTH_UNAUTHORIZED' : 'AUTH_FORBIDDEN';
@@ -473,6 +484,8 @@ export function useDeviceEventStream(
   return {
     close,
     connect,
+    ensureConnected,
+    getConfirmedRevision: (id: string) => confirmedRevisions.get(id),
     lastDiagnosticCode,
     lastEventId,
     lastPingAt,

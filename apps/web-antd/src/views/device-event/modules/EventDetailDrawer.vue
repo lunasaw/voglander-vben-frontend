@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import type { DeviceEventApi } from '#/api/device-event';
 
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { X } from '@vben/icons';
 
 import {
   Alert,
@@ -14,7 +15,6 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { classifyDeviceEventError, getDeviceEvent } from '#/api/device-event';
 import { $t } from '#/locales';
 
 import {
@@ -25,139 +25,59 @@ import {
   getTimeSourceLabel,
 } from '../data';
 
-export interface EventDetailDrawerInput {
-  eventId: string;
-  initialEvent?: DeviceEventApi.DeviceEventVO;
-}
-
-const emit = defineEmits<{
-  closed: [];
-  forbidden: [message: string];
-  loaded: [event: DeviceEventApi.DeviceEventVO];
-  notFound: [eventId: string];
-  unauthorized: [message: string];
+const props = defineProps<{
+  confirmedEvent?: DeviceEventApi.DeviceEventVO;
+  issue?: 'invalid' | 'missing' | 'pending';
+  reading: boolean;
 }>();
-
-const currentEventId = ref('');
-const confirmedEvent = ref<DeviceEventApi.DeviceEventVO | null>(null);
-const loading = ref(false);
-const notFound = ref(false);
-const errorBanner = ref('');
+const emit = defineEmits<{ retry: [] }>();
 const diagnosticPanels = ref<string[]>([]);
+const body = ref<HTMLElement>();
 
-let readGeneration = 0;
-let activeController: AbortController | null = null;
-
-function cancelActiveRead() {
-  activeController?.abort();
-  activeController = null;
-}
-
-async function fetchDetail(eventId: string) {
-  if (!eventId) return;
-  cancelActiveRead();
-  const generation = ++readGeneration;
-  const controller = new AbortController();
-  activeController = controller;
-  loading.value = true;
-  notFound.value = false;
-  errorBanner.value = '';
-
-  try {
-    const detail = await getDeviceEvent(eventId, {
-      signal: controller.signal,
-    });
-    if (generation !== readGeneration) return;
-    confirmedEvent.value = detail;
-    emit('loaded', detail);
-  } catch (error) {
-    if (generation !== readGeneration) return;
-    const info = classifyDeviceEventError(error);
-    if (info.kind === 'abort') return;
-
-    if (info.kind === 'notFound') {
-      confirmedEvent.value = null;
-      notFound.value = true;
-      errorBanner.value = $t('deviceEvent.drawer.notFound');
-      emit('notFound', eventId);
-      return;
+// A 404 removes the retry and diagnostics controls. Move their focus before
+// they disappear so even a drawer with only a close button keeps its Tab loop.
+watch(
+  () => props.issue,
+  (issue) => {
+    if (issue === 'missing' && body.value?.contains(document.activeElement)) {
+      body.value
+        .closest('[role=dialog]')
+        ?.querySelector<HTMLButtonElement>('[data-event-close]')
+        ?.focus();
     }
+  },
+);
 
-    if (info.kind === 'unauthorized') {
-      confirmedEvent.value = null;
-      drawerApi.close();
-      emit('unauthorized', info.message);
-      return;
-    }
-
-    if (info.kind === 'forbidden') {
-      confirmedEvent.value = null;
-      drawerApi.close();
-      emit('forbidden', info.message);
-      return;
-    }
-
-    // 500 / 网络 / 超时：若已有已确认版本，保留旧版本并显示“更新待确认”，不以 SSE 补全。
-    errorBanner.value = confirmedEvent.value
-      ? $t('deviceEvent.drawer.staleUpdate')
-      : info.message || $t('deviceEvent.drawer.loadFailed');
-  } finally {
-    if (generation === readGeneration) {
-      loading.value = false;
-      activeController = null;
-    }
-  }
-}
-
-const [Drawer, drawerApi] = useVbenDrawer<EventDetailDrawerInput>({
+const [Drawer] = useVbenDrawer({
+  closeOnPressEscape: true,
   footer: false,
-  onOpenChange(isOpen) {
-    if (isOpen) {
-      const data = drawerApi.getData();
-      diagnosticPanels.value = [];
-      notFound.value = false;
-      errorBanner.value = '';
-      currentEventId.value = data?.eventId ?? '';
-      confirmedEvent.value = data?.initialEvent ?? null;
-      if (currentEventId.value) {
-        void fetchDetail(currentEventId.value);
-      }
-    } else {
-      readGeneration += 1;
-      cancelActiveRead();
-      emit('closed');
-    }
+  openAutoFocus: true,
+  onOpenChange() {
+    diagnosticPanels.value = [];
   },
 });
 
 const statusMeta = computed(() =>
-  confirmedEvent.value ? getEventStatusMeta(confirmedEvent.value.status) : null,
+  props.confirmedEvent ? getEventStatusMeta(props.confirmedEvent.status) : null,
 );
-
+const errorBanner = computed(() => {
+  switch (props.issue) {
+    case 'missing': {
+      return $t('deviceEvent.notFound');
+    }
+    case 'invalid': {
+      return $t('deviceEvent.invalid');
+    }
+    case 'pending': {
+      return $t('deviceEvent.drawer.staleUpdate');
+    }
+    default: {
+      return '';
+    }
+  }
+});
 const displayOrDash = (value: null | string | undefined) =>
   value === null || value === undefined || value === '' ? '-' : value;
-
-function onRetry() {
-  if (currentEventId.value) {
-    void fetchDetail(currentEventId.value);
-  }
-}
-
-/** 供父页面在收到当前打开事件的 SSE 更新或重连时触发回读。 */
-function refreshIfOpen(targetEventId?: string) {
-  if (!currentEventId.value) return;
-  if (targetEventId && targetEventId !== currentEventId.value) return;
-  void fetchDetail(currentEventId.value);
-}
-
-defineExpose({
-  refreshIfOpen,
-});
-
-onBeforeUnmount(() => {
-  readGeneration += 1;
-  cancelActiveRead();
-});
 </script>
 
 <template>
@@ -167,14 +87,19 @@ onBeforeUnmount(() => {
     :title="$t('deviceEvent.drawer.title')"
     :description="$t('deviceEvent.drawer.subtitle')"
   >
-    <div class="event-detail-body space-y-4">
-      <div class="event-detail-actions">
-        <Button
-          size="small"
-          :loading="loading"
-          :disabled="!currentEventId"
-          @click="onRetry"
-        >
+    <template #close-icon>
+      <button
+        type="button"
+        data-event-close
+        class="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center px-1 text-lg font-medium whitespace-nowrap focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        :aria-label="$t('deviceEvent.action.close')"
+      >
+        <X class="size-4" />
+      </button>
+    </template>
+    <div ref="body" class="event-detail-body space-y-4">
+      <div v-if="issue !== 'missing'" class="event-detail-actions">
+        <Button size="small" :loading="reading" @click="emit('retry')">
           {{ $t('deviceEvent.action.retry') }}
         </Button>
       </div>
@@ -182,11 +107,11 @@ onBeforeUnmount(() => {
       <Alert
         v-if="errorBanner"
         show-icon
-        :type="notFound ? 'warning' : 'error'"
+        :type="issue === 'missing' ? 'warning' : 'error'"
         :message="errorBanner"
       />
 
-      <Spin :spinning="loading && !confirmedEvent">
+      <Spin :spinning="reading && !confirmedEvent">
         <template v-if="confirmedEvent">
           <section class="detail-section">
             <h4 class="detail-section-title">
@@ -389,6 +314,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
+  margin-top: 1rem;
 }
 
 .detail-section-title {

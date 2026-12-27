@@ -18,7 +18,7 @@
       "title": "校验通道依赖并按设备筛选进入空态与重置",
       "kind": "empty",
       "codes": ["Device:Device:Query"],
-      "responses": ["types", "list", "empty", "list"],
+      "responses": ["types", "list", "empty", "empty", "list"],
       "resetTo": "list",
       "snapshots": ["empty"],
       "steps": [
@@ -31,7 +31,7 @@
       "title": "接收 V1 SSE 更新提示并回读单条事件",
       "kind": "interaction",
       "codes": ["Device:Device:Query"],
-      "responses": ["types", "listActive", "events", "detail"],
+      "responses": ["types", "listActive", "events", "listActive", "detail"],
       "snapshots": ["updated"],
       "steps": ["首屏展示进行中事件后通过 SSE 提示回读更新为已结束"]
     },
@@ -40,7 +40,7 @@
       "title": "详情返回 404 时提示事件不存在并移除列表行",
       "kind": "error",
       "codes": ["Device:Device:Query"],
-      "responses": ["types", "list", "detailNotFound"],
+      "responses": ["types", "list", "detailNotFound", "listActive"],
       "snapshots": ["not-found"],
       "steps": ["打开详情收到 404 事件不存在并从列表中移除该行"]
     },
@@ -57,11 +57,13 @@
   ],
   "dependencies": [
     "src/api/device-event.ts",
+    "src/api/session.ts",
+    "src/views/device-event/useDeviceEventPage.ts",
     "src/composables/useDeviceEventStream.ts",
     "src/views/device-event/data.ts",
     "src/views/device-event/modules/EventDetailDrawer.vue",
     "src/locales/langs/zh-CN/deviceEvent.json",
     "src/locales/langs/en-US/deviceEvent.json"
   ],
-  "notes": "覆盖设备感知事件 V1 列表展示、详情与诊断折叠、通道依赖校验、空态与重置、V1 SSE 精确主题回读、404 移除及权限门控。"
+  "notes": "覆盖设备感知事件 V1 列表、键盘与焦点、详情诊断、通道依赖、筛选草稿与重置、SSE 首连及更新回读、404 后旧列表和权限门控。其余时序用同版输入运行 device-event-recovery.mjs。"
 }
