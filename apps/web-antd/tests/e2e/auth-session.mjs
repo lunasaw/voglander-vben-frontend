@@ -155,15 +155,30 @@ async function exercise(browser, viewport, mode) {
     await page.clock.install({ time: new Date(shared.now) });
     await page.goto(`${origin}/#/auth/login`);
     await account.waitFor();
-    await page.evaluate(() => {
-      const key = Object.keys(localStorage).find((k) =>
-        k.endsWith('-preferences'),
-      );
+    // The outgoing page can still flush its debounced preferences on reload.
+    // Apply the fixture before the next document reads them, only for this boot.
+    const preferenceKey = await page.evaluate(() =>
+      Object.keys(localStorage).find((key) => key.endsWith('-preferences')),
+    );
+    assert.ok(preferenceKey);
+    const preference = await page.addInitScript((key) => {
+      if (window !== window.top) return;
       const saved = JSON.parse(localStorage.getItem(key));
       saved.value.app.enableRefreshToken = true;
       localStorage.setItem(key, JSON.stringify(saved));
-    });
-    await page.reload();
+    }, preferenceKey);
+    try {
+      await page.reload();
+    } finally {
+      await preference.dispose();
+    }
+    await account.waitFor();
+    const refreshEnabled = await page.evaluate(
+      (key) =>
+        JSON.parse(localStorage.getItem(key)).value.app.enableRefreshToken,
+      preferenceKey,
+    );
+    assert.equal(refreshEnabled, true);
     await signIn(credentials);
     if (late) {
       // One profile request completes the login. The concurrent navigation

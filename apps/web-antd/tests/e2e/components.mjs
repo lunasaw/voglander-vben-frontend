@@ -169,11 +169,28 @@ function main([mode, ...args]) {
         '--',
         `${app}src/`,
       ).split('\0');
+      const pageOwned = new Set();
+      const pageRegistry = read(
+        new URL('pages/registry.json', import.meta.url),
+      );
+      for (const page of pageRegistry.pages ?? []) {
+        if (page.view) pageOwned.add(app + page.view);
+        const suite = read(
+          new URL(
+            `pages/${page.domain}/${page.id}/scenarios.json`,
+            import.meta.url,
+          ),
+        );
+        for (const dep of suite.dependencies ?? []) {
+          pageOwned.add(app + dep);
+        }
+      }
       const missed = additions.filter(
         (path) =>
           /^apps\/web-antd\/src\/(?:components|views)\/.+\.vue$/.test(path) &&
           !path.endsWith('/index.vue') &&
-          !registry.some((entry) => app + entry.source === path),
+          !registry.some((entry) => app + entry.source === path) &&
+          !(path.startsWith(`${app}src/views/`) && pageOwned.has(path)),
       );
       assert.ok(
         missed.length === 0,

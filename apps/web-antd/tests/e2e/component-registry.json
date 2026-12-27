@@ -57,6 +57,26 @@
     "contract": false
   },
   {
+    "id": "EventDetailDrawer",
+    "module": "device",
+    "source": "src/views/device-event/modules/EventDetailDrawer.vue",
+    "unit": [
+      "src/views/device-event/__tests__/DeviceEventPage.test.ts",
+      "src/views/device-event/__tests__/data.test.ts"
+    ],
+    "dependencies": [
+      "src/views/device-event/data.ts",
+      "src/views/device-event/useDeviceEventPage.ts",
+      "src/views/device-event/list.vue",
+      "src/api/device-event.ts",
+      "src/api/session.ts",
+      "src/composables/useDeviceEventStream.ts",
+      "src/locales/langs/zh-CN/deviceEvent.json",
+      "src/locales/langs/en-US/deviceEvent.json"
+    ],
+    "contract": false
+  },
+  {
     "id": "PtzControl",
     "module": "device",
     "source": "src/components/PtzControl.vue",

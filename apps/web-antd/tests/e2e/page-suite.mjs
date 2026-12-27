@@ -470,7 +470,7 @@ function checkEvents(registry, shared) {
           topics,
           (topic) =>
             typeof topic === 'string' &&
-            /^[\w-]+(?:,[\w-]+)*$/.test(topic) &&
+            /^[\w-]+(?:\.[\w-]+)*(?:,[\w-]+(?:\.[\w-]+)*)*$/.test(topic) &&
             new Set(topic.split(',')).size === topic.split(',').length,
         ),
       `Invalid event topics for ${id}`,
