@@ -587,6 +587,188 @@
         "code": 503,
         "msg": "采集机位区划暂不可用"
       }
+    },
+    "zlmDefault": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": false,
+          "version": 0,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STOPPED",
+          "reason": null
+        }
+      }
+    },
+    "zlmStarting": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": true,
+          "version": 1,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STARTING",
+          "reason": null
+        }
+      }
+    },
+    "zlmRunning": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": true,
+          "version": 1,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "RUNNING",
+          "reason": null
+        }
+      }
+    },
+    "zlmStopping": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": false,
+          "version": 2,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STOPPING",
+          "reason": null
+        }
+      }
+    },
+    "zlmStopped": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": false,
+          "version": 2,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STOPPED",
+          "reason": null
+        }
+      }
+    },
+    "zlmUnsupported": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": false,
+          "version": 0,
+          "platform": "linux-x86_64",
+          "supported": false,
+          "state": "STOPPED",
+          "reason": "UNSUPPORTED_PLATFORM"
+        }
+      }
+    },
+    "zlmPortInUse": {
+      "method": "GET",
+      "path": "/api/business-settings/embedded-zlm",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": true,
+          "version": 1,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "FAILED",
+          "reason": "PORT_IN_USE"
+        }
+      }
+    },
+    "zlmEnable": {
+      "method": "PUT",
+      "path": "/api/business-settings/embedded-zlm",
+      "exactRequest": {
+        "enabled": true,
+        "expectedVersion": 0
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": true,
+          "version": 1,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STARTING",
+          "reason": null
+        }
+      }
+    },
+    "zlmDisable": {
+      "method": "PUT",
+      "path": "/api/business-settings/embedded-zlm",
+      "exactRequest": {
+        "enabled": false,
+        "expectedVersion": 1
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": false,
+          "version": 2,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "STOPPING",
+          "reason": null
+        }
+      }
+    },
+    "zlmAlreadyRunning": {
+      "method": "PUT",
+      "path": "/api/business-settings/embedded-zlm",
+      "exactRequest": {
+        "enabled": true,
+        "expectedVersion": 1
+      },
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "enabled": true,
+          "version": 1,
+          "platform": "macos-arm64",
+          "supported": true,
+          "state": "RUNNING",
+          "reason": null
+        }
+      }
     }
   }
 }

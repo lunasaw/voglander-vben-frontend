@@ -7,6 +7,7 @@ import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import AmapPanel from './AmapPanel.vue';
+import EmbeddedZlmSettings from './EmbeddedZlmSettings.vue';
 import OnvifNetworkSettings from './OnvifNetworkSettings.vue';
 import PythonPluginManagementSwitch from './PythonPluginManagementSwitch.vue';
 import SipServerSettings from './SipServerSettings.vue';
@@ -44,6 +45,11 @@ const categories = computed(() => [
     key: 'plugins',
     label: '插件管理',
     icon: 'M8 3h8v4h4v8h-4v6H8v-6H4V7h4V3Z',
+  },
+  {
+    key: 'zlm',
+    label: $t('system.embeddedZlm.tab'),
+    icon: 'M3 5h18v14H3zM10 9l5 3-5 3Z',
   },
   ...(RegionAssignments
     ? [
@@ -154,6 +160,18 @@ function selectCategory(key: string) {
             <h2 id="settings-plugins-title">插件管理</h2>
           </header>
           <PythonPluginManagementSwitch v-if="openedPlugins" />
+        </section>
+
+        <section
+          v-if="category === 'zlm'"
+          id="settings-zlm"
+          class="settings-group"
+          aria-labelledby="settings-zlm-title"
+        >
+          <header class="group-head">
+            <h2 id="settings-zlm-title">{{ $t('system.embeddedZlm.tab') }}</h2>
+          </header>
+          <EmbeddedZlmSettings />
         </section>
 
         <section

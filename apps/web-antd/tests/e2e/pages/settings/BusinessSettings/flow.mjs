@@ -528,6 +528,60 @@ async function runPage({
       expect(writes()).toEqual(['refused', 'enable']);
       await capture('enabled', group);
     });
+    const zlm = page.locator('#settings-zlm');
+    const control = zlm.getByRole('switch', { name: '启用内置 ZLM' });
+    const state = zlm.getByRole('status');
+    await step(scenario.steps[3], async () => {
+      await expect(byId('settings-tab-zlm')).toHaveText('流媒体服务');
+      await select('zlm');
+      await expect(zlm).toContainText('macos-arm64');
+      await expect(zlm).toContainText('仅本机可用');
+      await expect(control).not.toBeChecked();
+      await expect(state).toHaveText('已停止');
+      await control.press('ArrowLeft');
+      await expect(control).not.toBeChecked();
+      expect(writes()).toEqual(['refused', 'enable']);
+      await control.click();
+      await expect(state).toHaveText('启动中');
+      await expect(control).toBeChecked();
+      await expect(state).toHaveText('运行中');
+      await control.press('ArrowRight');
+      await expect(dialog).toBeHidden();
+      await expect(control).toBeChecked();
+      await capture('zlm-running', zlm);
+    });
+    await step(scenario.steps[4], async () => {
+      await control.click();
+      await expect(dialog).toContainText(
+        '关闭内置 ZLM 将中断使用该节点的播放和录像。确认关闭？',
+      );
+      await expect(button(dialog, /取\s*消/)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(control).toBeChecked();
+      expect(writes()).toEqual(['refused', 'enable', 'zlmEnable']);
+      await control.click();
+      await button(dialog, '确认关闭').click();
+      await expect(state).toHaveText('停止中');
+      await expect(state).toHaveText('已停止');
+      await expect(control).not.toBeChecked();
+    });
+    await step(scenario.steps[5], async () => {
+      await select('plugins');
+      await expect(toggle).toHaveText('关闭插件管理');
+      await select('zlm');
+      await expect(control).toBeDisabled();
+      await expect(zlm).toContainText('当前平台暂不支持内置 ZLM');
+      await button(zlm, '重新读取').click();
+      await expect(control).toBeChecked();
+      await expect(state).toHaveText('运行失败');
+      await expect(zlm).toContainText('端口已被占用');
+      await button(zlm, '重试启动').click();
+      await expect(state).toHaveText('运行中');
+      expect(
+        calls.filter((c) => c.id.startsWith('zlm')).map((c) => c.id),
+      ).toEqual(scenario.responses.filter((name) => name.startsWith('zlm')));
+    });
   }
 }
 
