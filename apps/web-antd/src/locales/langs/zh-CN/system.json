@@ -21,7 +21,7 @@
     "replacement": "更改 SIP 口令（可选）",
     "keepPassword": "留空保留已保存的口令。",
     "forbidden": "仅站点管理员可管理 SIP 配置。",
-    "conflict": "保存冲突。请取消编辑并重新读取配置，若仍有问题请检查部署密钥。",
+    "conflict": "SIP 配置已变更。请取消编辑，重新读取配置后再保存。",
     "readError": "无法读取 SIP 配置，请检查服务状态后重试。",
     "revealError": "无法读取已保存的 SIP 口令，请重试。",
     "saveError": "保存失败，请核对配置并重试。",
