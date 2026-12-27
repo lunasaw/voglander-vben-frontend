@@ -29,13 +29,13 @@ import {
 import { useSseEvents } from '#/composables/useSseEvents';
 import { $t } from '#/locales';
 
+import OnvifDetail from '../media/onvif/detail.vue';
 import {
   buildDevicePageBody,
   mergeDeviceEvents,
   useColumns,
   useGridFormSchema,
 } from './data';
-import OnvifDetail from '../media/onvif/detail.vue';
 import DeviceDetail from './modules/device-detail.vue';
 import DeviceForm from './modules/device-form.vue';
 
@@ -166,25 +166,32 @@ const [Grid, gridApi] = useVbenVxeGrid({
 });
 
 // SSE 实时刷新：device.* 生命周期 / 心跳 / 目录 → 当前页行增量更新 + 态势带跳数。
-const { events } = useSseEvents(() => [
-  'device.register',
-  'device.online',
-  'device.offline',
-  'device.keepalive',
-  'device.catalog',
-], {
-  accept: (_topic, data) => typeof data.deviceId === 'string' && visibleDeviceIds.has(data.deviceId),
-  batchMs: 200,
-});
+const { events } = useSseEvents(
+  () => [
+    'device.register',
+    'device.online',
+    'device.offline',
+    'device.keepalive',
+    'device.catalog',
+  ],
+  {
+    accept: (_topic, data) =>
+      typeof data.deviceId === 'string' && visibleDeviceIds.has(data.deviceId),
+    batchMs: 200,
+  },
+);
 
 let lastEventSeq = -1;
 watch(events, (list) => {
-  const relevant = list.filter((event) => event.seq > lastEventSeq && visibleDeviceIds.has(event.data.deviceId));
+  const relevant = list.filter(
+    (event) =>
+      event.seq > lastEventSeq && visibleDeviceIds.has(event.data.deviceId),
+  );
   lastEventSeq = list.at(-1)?.seq ?? lastEventSeq;
-  if (!relevant.length) return;
-  const rows = gridApi.grid?.getData?.() as DeviceApi.DeviceVO[] | undefined;
-  if (!rows || rows.length === 0) return;
-  const next = mergeDeviceEvents(rows, relevant);
+  if (relevant.length === 0) return;
+  // 查询和订阅变更都写入 pageRows。表格内部仍可能持有变更前的副本。
+  if (pageRows.value.length === 0) return;
+  const next = mergeDeviceEvents(pageRows.value, relevant);
   gridApi.setGridOptions({ data: next });
   pageRows.value = next; // 态势带随事件实时重算
 });
@@ -215,7 +222,13 @@ function onDetail(row: DeviceApi.DeviceVO) {
     message.error($t('device.msg.noPermission'));
     return;
   }
-  detailDrawerApi.setData(row).open();
+  const current = pageRows.value.find((item) => item.deviceId === row.deviceId);
+  detailDrawerApi.setData(current ?? row).open();
+}
+
+function syncSubscription(deviceId: string, state: DeviceApi.SubscriptionVO) {
+  const current = pageRows.value.find((item) => item.deviceId === deviceId);
+  if (current) current.subscription = state;
 }
 
 function onEdit(row: DeviceApi.DeviceVO) {
@@ -305,7 +318,7 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 
 <template>
   <Page auto-content-height>
-    <DetailDrawer @success="onRefresh" />
+    <DetailDrawer @subscription-change="syncSubscription" />
     <OnvifDetail
       v-if="onvifOpen"
       v-model:open="onvifOpen"
@@ -379,9 +392,9 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
           </template>
           <!-- 通道数可点击钻取：>0 渲染为链接 → /device/channel/:deviceId -->
           <template #connectionStatus="{ row }">
-            <Tag v-if="isOnvifAsset(row)">{{
-              $t('media.onvif.checkInDetails')
-            }}</Tag>
+            <Tag v-if="isOnvifAsset(row)">
+              {{ $t('media.onvif.checkInDetails') }}
+            </Tag>
             <Tag v-else :color="row.status === 1 ? 'green' : 'red'">
               {{
                 $t(
@@ -397,8 +410,7 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
               v-if="isOnvifAsset(row)"
               class="channel-link"
               @click="openOnvif(row)"
-              >{{ $t('media.onvif.profile') }}</a
-            >
+              >{{ $t('media.onvif.profile') }}</a>
             <a
               v-else-if="(row.channelCount ?? 0) > 0"
               class="channel-link"
@@ -711,6 +723,7 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 }
 
 /* 表头：等宽 + 字距，呼应态势带读数 */
+
 /* 首帧工具栏和筛选区可能晚于表格定高。让表格先在剩余空间内收缩，
    保留完整分页区，最大化时仍按视口定高。 */
 .fleet-grid :deep(.vxe-grid:not(.is--maximize)) {
@@ -789,6 +802,7 @@ function onChannelClick(row: DeviceApi.DeviceVO) {
 .fleet-grid :deep(.vxe-grid--form-wrapper) {
   position: relative;
   padding: 16px 18px 14px;
+
   /* VXE 按表单高度分配表体和分页空间，不计外边距。 */
   margin-bottom: 0;
   background: linear-gradient(

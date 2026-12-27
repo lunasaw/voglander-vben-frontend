@@ -2,7 +2,7 @@
 import type { DeviceApi } from '#/api/device';
 import type { LabEvent } from '#/composables/useSseEvents';
 
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 
 import { useAccess } from '@vben/access';
 
@@ -13,9 +13,9 @@ import {
   controlAlarm,
   controlRecordStart,
   controlRecordStop,
-  downloadConfig,
   getDeviceChannelPage,
   liveStart,
+  liveStop,
   ptzControl,
   queryAlarm,
   queryCatalog,
@@ -33,7 +33,9 @@ import PtzControl from '#/components/PtzControl.vue';
 import SipTimeline from '#/components/SipTimeline.vue';
 import { $t } from '#/locales';
 
+import { mergeDeviceEvents } from '../data';
 import GbTalkButton from './gb-talk-button.vue';
+import { useDeviceConfig } from './use-device-config';
 
 /**
  * 设备操作面板（§4.3）。
@@ -59,8 +61,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   /**
-   * 订阅意图变更（开关成功后）。父级（device-detail）据此回写 grid 行 subscription，
-   * 使关闭抽屉后重开仍显示最新意图，规避 destroyOnClose 重建时读到陈旧行值。
+   * 开关成功后由详情抽屉同步当前订阅，并通知列表更新对应的设备。
    */
   subscriptionChange: [
     { enabled: boolean; kind: 'alarm' | 'catalog' | 'position' },
@@ -79,6 +80,11 @@ const playerTalkTarget = ref<{ channelId: string; deviceId: string }>();
 
 const deviceId = computed(() => props.device?.deviceId ?? '');
 const hasDevice = computed(() => !!deviceId.value);
+const broadcastOpen = ref(false);
+const { config, configStatus, requestConfig } = useDeviceConfig(
+  () => deviceId.value,
+  () => props.events,
+);
 
 /* 点播与 PTZ 共享同一条目录记录，切换设备时立即丢弃旧请求及其选择。 */
 const channelOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -122,13 +128,32 @@ async function loadChannels(preferred = '') {
   }
 }
 
-/** 在线态：status===1（与后端 statusName 派生一致），驱动状态带脉冲色。 */
-const isOnline = computed(() => props.device?.status === 1);
+// 表格应用 SSE 时会替换行对象。详情独立保留最新读数，不依赖列表引用或有限的时间线历史。
+const overview = shallowRef<DeviceApi.DeviceVO | null>(null);
+let lastSeq = -1;
+watch(
+  [() => props.device, () => props.events],
+  ([row, events], [previous]) => {
+    if (row !== previous) {
+      overview.value = row;
+      lastSeq = -1;
+    }
+    if (!row) return;
+    const pending = events.filter((ev) => ev.seq > lastSeq);
+    const latest = pending.at(-1);
+    if (!latest) return;
+    lastSeq = latest.seq;
+    overview.value =
+      mergeDeviceEvents([overview.value ?? row], pending)[0] ?? row;
+  },
+  { immediate: true },
+);
+const isOnline = computed(() => overview.value?.status === 1);
 
 /** 设备访问地址 ip:port（缺失回退占位）。 */
 const address = computed(() => {
-  const ip = props.device?.ip;
-  const port = props.device?.port;
+  const ip = overview.value?.ip;
+  const port = overview.value?.port;
   if (!ip) {
     return '—';
   }
@@ -204,7 +229,7 @@ function onCommand({
     },
     configDownload: {
       perm: 'Device:Cmd:Config',
-      fn: () => downloadConfig(id, configType ?? 'BASIC'),
+      fn: () => requestConfig(configType ?? 'BASIC'),
     },
     recordStart: {
       perm: 'Device:Cmd:Record',
@@ -220,13 +245,20 @@ function onCommand({
       perm: 'Device:Cmd:Alarm',
       fn: () => queryAlarm({ deviceId: id, startTime, endTime }),
     },
-    // 报警复位默认 alarmMethod=1（电话报警）alarmType=0（全部），后端强制非空。
+    // 详情页没有指定报警方式或类型，复位当前设备的全部活动报警。
     alarmControl: {
       perm: 'Device:Cmd:Alarm',
       fn: () =>
-        controlAlarm({ deviceId: id, alarmMethod: '1', alarmType: '0' }),
+        controlAlarm({ deviceId: id, alarmMethod: '0', alarmType: '0' }),
     },
-    broadcast: { perm: 'Device:Cmd:Broadcast', fn: () => broadcast(id) },
+    broadcast: {
+      perm: 'Device:Cmd:Broadcast',
+      fn: async () => {
+        const sent = await broadcast(id);
+        if (!sent) throw new Error('Broadcast');
+        if (id === deviceId.value) broadcastOpen.value = true;
+      },
+    },
     reboot: { perm: 'Device:Cmd:Config', fn: () => rebootDevice(id) },
   };
   const entry = map[code];
@@ -280,10 +312,10 @@ async function onSubscriptionToggle(
   }
   subLoading.value[kind] = true;
   try {
-    await toggleDeviceSubscription(id, SUB_TYPE[kind], enabled);
+    const changed = await toggleDeviceSubscription(id, SUB_TYPE[kind], enabled);
+    if (changed === false) throw new Error('Subscription');
+    if (deviceId.value !== id) return;
     subState.value[kind] = enabled; // 成功才提交
-    // 回写 grid 行 subscription（经父级）：抽屉 destroyOnClose 重建时从行值重新 watch 初始化，
-    // 不回写则关闭重开会读到 toggle 前的陈旧意图（问题：开关不持久化的前端根因）。
     emit('subscriptionChange', { kind, enabled });
     message.success(
       $t(enabled ? 'device.msg.subscribeOn' : 'device.msg.subscribeOff', [
@@ -314,8 +346,22 @@ function onPtz(payload: {
 }
 
 /* ----------------------------- 点播（复用 /live） ----------------------------- */
+let playerEpoch = 0;
+let currentStream: string | undefined;
+function releaseStream(stream?: string) {
+  if (stream)
+    void liveStop(stream).catch(() =>
+      message.error($t('device.msg.stopFailed')),
+    );
+}
+
 function onLiveStart() {
-  if (!hasDevice.value || !channelId.value) {
+  if (
+    !hasDevice.value ||
+    !channelId.value ||
+    playerOpen.value ||
+    loading.value
+  ) {
     return;
   }
   if (!hasAccessByCodes(['Device:Cmd:Live'])) {
@@ -324,29 +370,50 @@ function onLiveStart() {
   }
   loading.value = true;
   const target = { deviceId: deviceId.value, channelId: channelId.value };
+  const epoch = ++playerEpoch;
   liveStart(target)
     .then((vo) => {
-      message.success($t('device.msg.liveSent'));
+      if (epoch !== playerEpoch) {
+        releaseStream(vo?.streamId);
+        return;
+      }
       // GB 直播首选 HTTP-FLV（首帧快）；有可播地址才开弹窗，失败不打扰。
       if (vo?.playUrls && Object.keys(vo.playUrls).length > 0) {
+        message.success($t('device.msg.liveSent'));
+        currentStream = vo.streamId;
         playerUrls.value = vo.playUrls;
         playerTitle.value = `${target.deviceId} · ${target.channelId}`;
         playerTalkTarget.value = target;
         playerOpen.value = true;
+      } else {
+        releaseStream(vo?.streamId);
+        message.error($t('device.msg.liveUnavailable'));
       }
     })
+    .catch(() => {
+      if (epoch === playerEpoch)
+        message.error($t('device.msg.liveUnavailable'));
+    })
     .finally(() => {
-      loading.value = false;
+      if (epoch === playerEpoch) loading.value = false;
     });
 }
 
 function onPlayerClose() {
+  playerEpoch++;
   playerOpen.value = false;
+  playerTalkTarget.value = undefined;
+  playerUrls.value = undefined;
+  releaseStream(currentStream);
+  currentStream = undefined;
 }
 
 watch(
   deviceId,
   async () => {
+    onPlayerClose();
+    broadcastOpen.value = false;
+    loading.value = false;
     if ((await loadChannels()) && props.autoLive) onLiveStart();
   },
   { immediate: true },
@@ -357,7 +424,10 @@ watch(
     if (seq !== undefined) void loadChannels(channelId.value);
   },
 );
-onBeforeUnmount(() => catalogRequest?.abort());
+onBeforeUnmount(() => {
+  catalogRequest?.abort();
+  onPlayerClose();
+});
 </script>
 
 <template>
@@ -390,7 +460,7 @@ onBeforeUnmount(() => catalogRequest?.abort());
     <section class="meta-rail">
       <div class="meta-cell">
         <span class="meta-key">{{ $t('device.field.channelCount') }}</span>
-        <span class="meta-val">{{ device?.channelCount ?? 0 }}</span>
+        <span class="meta-val">{{ overview?.channelCount ?? 0 }}</span>
       </div>
       <div class="meta-cell">
         <span class="meta-key">{{ $t('device.field.type') }}</span>
@@ -403,13 +473,13 @@ onBeforeUnmount(() => catalogRequest?.abort());
       <div class="meta-cell meta-grow">
         <span class="meta-key">{{ $t('device.field.keepaliveTime') }}</span>
         <span class="meta-val mono sm">{{
-          fmtTime(device?.keepaliveTime)
+          fmtTime(overview?.keepaliveTime)
         }}</span>
       </div>
       <div class="meta-cell meta-grow">
         <span class="meta-key">{{ $t('device.field.registerTime') }}</span>
         <span class="meta-val mono sm">{{
-          fmtTime(device?.registerTime)
+          fmtTime(overview?.registerTime)
         }}</span>
       </div>
     </section>
@@ -474,7 +544,45 @@ onBeforeUnmount(() => catalogRequest?.abort());
       <DeviceCommandPanel
         :disabled="!hasDevice || loading"
         @command="onCommand"
-      />
+      >
+        <template #config>
+          <div
+            v-if="configStatus || config"
+            class="config-result"
+            role="status"
+          >
+            <span v-if="configStatus">{{
+              $t(`device.msg.${configStatus}`)
+            }}</span>
+            <template v-else-if="config">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong>{{ config.type }}</strong>
+                <a :href="config.href" :download="config.filename">{{
+                  $t('device.action.saveJson')
+                }}</a>
+              </div>
+              <dl>
+                <div v-for="(value, key) in config.values" :key="key">
+                  <dt>{{ $t(`device.configField.${key}`) }}</dt>
+                  <dd>{{ value }}</dd>
+                </div>
+              </dl>
+            </template>
+          </div>
+        </template>
+        <template #other>
+          <GbTalkButton
+            v-if="
+              broadcastOpen &&
+              channelId &&
+              hasAccessByCodes(['Device:Cmd:Broadcast'])
+            "
+            :device-id="deviceId"
+            :channel-id="channelId"
+            broadcast
+          />
+        </template>
+      </DeviceCommandPanel>
     </section>
 
     <!-- 03 点播（指定通道）：通道下拉 + 起播按钮，返回 playUrls 后开 MediaPlayer 弹窗 -->
@@ -891,6 +999,36 @@ onBeforeUnmount(() => catalogRequest?.abort());
 }
 
 /* ============================ 点播行（通道下拉 + 起播） ============================ */
+.config-result {
+  padding: 10px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  background: hsl(var(--muted) / 35%);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius);
+}
+
+.config-result a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+}
+
+.config-result dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 8px 0 0;
+}
+
+.config-result dt {
+  color: hsl(var(--muted-foreground));
+}
+
+.config-result dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .media-row {
   display: flex;
   flex-wrap: wrap;

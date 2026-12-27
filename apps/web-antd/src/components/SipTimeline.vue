@@ -39,6 +39,12 @@ function summaryOf(ev: LabEvent): string {
     return [
       'direction',
       'status',
+      'result',
+      'controlType',
+      'configType',
+      'sumNum',
+      'changes',
+      'source',
       'code',
       'sn',
       'channelCount',
@@ -51,6 +57,52 @@ function summaryOf(ev: LabEvent): string {
       .map((key) => `${key}=${d[key]}`)
       .join(' · ');
   }
+  let outcome = '';
+  if (d.result === 'OK') outcome = $t('device.event.received');
+  if (d.result === 'ERROR') outcome = $t('device.event.rejected');
+  if (ev.topic === 'device.control') {
+    const actions: Record<string, string> = {
+      PTZCmd: 'device.event.ptz',
+      Record: 'device.action.recordStart',
+      ResetAlarm: 'device.action.alarmControl',
+      StopRecord: 'device.action.recordStop',
+      TeleBoot: 'device.action.reboot',
+    };
+    const label = actions[d.controlType];
+    return [label && $t(label), outcome].filter(Boolean).join(' · ');
+  }
+  if (
+    ev.topic === 'device.config_download' ||
+    ev.topic === 'device.broadcast'
+  ) {
+    return [d.configType, outcome, d.sn && `SN ${d.sn}`]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (d.result === 'ERROR') return outcome;
+  if (ev.topic === 'device.status') {
+    if (d.online === 'ONLINE') return $t('device.event.online');
+    if (d.online === 'OFFLINE') return $t('device.event.offline');
+    return d.status ?? d.online ?? '';
+  }
+  if (ev.topic === 'device.catalog_notify' && d.changes !== undefined) {
+    return $t('device.event.changed', [d.changes]);
+  }
+  if (
+    ['device.alarm_query', 'device.preset', 'device.recordinfo'].includes(
+      ev.topic,
+    )
+  ) {
+    return d.sumNum === undefined
+      ? outcome
+      : $t('device.event.total', [d.sumNum]);
+  }
+  if (ev.topic === 'alarm.new') {
+    return (
+      [d.channelId, d.alarmType, d.alarmLevel].filter(Boolean).join(' · ') ||
+      (d.deviceId ?? '')
+    );
+  }
   if (ev.topic === 'device.catalog') {
     return `${$t('device.field.channelCount')}: ${d.channelCount ?? 0}`;
   }
@@ -58,7 +110,12 @@ function summaryOf(ev: LabEvent): string {
     return `${d.manufacturer ?? ''} / ${d.model ?? ''} / ${d.firmware ?? ''}`;
   }
   if (ev.topic === 'device.mobileposition') {
-    return d.position ? `lng,lat=${d.position}` : (d.deviceId ?? '');
+    let source = '';
+    if (d.source === 'QUERY') source = $t('device.event.query');
+    if (d.source === 'NOTIFY') source = $t('device.event.notify');
+    return [source, d.position ? `lng,lat=${d.position}` : d.deviceId]
+      .filter(Boolean)
+      .join(' · ');
   }
   if (ev.topic === 'device.register') {
     return `${d.remoteIp ?? ''}:${d.remotePort ?? ''} ${d.transport ?? ''} expire=${
@@ -88,7 +145,10 @@ function summaryOf(ev: LabEvent): string {
       >
         <span class="arrow">{{ ev.dir === 'in' ? '⬇' : '⬆' }}</span>
         <span class="time">{{ timeOf(ev.ts) }}</span>
-        <Tag :color="topicColor(ev.topic)" class="topic-tag">
+        <Tag
+          :color="ev.data?.result === 'ERROR' ? 'red' : topicColor(ev.topic)"
+          class="topic-tag"
+        >
           {{ topicLabel(ev.topic) }}
         </Tag>
         <span class="summary" :title="summaryOf(ev)">{{ summaryOf(ev) }}</span>

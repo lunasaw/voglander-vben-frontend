@@ -3,8 +3,10 @@ import { nextTick } from 'vue';
 
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import channelList from '../../../../tests/e2e/pages/device/DeviceChannelList/contract.json';
 import deviceList from '../../../../tests/e2e/pages/device/DeviceList/contract.json';
 import DeviceOperations from '../modules/device-operations.vue';
+import { configSnapshot } from '../modules/use-device-config';
 
 /**
  * device-operations.vue —— 设备操作面板（§4.3）。
@@ -30,6 +32,8 @@ const m = vi.hoisted(() => ({
   controlRecordStart: vi.fn().mockResolvedValue(true),
   controlRecordStop: vi.fn().mockResolvedValue(true),
   downloadConfig: vi.fn().mockResolvedValue(true),
+  getDevicePage: vi.fn(),
+  liveStop: vi.fn().mockResolvedValue(true),
   getDeviceChannelPage: vi.fn().mockResolvedValue({ total: 0, items: [] }),
   liveStart: vi.fn().mockResolvedValue(undefined),
   ptzControl: vi.fn().mockResolvedValue(true),
@@ -53,6 +57,8 @@ vi.mock('#/api/device', () => ({
   controlRecordStart: m.controlRecordStart,
   controlRecordStop: m.controlRecordStop,
   downloadConfig: m.downloadConfig,
+  getDevicePage: m.getDevicePage,
+  liveStop: m.liveStop,
   getDeviceChannelPage: m.getDeviceChannelPage,
   liveStart: m.liveStart,
   ptzControl: m.ptzControl,
@@ -118,6 +124,10 @@ function mountPanel(props: Record<string, any> = {}) {
     props: { device, ...props },
     global: {
       stubs: {
+        GbTalkButton: {
+          props: ['channelId', 'deviceId', 'broadcast'],
+          template: '<div class="broadcast-stub">{{ channelId }}</div>',
+        },
         PtzControl: {
           name: 'PtzControl',
           props: ['deviceId', 'channelId', 'disabled', 'speed', 'labelPrefix'],
@@ -153,7 +163,9 @@ beforeEach(() => {
     'controlRecordStop',
     'downloadConfig',
     'getDeviceChannelPage',
+    'getDevicePage',
     'liveStart',
+    'liveStop',
     'ptzControl',
     'queryAlarm',
     'queryCatalog',
@@ -168,6 +180,50 @@ beforeEach(() => {
   }
   // 通道下拉默认空集（保持 channelId 回退 deviceId+'01'）。
   m.getDeviceChannelPage.mockResolvedValue({ total: 0, items: [] });
+});
+
+describe('deviceOperations —— 详情概览跟随设备回执', () => {
+  it('重启后更新注册信息和心跳，事件滚出时间线也不回退到打开抽屉时的旧值', async () => {
+    const wrapper = mountPanel();
+    const ev = (
+      topic: string,
+      seq: number,
+      data: Record<string, unknown> = {},
+    ) => ({
+      topic,
+      ts: seq * 60_000,
+      seq,
+      dir: 'out' as const,
+      data: { deviceId: device.deviceId, ...data },
+    });
+    await wrapper.setProps({ events: [ev('device.offline', 1)] });
+    expect(wrapper.get('.band-status').text()).toBe('device.status.offline');
+    await wrapper.setProps({
+      events: [
+        ev('device.register', 2, {
+          remoteIp: '192.0.2.10',
+          remotePort: 20_371,
+        }),
+        ev('device.catalog', 3, { channelCount: 2 }),
+        ev('device.keepalive', 4),
+      ],
+    });
+    await wrapper.setProps({
+      events: [ev('device.offline', 5, { deviceId: 'different' })],
+    });
+    expect(wrapper.get('.band-status').text()).toBe('device.status.online');
+    const meta = wrapper.findAll('.meta-val').map((item) => item.text());
+    expect(meta).toContain('2');
+    expect(meta).toContain('192.0.2.10:20371');
+    expect(meta).toContain(new Date(120_000).toLocaleString());
+    expect(meta).toContain(new Date(240_000).toLocaleString());
+    await wrapper.setProps({
+      device: { ...device, deviceId: 'd2' },
+      events: [],
+    });
+    expect(wrapper.get('.meta-rail').text()).not.toContain('192.0.2.10');
+    wrapper.unmount();
+  });
 });
 
 describe('deviceOperations —— 查询支链按钮（§1.2/§1.3）', () => {
@@ -228,25 +284,99 @@ describe('deviceOperations —— 录像 / 报警 / 广播', () => {
   it('报警复位 → controlAlarm({deviceId})', async () => {
     const wrapper = mountPanel();
     await buttonByText(wrapper, 'device.action.alarmControl')?.trigger('click');
-    expect(m.controlAlarm).toHaveBeenCalledWith(
-      expect.objectContaining({ deviceId: 'd1' }),
-    );
+    expect(m.controlAlarm).toHaveBeenCalledWith({
+      deviceId: 'd1',
+      alarmMethod: '0',
+      alarmType: '0',
+    });
   });
 
   it('广播 → broadcast(deviceId)', async () => {
     const wrapper = mountPanel();
     await buttonByText(wrapper, 'device.action.broadcast')?.trigger('click');
     expect(m.broadcast).toHaveBeenCalledWith('d1');
+    await flushPromises();
+    expect(wrapper.get('.broadcast-stub').text()).toBe('d101');
   });
 });
 
 describe('deviceOperations —— 配置下载（configType 后端 @NotBlank）', () => {
+  const result = {
+    topic: 'device.config_download',
+    seq: 7,
+    ts: 1,
+    data: { configType: 'BASIC', deviceId: 'd1', result: 'OK', sn: '54' },
+    dir: 'out' as const,
+  };
+
+  it('导出仅限同设备同序号的分项设置，排除凭据及其他配置', () => {
+    const basicParam = { name: '球机', heartBeatInterval: 3, password: 'omit' };
+    const raw = JSON.stringify({
+      ...result.data,
+      basicParam,
+      audioParam: { audioEnable: 1 },
+    });
+    const link = configSnapshot(raw, 'd1', 'BASIC', '54');
+    assert(link);
+    const [, encoded] = link.href.split(',');
+    assert(encoded);
+    const content = decodeURIComponent(encoded);
+    expect(JSON.parse(content)).toEqual({
+      deviceId: 'd1',
+      configType: 'BASIC',
+      sn: '54',
+      basicParam: { name: '球机', heartBeatInterval: 3 },
+    });
+    expect(configSnapshot(raw, 'd2', 'BASIC', '54')).toBeUndefined();
+    expect(configSnapshot(raw, 'd1', 'BASIC', '53')).toBeUndefined();
+    expect(configSnapshot(raw, 'd1', 'VIDEO', '54')).toBeUndefined();
+  });
+
+  it('切换设备后不再用上次请求的回执读取配置', async () => {
+    const wrapper = mountPanel({ events: [{ ...result, seq: 6 }] });
+    await buttonByText(wrapper, 'device.action.configDownload').trigger(
+      'click',
+    );
+    await flushPromises();
+    expect(m.getDevicePage).not.toHaveBeenCalled();
+    await wrapper.setProps({ device: { ...device, deviceId: 'd2' } });
+    await wrapper.setProps({ events: [result] });
+    await flushPromises();
+    expect(m.getDevicePage).not.toHaveBeenCalled();
+    expect(wrapper.find('a[download]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('忽略其它配置类型和其它设备的回包，读取失败时不提供下载', async () => {
+    const wrapper = mountPanel();
+    m.getDevicePage.mockRejectedValueOnce(new Error('timeout'));
+    await buttonByText(wrapper, 'device.action.configDownload').trigger(
+      'click',
+    );
+    await wrapper.setProps({
+      events: [
+        { ...result, seq: 4, data: { ...result.data, configType: 'AUDIO' } },
+      ],
+    });
+    await wrapper.setProps({
+      events: [{ ...result, seq: 5, data: { ...result.data, deviceId: 'd2' } }],
+    });
+    expect(m.getDevicePage).not.toHaveBeenCalled();
+    await wrapper.setProps({ events: [result] });
+    await flushPromises();
+    expect(m.getDevicePage).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('a[download]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('device.msg.configUnavailable');
+    wrapper.unmount();
+  });
+
   it('下载配置 → downloadConfig(deviceId, 默认 BASIC)', async () => {
     const wrapper = mountPanel();
     await buttonByText(wrapper, 'device.action.configDownload')?.trigger(
       'click',
     );
     expect(m.downloadConfig).toHaveBeenCalledWith('d1', 'BASIC');
+    wrapper.unmount();
   });
 });
 
@@ -478,6 +608,24 @@ describe('deviceOperations —— 点播复用 /live（§4.3 红线）', () => {
     expect(wrapper.find('.media-player-stub').attributes('data-open')).toBe(
       'false',
     );
+  });
+
+  it('点播应答晚于关闭详情时只释放一次当前流', async () => {
+    const response = channelList.responses.lateOne.body.data;
+    let finish!: (data: typeof response) => void;
+    m.liveStart.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const wrapper = mountPanel({ autoLive: true });
+    await flushPromises();
+    expect(m.liveStart).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    finish(response);
+    await flushPromises();
+    expect(m.liveStop).toHaveBeenCalledTimes(1);
+    expect(m.liveStop).toHaveBeenCalledWith(response.streamId);
   });
 
   it('autoLive=true 时挂载即自动点播', async () => {

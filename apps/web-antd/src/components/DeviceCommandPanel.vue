@@ -94,6 +94,7 @@ function onClick(code: string) {
           {{ labelOf(cmd.code) }}
         </Button>
       </Space>
+      <slot :name="section"></slot>
     </template>
   </div>
 </template>
