@@ -332,6 +332,40 @@ describe('deviceOperations —— 配置下载（configType 后端 @NotBlank）'
     expect(configSnapshot(raw, 'd1', 'VIDEO', '54')).toBeUndefined();
   });
 
+  it('空时间线接受序号为 0 的首条配置回执并提供下载', async () => {
+    const wrapper = mountPanel({ events: [] });
+    const configDownload = JSON.stringify({
+      ...result.data,
+      basicParam: { name: '球机' },
+    });
+    m.getDevicePage.mockResolvedValueOnce({
+      items: [{ deviceId: 'd1', extendInfo: { configDownload } }],
+    });
+    await buttonByText(wrapper, 'device.action.configDownload').trigger(
+      'click',
+    );
+    await wrapper.setProps({ events: [{ ...result, seq: 0 }] });
+    await flushPromises();
+    expect(m.getDevicePage).toHaveBeenCalledTimes(1);
+    expect(wrapper.get('a[download]').attributes('download')).toBe(
+      'd1-BASIC-54.json',
+    );
+    wrapper.unmount();
+  });
+
+  it('已存在的序号 0 回执不能完成新请求', async () => {
+    const first = { ...result, seq: 0 };
+    const wrapper = mountPanel({ events: [first] });
+    await buttonByText(wrapper, 'device.action.configDownload').trigger(
+      'click',
+    );
+    await wrapper.setProps({ events: [{ ...first }] });
+    await flushPromises();
+    expect(m.getDevicePage).not.toHaveBeenCalled();
+    expect(wrapper.find('a[download]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('切换设备后不再用上次请求的回执读取配置', async () => {
     const wrapper = mountPanel({ events: [{ ...result, seq: 6 }] });
     await buttonByText(wrapper, 'device.action.configDownload').trigger(

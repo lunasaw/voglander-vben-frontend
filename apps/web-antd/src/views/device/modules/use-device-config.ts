@@ -97,7 +97,8 @@ export function useDeviceConfig(
     const request = new AbortController();
     pending = request;
     configStatus.value = 'waitingConfig';
-    const baseline = events().at(-1)?.seq ?? 0;
+    // useSseEvents numbers the first event zero. Only an empty history precedes it.
+    const baseline = events().at(-1)?.seq ?? -1;
     function unavailable() {
       if (request.signal.aborted) return;
       configStatus.value = 'configUnavailable';
