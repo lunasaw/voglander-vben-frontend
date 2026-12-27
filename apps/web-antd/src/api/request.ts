@@ -131,7 +131,11 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
           throw error_;
         }
       }
-      if (config.sessionId !== currentSession() || !store.accessToken)
+      if (
+        config.sessionId !== currentSession() ||
+        !store.accessToken ||
+        config.replayAfterRefresh === false
+      )
         throw error;
       return client.instance.request({ ...config, __isRetryRequest: true });
     },
@@ -258,7 +262,7 @@ export function toApiRequestErrorMeta(error: unknown): ApiRequestErrorMeta {
 /** Uses the configured client while preserving structured failure metadata. */
 export async function requestWithErrorMeta<T>(
   url: string,
-  config: RequestClientConfig,
+  config: RequestClientConfig & { replayAfterRefresh?: boolean },
 ): Promise<T> {
   try {
     const requestConfig: RequestClientConfig & { url: string } = {

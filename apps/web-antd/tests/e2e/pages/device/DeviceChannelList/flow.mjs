@@ -186,7 +186,7 @@ export async function run(ctx) {
         const last = await targets.at(-1).evaluate(textBox);
         const delta = Math.round((first.x + last.x + last.width) / 2 - center);
         if (delta !== 0) await page.mouse.wheel(delta, 0);
-        return delta;
+        return Math.abs(delta); // Math.round(-0.5) yields -0, which is already centered.
       })
       .toBe(0);
     for (const target of targets) {

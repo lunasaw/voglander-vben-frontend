@@ -110,6 +110,20 @@ export function mergeDeviceEvents<T extends DeviceApi.DeviceVO>(
       }
       case 'device.online':
       case 'device.register': {
+        if (ev.topic === 'device.register') {
+          row.registerTime = ev.ts;
+          const { remoteIp, remotePort } = ev.data;
+          if (
+            typeof remoteIp === 'string' &&
+            remoteIp &&
+            Number.isInteger(remotePort) &&
+            remotePort > 0 &&
+            remotePort <= 65_535
+          ) {
+            row.ip = remoteIp;
+            row.port = remotePort;
+          }
+        }
         row.status = 1;
         row.statusName = $t('device.status.online');
         break;

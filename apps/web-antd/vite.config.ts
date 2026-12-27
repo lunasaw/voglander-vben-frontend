@@ -28,14 +28,13 @@ export default defineConfig(async () => {
       },
       server: {
         host: '0.0.0.0',
-        port: 5666,
+        strictPort: true,
         allowedHosts: ['coder.vdian.net'],
         proxy: {
           '/api': {
             changeOrigin: true,
             rewrite: (path) => path.replace(/^\/api/, ''),
-            // mock代理目标地址
-            target: 'http://0.0.0.0:8181',
+            target: 'http://127.0.0.1:19818',
             ws: true,
           },
         },

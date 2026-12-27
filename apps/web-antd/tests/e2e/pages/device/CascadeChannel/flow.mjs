@@ -100,7 +100,7 @@ export async function run(ctx) {
           const cell = await name.boundingBox();
           const delta = Math.round(cell.x + cell.width / 2 - (x + 82));
           if (delta !== 0) await page.mouse.wheel(delta, 0);
-          return delta;
+          return Math.abs(delta); // Math.round(-0.5) yields -0, which is already centered.
         })
         .toBe(0);
     }

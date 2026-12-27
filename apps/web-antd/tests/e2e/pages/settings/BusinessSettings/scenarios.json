@@ -150,7 +150,7 @@
     },
     {
       "id": "plugins",
-      "title": "插件开关冲突后重新读取",
+      "title": "插件设置冲突恢复与内置 ZLM 即时启停",
       "kind": "recovery",
       "responses": [
         "map",
@@ -160,13 +160,27 @@
         "refused",
         "off",
         "enable",
-        "on"
+        "on",
+        "zlmDefault",
+        "zlmEnable",
+        "zlmStarting",
+        "zlmRunning",
+        "zlmDisable",
+        "zlmStopping",
+        "zlmStopped",
+        "zlmUnsupported",
+        "zlmPortInUse",
+        "zlmAlreadyRunning",
+        "zlmRunning"
       ],
-      "snapshots": ["off", "conflict", "enabled"],
+      "snapshots": ["off", "conflict", "enabled", "zlm-running"],
       "steps": [
         "从业务设置进入地图与路线，两个面板待配置",
         "冲突后无法继续切换，重读后仍为关闭",
-        "重新开启并读回确认"
+        "重新开启并读回确认",
+        "启用内置 ZLM，启动中轮询至运行中",
+        "关闭先提示中断风险，取消不写，确认后读回已停止",
+        "切换面板重新读取，禁用不支持的平台，启动失败保留开关并重试"
       ]
     },
     {
@@ -417,6 +431,8 @@
   ],
   "dependencies": [
     "src/views/system/business-settings/AmapPanel.vue",
+    "src/views/system/business-settings/EmbeddedZlmSettings.vue",
+    "src/api/system/embedded-zlm.ts",
     "src/views/system/business-settings/OnvifNetworkSettings.vue",
     "src/views/system/business-settings/PythonPluginManagementSwitch.vue",
     "src/views/system/business-settings/SipServerSettings.vue",
