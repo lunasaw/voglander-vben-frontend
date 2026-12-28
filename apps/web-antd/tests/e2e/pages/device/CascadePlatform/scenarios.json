@@ -91,6 +91,8 @@
     }
   ],
   "dependencies": [
+    "src/views/cascade/platform/wizard.ts",
+    "src/api/cascade/channel.ts",
     "src/views/cascade/platform/data.ts",
     "src/views/cascade/platform/modules/form.vue",
     "src/api/cascade/platform.ts"

@@ -42,6 +42,7 @@ export async function run(ctx) {
     await expect
       .poll(() => calls.map(({ id }) => id).toSorted())
       .toEqual(['initial', 'options']);
+    await expect(button('通道共享').first()).toBeVisible();
     await open.click();
     await submit.click();
     await expect(text('请先选择上级平台')).toBeVisible();
@@ -100,7 +101,9 @@ export async function run(ctx) {
           const cell = await name.boundingBox();
           const delta = Math.round(cell.x + cell.width / 2 - (x + 82));
           if (delta !== 0) await page.mouse.wheel(delta, 0);
-          return delta;
+          // Math.round(-0.5) is -0. A half-pixel cell center is aligned at
+          // the same rounded pixel, regardless of the wheel direction.
+          return Math.abs(delta);
         })
         .toBe(0);
     }

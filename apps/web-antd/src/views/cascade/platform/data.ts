@@ -1,5 +1,5 @@
 import type { VbenFormSchema } from '#/adapter/form';
-import type { OnActionClickFn, VxeTableGridOptions } from '#/adapter/vxe-table';
+import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { CascadePlatformApi } from '#/api/cascade/platform';
 
 import { useAccess } from '@vben/access';
@@ -7,27 +7,29 @@ import { useAccess } from '@vben/access';
 import { z } from '#/adapter/form';
 import { $t } from '#/locales';
 
+import { stepFields } from './wizard';
+
 /** 注册状态 Tag 选项（在线绿/离线灰/注册中蓝/失败红）。 */
 const REGISTER_STATUS_OPTIONS = [
   {
     label: $t('cascade.platform.registerStatus.offline'),
     value: 0,
-    type: 'default',
+    color: 'default',
   },
   {
     label: $t('cascade.platform.registerStatus.online'),
     value: 1,
-    type: 'success',
+    color: 'success',
   },
   {
     label: $t('cascade.platform.registerStatus.registering'),
     value: 2,
-    type: 'processing',
+    color: 'processing',
   },
   {
     label: $t('cascade.platform.registerStatus.failed'),
     value: 3,
-    type: 'error',
+    color: 'error',
   },
 ];
 
@@ -35,6 +37,16 @@ const gbIdentifierInput = {
   autocomplete: 'off',
   inputmode: 'numeric',
 } as const;
+
+function timeRule(min: number, max: number) {
+  const msg = $t('cascade.platform.wizard.range', [min, max]);
+  return z
+    .number({ error: msg })
+    .int(msg)
+    .min(min, msg)
+    .max(max, msg)
+    .nullish();
+}
 
 function gbIdentifierRule(field: 'localClientId' | 'platformId') {
   const required = $t(`cascade.platform.msg.${field}Required`);
@@ -166,6 +178,7 @@ export function usePlatformFormSchema(
       componentProps: {
         placeholder: $t('cascade.platform.placeholder.password'),
         type: 'password',
+        autocomplete: 'new-password',
       },
       fieldName: 'password',
       label: $t('cascade.platform.field.password'),
@@ -175,11 +188,9 @@ export function usePlatformFormSchema(
       component: 'InputNumber',
       componentProps: {
         placeholder: $t('cascade.platform.placeholder.registerExpires'),
-        min: 60,
-        max: 7200,
-        precision: 0,
       },
       fieldName: 'registerExpires',
+      rules: timeRule(60, 7200),
       label: $t('cascade.platform.field.registerExpires'),
       defaultValue: isEditMode ? undefined : 3600,
     },
@@ -187,11 +198,9 @@ export function usePlatformFormSchema(
       component: 'InputNumber',
       componentProps: {
         placeholder: $t('cascade.platform.placeholder.keepaliveInterval'),
-        min: 10,
-        max: 300,
-        precision: 0,
       },
       fieldName: 'keepaliveInterval',
+      rules: timeRule(10, 300),
       label: $t('cascade.platform.field.keepaliveInterval'),
       defaultValue: isEditMode ? undefined : 60,
     },
@@ -202,8 +211,7 @@ export function usePlatformFormSchema(
         allowClear: true,
         options: [
           { label: 'GB2312', value: 'GB2312' },
-          // eslint-disable-next-line unicorn/text-encoding-identifier-case -- GB28181 charset 业务值，须与协议/后端一致
-          { label: 'UTF-8', value: 'UTF-8' },
+          { label: 'utf8', value: 'utf8' },
         ],
       },
       fieldName: 'charset',
@@ -213,47 +221,33 @@ export function usePlatformFormSchema(
   ];
 }
 
-/** Keep protocol defaults and form validation in one schema, then group for the drawer. */
-export function usePlatformDrawerSchema(isEditMode = false): VbenFormSchema[] {
+export function usePlatformDrawerSchema(
+  isEditMode = false,
+): [VbenFormSchema[], VbenFormSchema[], VbenFormSchema[]] {
   const fields = usePlatformFormSchema(isEditMode);
-  const essentials = new Set([
-    'platformId',
-    'platformIp',
-    'platformPort',
-    'localClientId',
-  ]);
-  const credentials = new Set(['username', 'password']);
-
+  function field(name: string) {
+    const spec = fields.find((item) => item.fieldName === name);
+    if (!spec) throw new Error(`Unknown platform field ${name}`);
+    return spec;
+  }
+  const auth = {
+    type: 'group' as const,
+    name: 'platform-authentication',
+    title: $t('cascade.platform.form.authentication'),
+    collapsible: true,
+    defaultCollapsed: true,
+    children: [field('username'), field('password')],
+  };
   return [
-    ...fields.filter(({ fieldName }) => fieldName === 'id'),
-    {
-      type: 'group',
-      name: 'platform-connection',
-      title: $t('cascade.platform.form.connection'),
-      collapsible: false,
-      children: fields.filter(({ fieldName }) => essentials.has(fieldName)),
-    },
-    {
-      type: 'group',
-      name: 'platform-authentication',
-      title: $t('cascade.platform.form.authentication'),
-      collapsible: true,
-      defaultCollapsed: true,
-      children: fields.filter(({ fieldName }) => credentials.has(fieldName)),
-    },
-    {
-      type: 'group',
-      name: 'platform-advanced',
-      title: $t('cascade.platform.form.advanced'),
-      collapsible: true,
-      defaultCollapsed: true,
-      children: fields.filter(
-        ({ fieldName }) =>
-          fieldName !== 'id' &&
-          !essentials.has(fieldName) &&
-          !credentials.has(fieldName),
-      ),
-    },
+    [
+      field('id'),
+      ...stepFields[0]
+        .filter((name) => name !== 'username' && name !== 'password')
+        .map((name) => field(name)),
+      auth,
+    ],
+    stepFields[1].map((name) => field(name)),
+    stepFields[2].map((name) => field(name)),
   ];
 }
 
@@ -308,56 +302,21 @@ export function usePlatformGridFormSchema(): VbenFormSchema[] {
 /**
  * 表格列定义
  */
-export function usePlatformColumns<T = CascadePlatformApi.CascadePlatformVO>(
-  onActionClick: OnActionClickFn<T>,
-  onStatusChange?: (newStatus: any, row: T) => PromiseLike<boolean | undefined>,
+export function usePlatformColumns(
+  onStatusChange?: (
+    newStatus: number,
+    row: CascadePlatformApi.CascadePlatformVO,
+  ) => PromiseLike<boolean | undefined>,
+  share = false,
 ): VxeTableGridOptions['columns'] {
   const { hasAccessByCodes } = useAccess();
 
   return [
     {
       field: 'platformId',
-      title: $t('cascade.platform.field.platformId'),
-      width: 220,
-      showOverflow: 'tooltip',
-    },
-    {
-      field: 'platformIp',
-      title: $t('cascade.platform.field.platformIp'),
-      width: 140,
-    },
-    {
-      field: 'platformPort',
-      title: $t('cascade.platform.field.platformPort'),
-      width: 100,
-      align: 'center',
-    },
-    {
-      field: 'localClientId',
-      title: $t('cascade.platform.field.localClientId'),
-      width: 220,
-      showOverflow: 'tooltip',
-    },
-    {
-      field: 'transport',
-      title: $t('cascade.platform.field.transport'),
-      width: 100,
-      align: 'center',
-      cellRender: {
-        name: 'CellTag',
-        options: [
-          {
-            label: $t('cascade.platform.transport.udp'),
-            value: 'UDP',
-            type: 'primary',
-          },
-          {
-            label: $t('cascade.platform.transport.tcp'),
-            value: 'TCP',
-            type: 'success',
-          },
-        ],
-      },
+      title: $t('cascade.platform.overview.address'),
+      minWidth: 218,
+      slots: { default: 'address' },
     },
     {
       field: 'enabled',
@@ -400,43 +359,57 @@ export function usePlatformColumns<T = CascadePlatformApi.CascadePlatformVO>(
       },
     },
     {
+      field: 'mapped',
+      visible: share,
+      title: $t('cascade.platform.overview.share'),
+      align: 'center',
+      width: 128,
+      slots: { default: 'mapped' },
+    },
+    {
+      field: 'localClientId',
+      title: $t('cascade.platform.field.localClientId'),
+      width: 204,
+      visible: false,
+    },
+    {
+      field: 'transport',
+      title: $t('cascade.platform.field.transport'),
+      width: 110,
+      visible: false,
+    },
+    {
       field: 'createTime',
       title: $t('cascade.platform.field.createTime'),
       width: 170,
       formatter: 'formatDateTime',
+      visible: false,
     },
     {
-      align: 'center',
-      cellRender: {
-        attrs: {
-          nameField: 'platformId',
-          nameTitle: $t('cascade.platform.field.platformId'),
-          onClick: onActionClick,
-        },
-        name: 'CellOperation',
-        options: [
-          {
-            code: 'edit',
-            text: $t('common.edit'),
-            show: () => hasAccessByCodes(['Cascade:Platform:Edit']),
-          },
-          {
-            code: 'subscribe',
-            text: $t('cascade.subscribe.action.view'),
-            show: () => hasAccessByCodes(['Cascade:Platform:List']),
-          },
-          {
-            code: 'delete',
-            danger: true,
-            text: $t('common.delete'),
-            show: () => hasAccessByCodes(['Cascade:Platform:Delete']),
-          },
-        ],
-      },
       field: 'operation',
-      fixed: 'right',
       title: $t('cascade.platform.field.operation'),
-      width: 220,
+      align: 'center',
+      fixed: 'right',
+      width: 170,
+      slots: { default: 'actions' },
     },
   ];
+}
+
+export function usePlatformActions() {
+  const { hasAccessByCodes } = useAccess();
+  return [
+    { code: 'edit', text: $t('common.edit'), permission: 'Edit' },
+    {
+      code: 'heartbeat',
+      text: $t('cascade.platform.overview.heartbeat'),
+      permission: 'Edit',
+    },
+    {
+      code: 'subscribe',
+      text: $t('cascade.subscribe.action.view'),
+      permission: 'List',
+    },
+    { code: 'delete', text: $t('common.delete'), permission: 'Delete' },
+  ].filter((item) => hasAccessByCodes([`Cascade:Platform:${item.permission}`]));
 }

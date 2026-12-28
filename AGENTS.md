@@ -17,6 +17,7 @@
 ## 项目约定
 
 - 通用架构、工程和测试约定见 [CLAUDE.md](CLAUDE.md)。
+- 设计或评审 `apps/web-antd` 的用户流程、信息架构、复杂配置或多视图联动时，先用 [`$voglander-interaction-design`](.agents/skills/voglander-interaction-design/SKILL.md) 梳理用户任务和操作结果。仅按已定交互实现时沿用原方案。
 - 设计、实现、评审或验收 `apps/web-antd` 管理表单、设置面板与只读概览前，先读当前候选工作树的[项目管理表单规范](docs/skills/voglander-management-forms/SKILL.md)。它优先于通用 Playground 示例。用 Vben、Ant Design Vue 和项目主题落实 `apple-design` 的视觉与交互原则。
 - 在[交验模板](.github/pull_request_template.md)记录同页参照和必要差异。组件和整页分开报告，各列桌面、窄屏的功能结论。设计评审与新基线审阅单列，均不作为功能回放的通过条件。
 
