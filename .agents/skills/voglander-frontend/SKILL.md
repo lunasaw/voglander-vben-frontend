@@ -5,7 +5,7 @@ description: 用于 Voglander 前端需求、页面和组件开发、Apifox 快�
 
 # 前端开发和验收
 
-按[公共协作流程](../contract-collaboration/SKILL.md)确认本次依赖，再从仓库根执行以下步骤。管理表单、抽屉和概览另读[设计规范](../../../docs/skills/voglander-management-forms/SKILL.md)。
+按[公共协作流程](../contract-collaboration/SKILL.md)确认本次依赖，再从仓库根执行以下步骤。设计或评审用户操作路径时先用[项目交互设计](../voglander-interaction-design/SKILL.md)。管理表单、抽屉和概览另读[设计规范](../../../docs/skills/voglander-management-forms/SKILL.md)。
 
 ## 新环境依赖与基线
 

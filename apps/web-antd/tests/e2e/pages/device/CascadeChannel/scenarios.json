@@ -63,6 +63,15 @@
     }
   ],
   "dependencies": [
+    "src/views/cascade/platform/data.ts",
+    "src/views/cascade/platform/wizard.ts",
+    "src/views/cascade/platform/modules/form.vue",
+    "src/views/cascade/channel/sharing.ts",
+    "src/views/cascade/channel/use-sharing.ts",
+    "src/views/cascade/channel/source-picker.ts",
+    "src/views/cascade/channel/use-mapping-picker.ts",
+    "src/views/cascade/channel/modules/form.vue",
+    "src/api/device.ts",
     "src/views/cascade/channel/data.ts",
     "src/views/cascade/channel/modules/batch-bind-form.vue",
     "src/api/cascade/platform.ts",

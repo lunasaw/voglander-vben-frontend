@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  usePlatformActions,
   usePlatformColumns,
   usePlatformDrawerSchema,
   usePlatformFormSchema,
@@ -115,40 +116,58 @@ describe('cascade/platform/data', () => {
   });
 
   describe('usePlatformDrawerSchema', () => {
-    type DrawerItem = ReturnType<typeof usePlatformDrawerSchema>[number];
+    type DrawerItem = ReturnType<
+      typeof usePlatformDrawerSchema
+    >[number][number];
     function isGroup(
       field: DrawerItem,
     ): field is Extract<DrawerItem, { type: 'group' }> {
       return 'type' in field && field.type === 'group';
     }
 
-    it('keeps required fields visible and puts advanced SIP settings behind a disclosure', () => {
-      const schema = usePlatformDrawerSchema();
-      const groups = schema.filter(isGroup);
-      const [basic, authentication, advanced] = groups;
-
-      expect(basic?.collapsible).toBe(false);
-      expect(basic?.children.map((field) => field.fieldName)).toEqual([
-        'platformId',
-        'platformIp',
-        'platformPort',
-        'localClientId',
-      ]);
-      expect(advanced?.collapsible).toBe(true);
-      expect(advanced?.defaultCollapsed).toBe(true);
-      expect(authentication?.defaultCollapsed).toBe(true);
-      expect(authentication?.children.map((field) => field.fieldName)).toEqual([
+    it('separates the two identities and keeps authentication collapsed', () => {
+      const [remote, identity, protocol] = usePlatformDrawerSchema();
+      expect(remote.filter((f) => !isGroup(f)).map((f) => f.fieldName)).toEqual(
+        ['id', 'platformId', 'platformIp', 'platformPort', 'platformDomain'],
+      );
+      const auth = remote.find((item) => isGroup(item));
+      expect(auth?.defaultCollapsed).toBe(true);
+      expect(auth?.children.map((f) => f.fieldName)).toEqual([
         'username',
         'password',
       ]);
-      expect(advanced?.children.every((field) => !field.rules)).toBe(true);
+      expect(identity.map((f) => f.fieldName)).toEqual([
+        'localClientId',
+        'localIp',
+        'localPort',
+      ]);
+      expect(protocol.map((f) => f.fieldName)).toEqual([
+        'transport',
+        'registerExpires',
+        'keepaliveInterval',
+        'charset',
+      ]);
+      for (const [name, min, max] of [
+        ['keepaliveInterval', 10, 300],
+        ['registerExpires', 60, 7200],
+      ] as const) {
+        const rule = usePlatformFormSchema().find(
+          (f) => f.fieldName === name,
+        )?.rules;
+        if (!rule || typeof rule === 'string' || !('safeParse' in rule))
+          throw new Error('Missing numeric rule');
+        for (const value of [min - 1, max + 1, min + 0.5])
+          expect(rule.safeParse(value).success).toBe(false);
+        for (const value of [min, max, undefined])
+          expect(rule.safeParse(value).success).toBe(true);
+      }
     });
 
     it('preserves every request field and its create/edit rules and defaults', () => {
       for (const isEdit of [false, true]) {
-        const fields = usePlatformDrawerSchema(isEdit).flatMap((field) =>
-          isGroup(field) ? field.children : [field],
-        );
+        const fields = usePlatformDrawerSchema(isEdit)
+          .flat()
+          .flatMap((field) => (isGroup(field) ? field.children : [field]));
         const ordered = fields.toSorted((a, b) =>
           a.fieldName.localeCompare(b.fieldName),
         );
@@ -171,10 +190,13 @@ describe('cascade/platform/data', () => {
     it('操作列含 subscribe（订阅详情）操作', () => {
       const cols = usePlatformColumns(vi.fn()) ?? [];
       const opCol = cols.find((c: any) => c.field === 'operation');
-      const codes = ((opCol as any).cellRender?.options ?? []).map(
-        (o: any) => o.code,
-      );
-      expect(codes).toContain('subscribe');
+      expect(opCol?.slots?.default).toBe('actions');
+      expect(usePlatformActions().map((o) => o.code)).toEqual([
+        'edit',
+        'heartbeat',
+        'subscribe',
+        'delete',
+      ]);
     });
   });
 
