@@ -35,9 +35,23 @@
         "核对失败提示",
         "重试并核对恢复"
       ]
+    },
+    {
+      "id": "overview",
+      "title": "进入站点概览",
+      "kind": "permission",
+      "responses": [
+        "before"
+      ],
+      "snapshots": [
+        "overview"
+      ],
+      "steps": [
+        "核对站点概览"
+      ]
     }
   ],
-  "notes": "只读指标展示，接口失败时保留旧启动分析回退。",
+  "notes": "支持组件选择、拖拽和键盘排序的指标仪表盘，接口失败时保留旧启动分析回退。",
   "dependencies": [
     "src/api/monitoring.ts",
     "src/views/dashboard/analytics/MonitoringDashboard.vue",
