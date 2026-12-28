@@ -1,0 +1,185 @@
+{
+  "contract": "contract.json",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "lifecycle",
+      "props": {},
+      "responses": [
+        "zlmDefault",
+        "zlmEnable",
+        "zlmStarting",
+        "zlmRunning",
+        "zlmDisable",
+        "zlmStopping",
+        "zlmStopped"
+      ],
+      "hold": ["zlmEnable"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "已保存为关闭"
+        },
+        {
+          "action": "visible",
+          "text": "已停止"
+        },
+        {
+          "action": "click",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "disabled",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "disabled",
+          "selector": "[data-testid=zlm-refresh]"
+        },
+        {
+          "action": "release",
+          "id": "zlmEnable"
+        },
+        {
+          "action": "visible",
+          "text": "启动中"
+        },
+        {
+          "action": "visible",
+          "text": "已保存为开启"
+        },
+        {
+          "action": "visible",
+          "text": "运行中"
+        },
+        {
+          "action": "click",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "visible",
+          "text": "关闭内置 ZLM 将中断使用该节点的播放和录像。确认关闭？"
+        },
+        {
+          "action": "focused",
+          "role": "button",
+          "name": "取 消"
+        },
+        {
+          "action": "snapshot",
+          "name": "confirmation"
+        },
+        {
+          "action": "press",
+          "key": "Escape"
+        },
+        {
+          "action": "hidden",
+          "selector": "[role=dialog]"
+        },
+        {
+          "action": "visible",
+          "selector": "#zlm-switch[aria-checked=true]"
+        },
+        {
+          "action": "click",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "确认关闭"
+        },
+        {
+          "action": "visible",
+          "text": "停止中"
+        },
+        {
+          "action": "visible",
+          "text": "已停止"
+        },
+        {
+          "action": "visible",
+          "selector": "#zlm-switch[aria-checked=false]"
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "props": {},
+      "responses": ["zlmPortInUse", "zlmAlreadyRunning", "zlmRunning"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "运行失败"
+        },
+        {
+          "action": "visible",
+          "text": "内置 ZLM 端口已被占用。"
+        },
+        {
+          "action": "visible",
+          "selector": "#zlm-switch[aria-checked=true]"
+        },
+        {
+          "action": "snapshot",
+          "name": "failure"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重试启动"
+        },
+        {
+          "action": "visible",
+          "text": "运行中"
+        },
+        {
+          "action": "hidden",
+          "selector": "[data-testid=zlm-retry]"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "props": {},
+      "responses": ["zlmReadForbidden", "zlmUnsupported"],
+      "steps": [
+        {
+          "action": "visible",
+          "text": "仅站点管理员可管理内置 ZLM。"
+        },
+        {
+          "action": "hidden",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "click",
+          "role": "button",
+          "name": "重新读取"
+        },
+        {
+          "action": "visible",
+          "text": "当前平台暂不支持内置 ZLM。"
+        },
+        {
+          "action": "disabled",
+          "selector": "#zlm-switch"
+        },
+        {
+          "action": "snapshot",
+          "name": "unsupported"
+        }
+      ]
+    }
+  ]
+}

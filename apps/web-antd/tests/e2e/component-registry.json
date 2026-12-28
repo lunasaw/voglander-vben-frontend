@@ -128,5 +128,19 @@
       "src/locales/langs/en-US/system.json"
     ],
     "contract": true
+  },
+  {
+    "id": "EmbeddedZlmSettings",
+    "module": "business-settings",
+    "source": "src/views/system/business-settings/EmbeddedZlmSettings.vue",
+    "unit": ["src/views/system/business-settings/EmbeddedZlmSettings.test.ts"],
+    "dependencies": [
+      "src/api/request.ts",
+      "src/api/system/embedded-zlm.ts",
+      "src/views/system/business-settings/index.vue",
+      "src/locales/langs/zh-CN/system.json",
+      "src/locales/langs/en-US/system.json"
+    ],
+    "contract": true
   }
 ]

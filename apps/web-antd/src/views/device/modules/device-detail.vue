@@ -28,6 +28,9 @@ interface DeviceDrawerData extends DeviceApi.DeviceVO {
   __autoLive?: boolean;
 }
 
+const emit = defineEmits<{
+  subscriptionChange: [deviceId: string, state: DeviceApi.SubscriptionVO];
+}>();
 const current = ref<DeviceDrawerData | null>(null);
 const autoLive = ref(false);
 const startupHistory = computed(() =>
@@ -40,7 +43,7 @@ const { events } = useSseEvents(() => DEVICE_DETAIL_TOPICS);
 /**
  * 仅保留当前设备的设备→平台事件（device.* / session.* / alarm.*）。
  *
- * 按 deviceId 匹配而非 topic 前缀：报警查询应答走 `alarm.new`、点播会话走 `session.*`，
+ * 按 deviceId 匹配而非 topic 前缀：报警上报走 `alarm.new`、查询走 `device.alarm_query`、点播会话走 `session.*`，
  * 若只留 `device.*` 会把它们全滤掉（与 DEVICE_DETAIL_TOPICS 纳入 alarm/session 的设计相悖）。
  * 部分 session/alarm 帧的设备标识可能落在 deviceId 之外的字段，故一并匹配 data.id/deviceCode。
  */
@@ -68,8 +71,7 @@ const [Drawer, drawerApi] = useVbenDrawer<DeviceDrawerData>({
 });
 
 /**
- * 订阅意图变更回写：直接改 current（即 grid 行同一对象引用），
- * 使抽屉 destroyOnClose 重建后从行值 watch 出最新意图，无需整页刷新。
+ * 实时心跳会替换列表行，开关成功后按设备编码同步列表当前行。
  */
 function onSubscriptionChange(payload: {
   enabled: boolean;
@@ -85,6 +87,7 @@ function onSubscriptionChange(payload: {
     position: false,
   };
   row.subscription = { ...sub, [payload.kind]: payload.enabled };
+  emit('subscriptionChange', row.deviceId, row.subscription);
 }
 
 const drawerTitle = computed(() =>

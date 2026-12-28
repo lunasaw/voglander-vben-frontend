@@ -16,6 +16,7 @@ import image from '#/locales/langs/zh-CN/image.json';
 import system from '#/locales/langs/zh-CN/system.json';
 import CollectionRegionAssignments from '#/views/image/collection/components/CollectionRegionAssignments.vue';
 import AmapPanel from '#/views/system/business-settings/AmapPanel.vue';
+import EmbeddedZlmSettings from '#/views/system/business-settings/EmbeddedZlmSettings.vue';
 import OnvifNetworkSettings from '#/views/system/business-settings/OnvifNetworkSettings.vue';
 import PythonPluginManagementSwitch from '#/views/system/business-settings/PythonPluginManagementSwitch.vue';
 import SipServerSettings from '#/views/system/business-settings/SipServerSettings.vue';
@@ -29,6 +30,7 @@ const components = {
   AmapPanel,
   CollectionRegionAssignments,
   DeviceCommandPanel,
+  EmbeddedZlmSettings,
   EventDetailDrawer,
   PtzControl,
   OnvifNetworkSettings,
@@ -42,7 +44,9 @@ i18n.global.setLocaleMessage('zh-CN', {
   device,
   image,
   ...(component === 'EventDetailDrawer' ? { deviceEvent } : {}),
-  ...(component === 'SipServerSettings' ? { common, system } : {}),
+  ...(['EmbeddedZlmSettings', 'SipServerSettings'].includes(component)
+    ? { common, system }
+    : {}),
 });
 i18n.global.locale.value = 'zh-CN';
 

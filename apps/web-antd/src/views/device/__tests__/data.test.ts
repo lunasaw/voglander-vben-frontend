@@ -87,6 +87,28 @@ describe('mergeDeviceEvents —— SSE 行增量 upsert（§4.2）', () => {
     return { topic, data, ts, seq: 0, dir: 'out' as const };
   }
 
+  it('device.register 刷新注册时间和对端，缺少有效地址时保留上次地址', () => {
+    const next = mergeDeviceEvents(baseRows, [
+      ev(
+        'device.register',
+        { deviceId: 'd1', remoteIp: '192.0.2.1', remotePort: 20_371 },
+        300,
+      ),
+      ev(
+        'device.register',
+        { deviceId: 'd1', remoteIp: '', remotePort: 0 },
+        400,
+      ),
+    ]);
+    expect(next[0]).toMatchObject({
+      registerTime: 400,
+      ip: '192.0.2.1',
+      port: 20_371,
+      status: 1,
+    });
+    expect(baseRows[0]).not.toHaveProperty('registerTime');
+  });
+
   it('device.online 把对应行置在线（status=1 + statusName）', () => {
     const next = mergeDeviceEvents(baseRows, [
       ev('device.online', { deviceId: 'd1' }),
@@ -212,7 +234,12 @@ describe('useColumns —— 列定义', () => {
     });
     expect(typeof out).toBe('string');
     expect(out).not.toBe('-');
-    expect(col.formatter({ cellValue: Date.now(), row: { type: 3, deviceId: 'onvif-fixture' } })).toBe('–');
+    expect(
+      col.formatter({
+        cellValue: Date.now(),
+        row: { type: 3, deviceId: 'onvif-fixture' },
+      }),
+    ).toBe('–');
   });
 
   it('末列是操作列（detail / edit / delete，不含 liveStart），fixed right', () => {

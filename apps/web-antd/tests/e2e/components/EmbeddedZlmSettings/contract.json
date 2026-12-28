@@ -1,0 +1,68 @@
+{
+  "version": "1",
+  "name": "内置 ZLM",
+  "pageBinding": "BusinessSettings",
+  "request": {
+    "method": "GET",
+    "path": "/business-settings/embedded-zlm"
+  },
+  "cases": [
+    {
+      "id": "zlmDefault"
+    },
+    {
+      "id": "zlmEnable",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/embedded-zlm",
+        "body": {
+          "enabled": true,
+          "expectedVersion": 0
+        }
+      }
+    },
+    {
+      "id": "zlmStarting"
+    },
+    {
+      "id": "zlmRunning"
+    },
+    {
+      "id": "zlmDisable",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/embedded-zlm",
+        "body": {
+          "enabled": false,
+          "expectedVersion": 1
+        }
+      }
+    },
+    {
+      "id": "zlmStopping"
+    },
+    {
+      "id": "zlmStopped"
+    },
+    {
+      "id": "zlmPortInUse"
+    },
+    {
+      "id": "zlmAlreadyRunning",
+      "request": {
+        "method": "PUT",
+        "path": "/business-settings/embedded-zlm",
+        "body": {
+          "enabled": true,
+          "expectedVersion": 1
+        }
+      }
+    },
+    {
+      "id": "zlmReadForbidden"
+    },
+    {
+      "id": "zlmUnsupported"
+    }
+  ]
+}
