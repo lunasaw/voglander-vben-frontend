@@ -3,25 +3,55 @@
   "responses": {
     "before": {
       "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
+      "path": "/api/api/v1/monitoring/dashboard",
       "body": {
         "code": 0,
+        "msg": "操作成功",
         "data": {
-          "observedAt": "2026-01-15T03:45:00.000Z",
-          "items": [
+          "schemaVersion": "1",
+          "observedAt": 1768448700000,
+          "freshness": {
+            "state": "FRESH",
+            "dataAt": 1768448700000,
+            "delayMs": 1200
+          },
+          "sources": [
             {
-              "id": "database",
-              "status": "DOWN",
-              "observedAt": "2026-01-15T03:45:00.000Z",
-              "reason": "PROBE_FAILED"
-            },
+              "source": "device",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 1200,
+              "reason": null
+            }
+          ],
+          "metrics": [
             {
-              "id": "zlm",
-              "observedAt": "2026-01-15T03:45:00.000Z",
-              "status": "UP",
-              "reason": "HEARTBEAT_FRESH",
-              "configuredCount": 2,
-              "healthyCount": 2
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 95.5,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 1200,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            }
+          ],
+          "trends": [
+            {
+              "metricKey": "device.online_rate",
+              "points": [
+                {
+                  "value": 95.5,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
             }
           ]
         }
@@ -29,50 +59,76 @@
     },
     "after": {
       "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
+      "path": "/api/api/v1/monitoring/dashboard",
       "body": {
         "code": 0,
+        "msg": "操作成功",
         "data": {
-          "observedAt": "2026-01-15T03:59:00.000Z",
-          "items": [
+          "schemaVersion": "1",
+          "observedAt": 1768448760000,
+          "freshness": {
+            "state": "FRESH",
+            "dataAt": 1768448760000,
+            "delayMs": 900
+          },
+          "sources": [
             {
-              "id": "database",
-              "status": "UP",
-              "observedAt": "2026-01-15T03:59:00.000Z",
-              "reason": "PROBE_OK"
-            },
+              "source": "device",
+              "state": "FRESH",
+              "observedAt": 1768448760000,
+              "delayMs": 900,
+              "reason": null
+            }
+          ],
+          "metrics": [
             {
-              "id": "zlm",
-              "observedAt": "2026-01-15T03:59:00.000Z",
-              "status": "UP",
-              "reason": "HEARTBEAT_FRESH",
-              "configuredCount": 3,
-              "healthyCount": 3
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 98.25,
+              "state": "FRESH",
+              "observedAt": 1768448760000,
+              "delayMs": 900,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            }
+          ],
+          "trends": [
+            {
+              "metricKey": "device.online_rate",
+              "points": [
+                {
+                  "value": 98.25,
+                  "observedAt": 1768448760000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
             }
           ]
         }
       }
     },
-    "history": {
+    "failed": {
       "method": "GET",
-      "path": "/api/business-settings/startup-samples",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "status": 503,
       "body": {
-        "code": 0,
-        "data": {
-          "schemaVersion": 1,
-          "source": "STARTUP_SAMPLE",
-          "items": []
-        }
+        "code": 503,
+        "msg": "监控指标暂不可用"
       }
     },
-    "failed": {
+    "fallback": {
       "method": "GET",
       "path": "/api/business-settings/startup-analysis",
       "status": 503,
       "body": {
-        "code": 1,
-        "message": "样例检查不可用",
-        "data": null
+        "code": 503,
+        "msg": "启动分析暂不可用"
       }
     }
   }

@@ -19,8 +19,8 @@
       "kind": "business",
       "groups": ["Dashboard"],
       "menu": {
-        "responses": [],
-        "marker": "站点概览"
+        "responses": ["before"],
+        "marker": "系统监控"
       }
     },
     {

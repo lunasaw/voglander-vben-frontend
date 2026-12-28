@@ -163,10 +163,10 @@ test('fault injection remains replayable but cannot validate the backend', () =>
   const item = snapshot.response(
     'page:Analytics:failed',
     'GET',
-    '/business-settings/startup-analysis',
+    '/api/v1/monitoring/dashboard',
   );
   assert.equal(item.status, 503);
-  assert.equal(item.apifox.replayOnly, 'history');
+  assert.equal(item.apifox.replayOnly, undefined);
   const route = snapshot.response(
     'page:NationalDeviceMap:loaded',
     'GET',
@@ -202,7 +202,7 @@ test('active pages have a formal response for every endpoint and no historical s
 });
 
 test('undeclared responses cannot be promoted from replay to the contract', () => {
-  const id = snapshot.bindings['page:Analytics:failed'];
+  const id = snapshot.bindings['page:StartupSamples:failed'];
   const original = snapshot.mocks.find((m) => m.id === id);
   assert.equal(original.replayOnly, 'history');
   const promoted = { ...original, replayOnly: undefined };

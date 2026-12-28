@@ -1,5 +1,5 @@
 {
-  "exportSha256": "698cc2bc5e63d30fd83b350f1b8abb8f2414fa528f85b63ea8a0cf8f2d91bad1",
+  "exportSha256": "05ff3fc5ccf4cdc6a398b79734d46a328bdb5fd8bc76537df03e88137435ebc7",
   "selectors": {
     "17899754": "fe37:bootstrap:login-001",
     "17899756": "fe37:bootstrap:info-001",
@@ -310,7 +310,6 @@
     "17900086": "fe-offline:page:ProtocolLabOnvif:cloud",
     "17900087": "fe-offline:page:ProtocolLabOnvif:preview",
     "17900088": "fe-offline:page:ProtocolLabOnvif:release",
-    "17900093": "fe-offline:page:Analytics:failed",
     "17900094": "fe-offline:page:Login:accepted",
     "17900095": "fe-offline:page:Login:rejected",
     "17900096": "fe-offline:page:Login:delayed",
@@ -539,6 +538,10 @@
     "17932686": "fe-offline:page:BusinessSettings:zlmNodeRegistrationFailed",
     "17932687": "fe-offline:page:BusinessSettings:zlmReadUnauthorized",
     "17932688": "fe-offline:page:BusinessSettings:zlmReadForbidden",
-    "17932689": "fe-offline:page:BusinessSettings:zlmReadUnavailable"
+    "17932689": "fe-offline:page:BusinessSettings:zlmReadUnavailable",
+    "17933757": "fe-offline:page:Analytics:before-monitoring",
+    "17933759": "fe-offline:page:Analytics:after-monitoring",
+    "17933762": "fe-offline:page:Analytics:failed-monitoring",
+    "17900093": "fe-offline:page:Analytics:fallback-monitoring"
   }
 }
