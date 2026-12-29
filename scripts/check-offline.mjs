@@ -21,6 +21,7 @@ function concretePath(route) {
     const regex = parameters.path.find((p) => p.name === key)?.schema?.pattern;
     if (regex?.includes('64')) return 'a'.repeat(64);
     if (regex?.includes('32')) return 'b'.repeat(32);
+    if (key === 'metricKey') return 'device.online_rate';
     return regex?.includes('studio') ? 'studio' : '1';
   });
 }

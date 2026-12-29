@@ -3,65 +3,32 @@
   "cases": [
     {
       "id": "refresh",
-      "title": "刷新更新记录与媒体指标",
+      "title": "查看监控指标和时间范围",
       "kind": "main",
-      "responses": [
-        "before",
-        "history",
-        "after",
-        "history"
-      ],
-      "snapshots": [
-        "before",
-        "after"
-      ],
-      "steps": [
-        "核对异常和心跳",
-        "刷新核对时间、就绪与异常计数"
-      ],
-      "extraPages": [
-        "StartupSamples"
-      ]
-    },
-    {
-      "id": "recover",
-      "title": "首次读取失败重试",
-      "kind": "recovery",
-      "responses": [
-        "failed",
-        "after",
-        "history"
-      ],
-      "snapshots": [
-        "failed",
-        "recovered"
-      ],
-      "steps": [
-        "核对失败状态及可用数据",
-        "重试并核对恢复"
-      ],
-      "extraPages": [
-        "StartupSamples"
-      ]
+      "responses": ["dashboard", "dashboard15m"],
+      "snapshots": ["dashboard", "range"],
+      "steps": ["核对新鲜度、指标卡片和趋势", "切换到 15 分钟范围"]
     },
     {
       "id": "overview",
-      "title": "撤去启动分析仅看站点概览",
-      "kind": "permission",
-      "responses": [],
-      "snapshots": [
-        "overview"
-      ],
-      "steps": [
-        "无启动分析入口及请求"
-      ]
+      "title": "空值保持为空",
+      "kind": "empty",
+      "responses": ["empty"],
+      "snapshots": ["empty"],
+      "steps": ["核对未知状态和缺失值"]
+    },
+    {
+      "id": "recover",
+      "title": "监控不可用时展示空数据",
+      "kind": "recovery",
+      "responses": ["dashboardFailed", "dashboard"],
+      "snapshots": ["unavailable", "recovered"],
+      "steps": ["核对监控失败和空数据", "重新读取监控数据"]
     }
   ],
-  "notes": "只读诊断，无编辑。",
+  "notes": "只读监控，验证契约空值语义和不可用状态。",
   "dependencies": [
-    "src/views/system/startup-samples/index.vue",
-    "src/views/system/startup-samples/diagnostics.ts",
-    "src/views/system/startup-samples/service-queue.ts",
-    "src/views/system/startup-samples/vision-history.ts"
+    "src/api/monitoring.ts",
+    "src/views/dashboard/analytics/index.vue"
   ]
 }

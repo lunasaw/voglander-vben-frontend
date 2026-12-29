@@ -1,77 +1,913 @@
 {
   "version": 1,
   "responses": {
-    "before": {
+    "dashboard": {
       "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "query": {
+        "range": "1h",
+        "scope": "SYSTEM",
+        "metricKeys": "device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count"
+      },
       "body": {
         "code": 0,
+        "msg": "操作成功",
         "data": {
-          "observedAt": "2026-01-15T03:45:00.000Z",
-          "items": [
+          "schemaVersion": "1",
+          "observedAt": 1768448700000,
+          "freshness": {
+            "state": "FRESH",
+            "dataAt": 1768448700000,
+            "delayMs": 800
+          },
+          "sources": [
             {
-              "id": "database",
-              "status": "DOWN",
-              "observedAt": "2026-01-15T03:45:00.000Z",
-              "reason": "PROBE_FAILED"
+              "source": "database",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
             },
             {
-              "id": "zlm",
-              "observedAt": "2026-01-15T03:45:00.000Z",
-              "status": "UP",
-              "reason": "HEARTBEAT_FRESH",
-              "configuredCount": 2,
-              "healthyCount": 2
+              "source": "redis",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "zlm",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "device",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "channel",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "alarm",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "event",
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "reason": null
+            }
+          ],
+          "metrics": [
+            {
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 88.5,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "device.online_count",
+              "displayName": "在线设备",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 17,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "displayName": "通道在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 82,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "channel",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "media.session_count",
+              "displayName": "媒体会话",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 4,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "displayName": "ZLM 节点健康率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 100,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "displayName": "未关闭告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 3,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "displayName": "严重告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 1,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "event.recent_count",
+              "displayName": "近期事件",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 12,
+              "state": "FRESH",
+              "observedAt": 1768448700000,
+              "delayMs": 800,
+              "source": "event",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            }
+          ],
+          "trends": [
+            {
+              "metricKey": "device.online_rate",
+              "points": [
+                {
+                  "value": 88.5,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 88.5,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "device.online_count",
+              "points": [
+                {
+                  "value": 17,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 17,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "points": [
+                {
+                  "value": 82,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 82,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "media.session_count",
+              "points": [
+                {
+                  "value": 4,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 4,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "points": [
+                {
+                  "value": 100,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 100,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "points": [
+                {
+                  "value": 3,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 3,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "points": [
+                {
+                  "value": 1,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 1,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "event.recent_count",
+              "points": [
+                {
+                  "value": 12,
+                  "observedAt": 1768448685000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 12,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
             }
           ]
         }
       }
     },
-    "after": {
+    "dashboard15m": {
       "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "query": {
+        "range": "15m",
+        "scope": "SYSTEM",
+        "metricKeys": "device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count"
+      },
       "body": {
         "code": 0,
+        "msg": "操作成功",
         "data": {
-          "observedAt": "2026-01-15T03:59:00.000Z",
-          "items": [
+          "schemaVersion": "1",
+          "observedAt": 1768448715000,
+          "freshness": {
+            "state": "FRESH",
+            "dataAt": 1768448715000,
+            "delayMs": 800
+          },
+          "sources": [
             {
-              "id": "database",
-              "status": "UP",
-              "observedAt": "2026-01-15T03:59:00.000Z",
-              "reason": "PROBE_OK"
+              "source": "database",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
             },
             {
-              "id": "zlm",
-              "observedAt": "2026-01-15T03:59:00.000Z",
-              "status": "UP",
-              "reason": "HEARTBEAT_FRESH",
-              "configuredCount": 3,
-              "healthyCount": 3
+              "source": "redis",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "zlm",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "device",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "channel",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "alarm",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            },
+            {
+              "source": "event",
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "reason": null
+            }
+          ],
+          "metrics": [
+            {
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 88.5,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "device.online_count",
+              "displayName": "在线设备",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 17,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "displayName": "通道在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 82,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "channel",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "media.session_count",
+              "displayName": "媒体会话",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 4,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "displayName": "ZLM 节点健康率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 100,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "displayName": "未关闭告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 3,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "displayName": "严重告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 1,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "event.recent_count",
+              "displayName": "近期事件",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": 12,
+              "state": "FRESH",
+              "observedAt": 1768448715000,
+              "delayMs": 800,
+              "source": "event",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            }
+          ],
+          "trends": [
+            {
+              "metricKey": "device.online_rate",
+              "points": [
+                {
+                  "value": 88.5,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 88.5,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "device.online_count",
+              "points": [
+                {
+                  "value": 17,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 17,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "points": [
+                {
+                  "value": 82,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 82,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "media.session_count",
+              "points": [
+                {
+                  "value": 4,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 4,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "points": [
+                {
+                  "value": 100,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 100,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "points": [
+                {
+                  "value": 3,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 3,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "points": [
+                {
+                  "value": 1,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 1,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
+            },
+            {
+              "metricKey": "event.recent_count",
+              "points": [
+                {
+                  "value": 12,
+                  "observedAt": 1768448700000,
+                  "state": "FRESH",
+                  "reason": null
+                },
+                {
+                  "value": 12,
+                  "observedAt": 1768448715000,
+                  "state": "FRESH",
+                  "reason": null
+                }
+              ]
             }
           ]
         }
       }
     },
-    "history": {
+    "empty": {
       "method": "GET",
-      "path": "/api/business-settings/startup-samples",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "query": {
+        "range": "1h",
+        "scope": "SYSTEM",
+        "metricKeys": "device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count"
+      },
       "body": {
         "code": 0,
+        "msg": "操作成功",
         "data": {
-          "schemaVersion": 1,
-          "source": "STARTUP_SAMPLE",
-          "items": []
+          "schemaVersion": "1",
+          "observedAt": 1768448700000,
+          "freshness": {
+            "state": "UNKNOWN",
+            "dataAt": null,
+            "delayMs": null
+          },
+          "sources": [
+            {
+              "source": "database",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "redis",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "zlm",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "device",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "channel",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "alarm",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            },
+            {
+              "source": "event",
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "reason": "NO_DATA"
+            }
+          ],
+          "metrics": [
+            {
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "device.online_count",
+              "displayName": "在线设备",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "displayName": "通道在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "channel",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "media.session_count",
+              "displayName": "媒体会话",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "displayName": "ZLM 节点健康率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "displayName": "未关闭告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "displayName": "严重告警",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            },
+            {
+              "metricKey": "event.recent_count",
+              "displayName": "近期事件",
+              "valueType": "INTEGER",
+              "unit": "",
+              "value": null,
+              "state": "UNKNOWN",
+              "observedAt": null,
+              "delayMs": null,
+              "source": "event",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": "NO_DATA"
+            }
+          ],
+          "trends": [
+            {
+              "metricKey": "device.online_rate",
+              "points": []
+            },
+            {
+              "metricKey": "device.online_count",
+              "points": []
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "points": []
+            },
+            {
+              "metricKey": "media.session_count",
+              "points": []
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "points": []
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "points": []
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "points": []
+            },
+            {
+              "metricKey": "event.recent_count",
+              "points": []
+            }
+          ]
         }
       }
     },
-    "failed": {
+    "dashboardFailed": {
       "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "query": {
+        "range": "1h",
+        "scope": "SYSTEM",
+        "metricKeys": "device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count"
+      },
       "status": 503,
       "body": {
-        "code": 1,
-        "message": "样例检查不可用",
+        "code": 503,
+        "msg": "监控指标聚合暂不可用",
         "data": null
       }
     }

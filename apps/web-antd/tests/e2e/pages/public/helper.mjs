@@ -22,8 +22,6 @@ export async function overview({ page, expect }) {
   const heading = page.getByRole('heading', { name: '站点概览' });
   await expect(heading).toBeVisible();
   const panel = heading.locator('..');
-  await expect(panel).toContainText('启动分析仅站点管理员可见');
-  await expect(page.getByTestId('startup-analysis')).toHaveCount(0);
   return panel;
 }
 
