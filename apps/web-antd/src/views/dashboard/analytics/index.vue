@@ -86,7 +86,7 @@ const statusClasses: Record<MonitoringApi.MetricState, string> = {
 };
 
 const orderedMetrics = computed(() =>
-  [...(report.value?.metrics ?? [])].sort((left, right) => {
+  [...(report.value?.metrics ?? [])].toSorted((left, right) => {
     const leftIndex = metricKeys.indexOf(left.metricKey);
     const rightIndex = metricKeys.indexOf(right.metricKey);
     return (
@@ -186,8 +186,10 @@ function trendPolyline(metricKey: string, closed = false) {
   if (values.length === 0) return '';
   const min = Math.min(...values);
   const span = Math.max(Math.max(...values) - min, 1);
+  const fallback = values.at(-1);
+  if (fallback === undefined) return '';
   const coordinates = points.map((point, index) => {
-    const value = point.value ?? values.at(-1)!;
+    const value = point.value ?? fallback;
     const x = points.length === 1 ? 50 : (index / (points.length - 1)) * 100;
     return `${x.toFixed(2)},${(34 - ((value - min) / span) * 26).toFixed(2)}`;
   });
@@ -200,7 +202,10 @@ function trendDelta(metricKey: string) {
     .map((point) => point.value)
     .filter((value): value is number => value !== null);
   if (values.length < 2) return '趋势样本不足';
-  const delta = values.at(-1)! - values[0]!;
+  const first = values[0];
+  const last = values.at(-1);
+  if (first === undefined || last === undefined) return '趋势样本不足';
+  const delta = last - first;
   return metricByKey(metricKey)?.valueType === 'PERCENT'
     ? `较起点 ${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`
     : `较起点 ${delta >= 0 ? '+' : ''}${delta}`;
