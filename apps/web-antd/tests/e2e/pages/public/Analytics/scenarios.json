@@ -20,21 +20,17 @@
     },
     {
       "id": "recover",
-      "title": "指标接口失败后重试",
+      "title": "监控不可用时展示空数据",
       "kind": "recovery",
       "responses": [
         "failed",
-        "fallback",
         "after"
       ],
       "snapshots": [
         "failed",
         "recovered"
       ],
-      "steps": [
-        "核对失败提示",
-        "重试并核对恢复"
-      ]
+      "steps": ["核对监控失败和空数据", "重新读取监控数据"]
     },
     {
       "id": "overview",
@@ -51,10 +47,9 @@
       ]
     }
   ],
-  "notes": "支持组件选择、拖拽和键盘排序的指标仪表盘，接口失败时保留旧启动分析回退。",
+  "notes": "支持组件选择、拖拽和键盘排序的指标仪表盘，接口不可用时保持当前页面并展示暂无数据。",
   "dependencies": [
     "src/api/monitoring.ts",
-    "src/views/dashboard/analytics/MonitoringDashboard.vue",
-    "src/views/system/startup-samples/index.vue"
+    "src/views/dashboard/analytics/MonitoringDashboard.vue"
   ]
 }

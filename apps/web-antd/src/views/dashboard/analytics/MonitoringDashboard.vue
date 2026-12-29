@@ -12,8 +12,6 @@ import { IconifyIcon } from '@vben/icons';
 
 import { getMonitoringDashboard } from '#/api/monitoring';
 
-import StartupAnalysis from '../../system/startup-samples/index.vue';
-
 const LAYOUT_STORAGE_KEY = 'voglander.analytics.dashboard-layout.v1';
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -181,7 +179,6 @@ const dashboard = ref<MonitoringDashboardData>();
 const loading = ref(false);
 const error = ref('');
 const timer = ref<ReturnType<typeof setInterval>>();
-const fallback = ref(false);
 const draggedWidgetId = ref<WidgetId>();
 const dragOverWidgetId = ref<WidgetId>();
 const statusMessage = ref('');
@@ -273,9 +270,9 @@ function normalizeLayout(value: unknown): WidgetLayout[] {
   return result;
 }
 
-function normalizeSpan(value: unknown, fallbackSpan: number) {
+function normalizeSpan(value: unknown, defaultSpan: number) {
   const span = Number(value);
-  if (!Number.isFinite(span)) return fallbackSpan;
+  if (!Number.isFinite(span)) return defaultSpan;
   return Math.min(12, Math.max(3, Math.round(span)));
 }
 
@@ -467,10 +464,9 @@ async function load() {
   error.value = '';
   try {
     dashboard.value = await getMonitoringDashboard({ range: range.value });
-    fallback.value = false;
   } catch (error_) {
+    dashboard.value = undefined;
     error.value = error_ instanceof Error ? error_.message : '监控指标加载失败';
-    fallback.value = true;
   } finally {
     loading.value = false;
   }
@@ -495,7 +491,9 @@ onUnmounted(() => {
             <IconifyIcon icon="lucide:monitor-dot" />
           </span>
           <h1>系统监控</h1>
-          <span class="live-badge"><i></i>{{ dashboard ? freshnessLabel : '实时数据' }}</span>
+          <span class="live-badge"><i></i>{{
+              dashboard ? freshnessLabel : error ? '暂无数据' : '实时数据'
+            }}</span>
         </div>
         <p>设备、通道、媒体节点和告警的统一运行视图</p>
       </div>
@@ -584,23 +582,15 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section v-if="error" class="dashboard-alert" role="alert">
-      <IconifyIcon icon="lucide:circle-alert" />
-      <div>
-        <strong>指标总览暂不可用</strong>
-        <span>{{ error }}</span>
-      </div>
-    </section>
-
     <section
-      v-if="loading && !dashboard && !fallback"
+      v-if="loading && !dashboard"
       class="loading-grid"
       aria-label="正在加载"
     >
       <div v-for="index in 6" :key="index" class="loading-card"></div>
     </section>
 
-    <template v-else-if="!fallback && dashboard">
+    <template v-else-if="dashboard">
       <section
         class="widget-grid"
         data-testid="monitoring-widget-grid"
@@ -718,9 +708,7 @@ onUnmounted(() => {
                   />
                 </svg>
               </template>
-              <div v-else class="metric-empty">
-                {{ definition.title }}暂时没有数据
-              </div>
+              <div v-else class="metric-empty">暂无数据</div>
             </template>
 
             <template v-else-if="definition.kind === 'trend'">
@@ -790,7 +778,7 @@ onUnmounted(() => {
             </template>
 
             <template v-else>
-              <div class="source-grid">
+              <div v-if="dashboard.sources.length" class="source-grid">
                 <div
                   v-for="source in dashboard.sources"
                   :key="source.source"
@@ -812,21 +800,31 @@ onUnmounted(() => {
                   }}</span>
                 </div>
               </div>
+              <div v-else class="metric-empty">暂无数据</div>
             </template>
           </div>
         </article>
       </section>
     </template>
 
-    <section v-else class="fallback-panel">
-      <div class="fallback-heading">
-        <IconifyIcon icon="lucide:triangle-alert" />
-        <div>
-          <strong>当前版本无法读取监控指标</strong>
-          <p>已保留旧启动分析页面，监控接口恢复后可重新读取。</p>
-        </div>
+    <section v-else class="empty-panel" role="status">
+      <div class="empty-orbit" aria-hidden="true">
+        <span></span>
       </div>
-      <StartupAnalysis class="fallback-content" />
+      <strong>暂无监控数据</strong>
+      <p>当前监控数据不可用，请稍后重新读取。</p>
+      <button
+        class="dashboard-button dashboard-button-primary"
+        type="button"
+        :disabled="loading"
+        @click="load"
+      >
+        <IconifyIcon
+          icon="lucide:refresh-cw"
+          :class="{ 'is-spinning': loading }"
+        />
+        重新读取
+      </button>
     </section>
   </main>
 </template>
@@ -851,7 +849,7 @@ onUnmounted(() => {
   gap: 24px;
   align-items: flex-end;
   justify-content: space-between;
-  max-width: 1500px;
+  max-width: none;
   margin: 0 auto 18px;
 }
 
@@ -864,8 +862,7 @@ onUnmounted(() => {
 .metric-footer,
 .trend-footer,
 .freshness-state,
-.source-name,
-.fallback-heading {
+.source-name {
   display: flex;
   align-items: center;
 }
@@ -876,7 +873,7 @@ onUnmounted(() => {
 
 .dashboard-title-row h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: clamp(24px, 2.1vw, 28px);
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -1008,7 +1005,7 @@ onUnmounted(() => {
 }
 
 .layout-status {
-  max-width: 1500px;
+  max-width: none;
   margin: 0 auto 12px;
   font-size: 13px;
   color: #0f766e;
@@ -1018,7 +1015,7 @@ onUnmounted(() => {
   display: flex;
   gap: 14px;
   align-items: center;
-  max-width: 1500px;
+  max-width: none;
   min-height: 66px;
   padding: 11px 16px;
   margin: 0 auto 18px;
@@ -1092,40 +1089,11 @@ onUnmounted(() => {
   accent-color: #2563eb;
 }
 
-.dashboard-alert {
-  display: flex;
-  gap: 11px;
-  max-width: 1500px;
-  padding: 14px 16px;
-  margin: 0 auto 18px;
-  color: #9a6700;
-  background: #fff9e9;
-  border: 1px solid #f5d38b;
-  border-radius: 12px;
-}
-
-.dashboard-alert > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  font-size: 18px;
-}
-
-.dashboard-alert div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.dashboard-alert strong {
-  color: #7c5300;
-}
-
 .widget-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
-  max-width: 1500px;
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -1265,6 +1233,7 @@ onUnmounted(() => {
 }
 
 .metric-donut {
+  position: relative;
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -1272,15 +1241,32 @@ onUnmounted(() => {
   height: 78px;
   background: conic-gradient(#14b8a6 var(--metric-rate), #e8eef6 0);
   border-radius: 50%;
+  isolation: isolate;
 }
 
 .metric-donut::before {
+  position: relative;
+  z-index: 1;
   grid-area: 1 / 1;
   width: 58px;
   height: 58px;
   content: '';
   background: #fff;
   border-radius: 50%;
+}
+
+.metric-donut::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  content: '';
+  border: 3px solid transparent;
+  border-top-color: #fff;
+  border-right-color: #ffffffb5;
+  border-radius: 50%;
+  animation: metric-ring-spin 4s linear infinite;
 }
 
 .metric-donut span {
@@ -1542,7 +1528,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  max-width: 1500px;
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -1555,40 +1541,57 @@ onUnmounted(() => {
   animation: skeleton 1.4s ease-in-out infinite;
 }
 
-.fallback-panel {
-  max-width: 1500px;
-  padding: 20px;
-  margin: 0 auto;
-  background: #fffdf7;
-  border: 1px solid #f3d59b;
+.empty-panel {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  padding: 46px 24px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--dashboard-border);
   border-radius: 14px;
+  box-shadow: 0 8px 25px #1e293b0a;
 }
 
-.fallback-heading {
-  gap: 12px;
-  color: #9a6700;
+.empty-panel strong {
+  margin-top: 16px;
+  font-size: 20px;
+  color: #334155;
 }
 
-.fallback-heading svg {
-  flex: 0 0 auto;
-  font-size: 22px;
-}
-
-.fallback-heading strong {
-  color: #7c5300;
-}
-
-.fallback-heading p {
-  margin: 4px 0 0;
+.empty-panel p {
+  margin: 7px 0 18px;
   font-size: 13px;
-  color: #a67c31;
+  color: var(--dashboard-muted);
 }
 
-.fallback-content {
-  margin-top: 18px;
+.empty-orbit {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 2px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: metric-ring-spin 2.8s linear infinite;
+}
+
+.empty-orbit span {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #ccfbf1;
+  border-right-color: #14b8a6;
+  border-radius: 50%;
+  animation: metric-ring-spin 1.8s linear reverse infinite;
 }
 
 @keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes metric-ring-spin {
   to {
     transform: rotate(360deg);
   }
@@ -1612,7 +1615,10 @@ onUnmounted(() => {
   }
 
   .is-spinning,
-  .loading-card {
+  .loading-card,
+  .metric-donut::after,
+  .empty-orbit,
+  .empty-orbit span {
     animation: none;
   }
 }
@@ -1646,7 +1652,7 @@ onUnmounted(() => {
   }
 
   .dashboard-title-row h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .dashboard-heading p {

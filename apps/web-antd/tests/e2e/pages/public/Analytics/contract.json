@@ -121,15 +121,6 @@
         "code": 503,
         "msg": "监控指标暂不可用"
       }
-    },
-    "fallback": {
-      "method": "GET",
-      "path": "/api/business-settings/startup-analysis",
-      "status": 503,
-      "body": {
-        "code": 503,
-        "msg": "启动分析暂不可用"
-      }
     }
   }
 }

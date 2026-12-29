@@ -24,7 +24,8 @@ export async function run(ctx) {
     await expect(saveLayout).toBeVisible();
     await expect(widgetPicker).toBeVisible();
     if (isRecover) {
-      await expect(page.getByText('指标总览暂不可用')).toBeVisible();
+      await expect(page.getByText('暂无监控数据')).toBeVisible();
+      await expect(root.getByTestId('startup-analysis')).toHaveCount(0);
     }
     if (!isRecover) {
       await expect(root.locator('.live-badge')).toContainText(/数据新鲜|部分可用/);
@@ -32,14 +33,16 @@ export async function run(ctx) {
         root.locator('[data-widget-id="device-online-rate"] h2', { hasText: '设备在线率' }),
       ).toBeVisible();
     }
-    await expect.poll(() => calls.map(({ id }) => id)).toEqual(isRecover ? ['failed', 'fallback'] : ['before']);
+    await expect.poll(() => calls.map(({ id }) => id)).toEqual(isRecover ? ['failed'] : ['before']);
     await capture(isRecover ? 'failed' : 'before');
   });
   await step(scenario.steps[1], async () => {
-    await refresh.click();
+    await (isRecover
+      ? root.getByRole('button', { name: '重新读取', exact: true }).click()
+      : refresh.click());
     await expect.poll(() => calls.map(({ id }) => id)).toEqual(scenario.responses);
     if (isRecover) {
-      await expect(page.getByText('指标总览暂不可用')).toHaveCount(0);
+      await expect(page.getByText('暂无监控数据')).toHaveCount(0);
     }
     if (!isRecover) {
       await expect(root.locator('.live-badge')).toContainText(/数据新鲜|部分可用/);
