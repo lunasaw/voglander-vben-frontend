@@ -99,3 +99,23 @@ export namespace MonitoringApi {
     );
   }
 }
+
+/**
+ * Compatibility exports for the monitoring dashboard component retained from
+ * the first dashboard implementation. Keep these aliases aligned with the
+ * namespaced API so both dashboard renderers share one wire contract.
+ */
+export type MonitoringRange = '1h' | '6h' | '7d' | '15m' | '24h';
+export type MonitoringQuery = MonitoringApi.DashboardQuery & {
+  range?: MonitoringRange;
+};
+export type MonitoringFreshness = MonitoringApi.Freshness;
+export type MonitoringSource = MonitoringApi.Source;
+export type MonitoringMetric = MonitoringApi.Metric;
+export type MonitoringTrendPoint = MonitoringApi.Point;
+export type MonitoringTrend = MonitoringApi.Trend;
+export type MonitoringDashboard = MonitoringApi.Dashboard;
+
+export function getMonitoringDashboard(params: MonitoringQuery = {}) {
+  return MonitoringApi.getDashboard(params);
+}
