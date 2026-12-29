@@ -3,53 +3,32 @@
   "cases": [
     {
       "id": "refresh",
-      "title": "刷新指标总览",
+      "title": "查看监控指标和时间范围",
       "kind": "main",
-      "responses": [
-        "before",
-        "after"
-      ],
-      "snapshots": [
-        "before",
-        "after"
-      ],
-      "steps": [
-        "核对指标状态",
-        "刷新核对指标状态"
-      ]
+      "responses": ["dashboard", "dashboard15m"],
+      "snapshots": ["dashboard", "range"],
+      "steps": ["核对新鲜度、指标卡片和趋势", "切换到 15 分钟范围"]
+    },
+    {
+      "id": "overview",
+      "title": "空值保持为空",
+      "kind": "empty",
+      "responses": ["empty"],
+      "snapshots": ["empty"],
+      "steps": ["核对未知状态和缺失值"]
     },
     {
       "id": "recover",
       "title": "监控不可用时展示空数据",
       "kind": "recovery",
-      "responses": [
-        "failed",
-        "after"
-      ],
-      "snapshots": [
-        "failed",
-        "recovered"
-      ],
+      "responses": ["dashboardFailed", "dashboard"],
+      "snapshots": ["unavailable", "recovered"],
       "steps": ["核对监控失败和空数据", "重新读取监控数据"]
-    },
-    {
-      "id": "overview",
-      "title": "进入站点概览",
-      "kind": "permission",
-      "responses": [
-        "before"
-      ],
-      "snapshots": [
-        "overview"
-      ],
-      "steps": [
-        "核对站点概览"
-      ]
     }
   ],
-  "notes": "支持组件选择、拖拽和键盘排序的指标仪表盘，接口不可用时保持当前页面并展示暂无数据。",
+  "notes": "只读监控，验证契约空值语义和不可用状态。",
   "dependencies": [
     "src/api/monitoring.ts",
-    "src/views/dashboard/analytics/MonitoringDashboard.vue"
+    "src/views/dashboard/analytics/index.vue"
   ]
 }

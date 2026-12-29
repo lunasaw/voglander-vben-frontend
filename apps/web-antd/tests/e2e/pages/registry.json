@@ -19,7 +19,7 @@
       "kind": "business",
       "groups": ["Dashboard"],
       "menu": {
-        "responses": ["before"],
+        "responses": ["dashboard"],
         "marker": "系统监控"
       }
     },
@@ -317,20 +317,6 @@
           "pic0"
         ],
         "marker": "南门晨检"
-      }
-    },
-    {
-      "id": "StartupSamples",
-      "domain": "public",
-      "path": "/startup-samples",
-      "view": "src/views/system/startup-samples/index.vue",
-      "title": "启动分析",
-      "hidden": false,
-      "kind": "business",
-      "groups": [],
-      "menu": {
-        "responses": ["before", "history"],
-        "marker": "启动分析"
       }
     },
     {

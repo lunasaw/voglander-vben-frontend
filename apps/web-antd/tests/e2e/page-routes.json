@@ -23,7 +23,6 @@
   ],
   "dynamic": [
     ["/tianyan", "src/views/tianyan/index.vue", false],
-    ["/startup-samples", "src/views/system/startup-samples/index.vue", false],
     [
       "/business-settings",
       "src/views/system/business-settings/index.vue",
@@ -68,6 +67,12 @@
     "cases/BusinessSettings/lab-permission": "API-01 明确批准下线业务设置中的协议实验室开关区块",
     "cases/BusinessSettings/lab-revoke": "API-01 明确批准下线业务设置中的协议实验室开关区块",
     "cases/BusinessSettings/lab-retry": "API-01 明确批准下线业务设置中的协议实验室开关区块",
-    "cases/BusinessSettings/lab-disable": "API-01 明确批准下线业务设置中的协议实验室开关区块"
+    "cases/BusinessSettings/lab-disable": "API-01 明确批准下线业务设置中的协议实验室开关区块",
+    "cases/Analytics/refresh/before": "监控仪表盘重构后改为统一数据快照检查点。",
+    "cases/Analytics/refresh/after": "监控仪表盘重构后改为时间范围检查点。",
+    "cases/Analytics/recover/failed": "监控失败回退场景改用新的失败检查点。",
+    "cases/Analytics/recover/recovered": "监控恢复场景改用新的回退检查点。",
+    "cases/Analytics/overview/overview": "空值场景改用新的概览检查点。",
+    "/startup-samples": "启动分析页已移除，不再作为业务入口。"
   }
 }

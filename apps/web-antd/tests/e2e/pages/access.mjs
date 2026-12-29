@@ -2,7 +2,7 @@
 // menu from an empty navigation tree. Only the direct URL is used for hidden pages.
 export function accessCases(route) {
   if (route.kind !== 'business') return [];
-  const useWorkspace = ['Analytics', 'StartupSamples'].includes(route.id);
+  const useWorkspace = route.id === 'Analytics';
   const entry = useWorkspace ? '/workspace' : '/analytics';
   const base = {
     access: true,
