@@ -269,6 +269,83 @@ function checkFields(value, schema, path) {
   }
 }
 
+function pipelineOperation(method, route) {
+  const matches = endpoints.filter(
+    (e) => e.method === method && e.path === `/api/v1/vision/${route}`,
+  );
+  assert.equal(matches.length, 1, `${method} ${route}`);
+  return { id: matches[0].id, ...spec.operations[matches[0].id] };
+}
+
+test('vision template publication rejects an unexpected request body', () => {
+  const { id, requestBody, responses } = pipelineOperation(
+    'post',
+    'pipeline-templates/publish',
+  );
+  assert.equal(requestBody.type, 'none');
+  assert.ok(responses.some((r) => r.code === 400));
+  const key = snapshot.bindings['page:VisionPipeline:publish400'];
+  const sample = snapshot.mocks.find((m) => m.id === key);
+  assert.equal(sample?.apiDetailId, id);
+  assert.ok(!sample.replayOnly);
+  assert.equal(sample.response.code, 400);
+  assert.equal(JSON.parse(sample.response.bodyData).code, 400);
+});
+
+test('vision pipeline input identifiers match controller validation', () => {
+  const grants = 'pipeline-templates/{releaseId}/grants';
+  const camera = ['deviceId', 'channelId'];
+  const sourceFields = ['releaseId', ...camera];
+  const operations = [
+    ['get', grants, ['releaseId'], []],
+    ['post', grants, ['releaseId'], camera],
+    ['get', 'pipeline-templates/{releaseId}/channels', ['releaseId'], []],
+    ['post', 'pipeline-tasks/preview', [], sourceFields],
+    ['post', 'pipeline-tasks', [], sourceFields],
+    ['post', 'pipeline-tasks/{taskId}/control', ['taskId'], []],
+  ];
+  for (const [method, route, paths, fields] of operations) {
+    const { parameters, requestBody } = pipelineOperation(method, route);
+    const check = (name, model) => {
+      const label = [method, route, name].join(' ');
+      assert.equal(model?.type, 'string', label);
+      assert.equal(model.minLength, 1, label);
+      assert.equal(model.maxLength, 128, label);
+      assert.equal(model.pattern, '^[A-Za-z0-9_-]{1,128}$', label);
+    };
+    for (const name of paths) {
+      const parameter = parameters.path.find((p) => p.name === name);
+      assert.ok(parameter?.required);
+      check(name, parameter.schema);
+    }
+    for (const name of fields) {
+      assert.ok(requestBody.schema.required.includes(name));
+      check(name, requestBody.schema.properties[name]);
+    }
+  }
+});
+
+test('vision pipeline examples retain required response headers', () => {
+  for (const { id, path } of endpoints) {
+    if (!path.startsWith('/api/v1/vision/pipeline-')) continue;
+    const { responses } = spec.operations[id];
+    for (const mock of snapshot.mocks) {
+      if (mock.apiDetailId !== id || mock.replayOnly) continue;
+      const { code, headers } = mock.response;
+      const declared = responses.find((row) => row.code === code);
+      for (const { name, required, schema } of declared.headers) {
+        if (!required) continue;
+        const values = headers
+          .filter((h) => h.key.toLowerCase() === name.toLowerCase())
+          .map((h) => h.value);
+        const label = [path, code, name].join(' ');
+        assert.equal(values.length, 1, label);
+        if (schema.enum) assert.ok(schema.enum.includes(values[0]), label);
+      }
+    }
+  }
+});
+
 test('vision pipeline operations have formal examples for every declared status', () => {
   const operations = endpoints.filter(({ path }) =>
     path.startsWith('/api/v1/vision/pipeline-'),
