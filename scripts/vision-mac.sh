@@ -29,7 +29,14 @@ if /usr/sbin/lsof -nP -iTCP:19666 -sTCP:LISTEN >/dev/null; then
   echo "19666 已被占用，请先确认已有管理端进程" >&2; exit 1
 fi
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-corepack pnpm@11.16.0 install --frozen-lockfile
+(
+  # postinstall and prepare use the plain pnpm command, even on a fresh Mac.
+  tools=$(mktemp -d "$root/pnpm.XXXXXXXX")
+  trap 'rm -f "$tools/pnpm" "$tools/pnpx"; rmdir "$tools"' EXIT
+  corepack enable --install-directory "$tools" pnpm
+  export PATH="$tools:$PATH"
+  corepack pnpm@11.16.0 install --frozen-lockfile
+)
 export VITE_APP_NAMESPACE="vision-mac-$session" VITE_PORT=19666 VITE_GLOB_API_URL=/api VITE_NITRO_MOCK=false
 echo "打开 http://127.0.0.1:19666/vision/pipeline  使用 mps-observer 和本轮临时密码登录"
 exec corepack pnpm@11.16.0 --dir apps/web-antd exec vite --mode development --host 127.0.0.1 --port 19666 --strictPort
