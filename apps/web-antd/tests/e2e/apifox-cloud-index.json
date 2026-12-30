@@ -1,5 +1,5 @@
 {
-  "exportSha256": "04d7117b6997245272f4e11462b821f3d75e4d67b5a738049e4cf9b1ddd3dfc4",
+  "exportSha256": "f1ecf41385ccb279671c90b2184ecd2046aea2e53a424fd1f8c6f4f4cbf269b1",
   "selectors": {
     "17899754": "fe37:bootstrap:login-001",
     "17899756": "fe37:bootstrap:info-001",
@@ -695,6 +695,10 @@
     "17938191": "fe-offline:page:VisionPipeline:saveDraft503",
     "17938192": "fe-offline:page:VisionPipeline:publishDraft503",
     "17938193": "fe-offline:page:VisionPipeline:validateDraft503",
-    "17938194": "fe-offline:page:VisionPipeline:templatesBothUse"
+    "17938194": "fe-offline:page:VisionPipeline:templatesBothUse",
+    "17938362": "fe-offline:page:VisionPipeline:templatesAdminFull",
+    "17938363": "fe-offline:page:VisionPipeline:publishAdmin",
+    "17938364": "fe-offline:page:VisionPipeline:tasksAdminAccepted",
+    "17938365": "fe-offline:page:VisionPipeline:tasksAdminRunning"
   }
 }
