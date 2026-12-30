@@ -160,8 +160,15 @@ test('GB commands use the acknowledged and rejected responses from the controlle
 });
 
 test('fault injection remains replayable but cannot validate the backend', () => {
-  const item = snapshot.response(
+  const historical = snapshot.response(
     'page:Analytics:failed',
+    'GET',
+    '/business-settings/startup-analysis',
+  );
+  assert.equal(historical.status, 503);
+  assert.equal(historical.apifox.replayOnly, 'history');
+  const item = snapshot.response(
+    'page:Analytics:dashboardFailed',
     'GET',
     '/api/v1/monitoring/dashboard',
   );
@@ -261,6 +268,39 @@ function checkFields(value, schema, path) {
         checkFields(value[key], child, `${path}.${key}`);
   }
 }
+
+test('vision pipeline operations have formal examples for every declared status', () => {
+  const operations = endpoints.filter(({ path }) =>
+    path.startsWith('/api/v1/vision/pipeline-'),
+  );
+  assert.equal(operations.length, 11);
+  for (const { id, path } of operations) {
+    const { auth, responses } = spec.operations[id];
+    assert.equal(auth, 'bearer', path);
+    const statuses = new Set();
+    for (const mock of snapshot.mocks.filter((m) => m.apiDetailId === id)) {
+      if (mock.replayOnly) continue;
+      const { code, bodyType, bodyData } = mock.response;
+      const declared = responses.find((r) => r.code === code);
+      assert.ok(declared, `Unexpected HTTP ${code} for ${path}`);
+      statuses.add(code);
+      if (path.endsWith('/original') && code === 200) {
+        assert.equal(declared.contentType, 'binary');
+        assert.equal(bodyType, 'raw');
+        assert.ok(bodyData.startsWith('/9j/'), 'Missing JPEG signature');
+        continue;
+      }
+      assert.equal(bodyType, 'json', path);
+      const body = JSON.parse(bodyData);
+      checkFields(body, declared.schema, `Mock ${mock.id}`);
+      assert.equal(body.code, code === 200 ? 0 : code, path);
+      if (code !== 200) assert.ok(!Object.hasOwn(body, 'data'), path);
+    }
+    assert.deepEqual(statuses, new Set(responses.map((r) => r.code)), path);
+    for (const code of [200, 401, 403, 503])
+      assert.ok(statuses.has(code), path);
+  }
+});
 
 test('formal JSON responses satisfy declared fields, types, enums and nullability', (t) => {
   const active = new Set(
