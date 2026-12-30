@@ -83,7 +83,7 @@
     "test:visual": "node apps/web-antd/tests/e2e/components.mjs visual",
     "test:frontend-ui": "node apps/web-antd/tests/e2e/components.mjs frontend-ui",
     "test:report": "node apps/web-antd/tests/e2e/components.mjs report",
-    "test:unit": "vitest run --dom",
+    "test:unit": "node --test scripts/freeze-apifox.test.mjs && vitest run --dom",
     "test:e2e": "turbo run test:e2e",
     "test:e2e:drawer": "playwright test tests/e2e/image-asset-detail-drawer.spec.ts",
     "test:e2e:drawer:debug": "playwright test tests/e2e/image-asset-detail-drawer.spec.ts --debug",

@@ -17,6 +17,8 @@ export default defineConfig({
     },
     exclude: [
       ...configDefaults.exclude,
+      // test:unit runs this native node:test suite before the browser-environment tests.
+      'scripts/freeze-apifox.test.mjs',
       '**/e2e/**',
       '**/dist/**',
       '**/.{idea,git,cache,output,temp}/**',
