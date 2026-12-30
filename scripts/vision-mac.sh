@@ -35,6 +35,8 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
   trap 'rm -f "$tools/pnpm" "$tools/pnpx"; rmdir "$tools"' EXIT
   corepack enable --install-directory "$tools" pnpm
   export PATH="$tools:$PATH"
+  # The icon catalog can take over a minute on a cold install. Limit this to the demo.
+  export pnpm_config_fetch_timeout="${pnpm_config_fetch_timeout:-300000}"
   corepack pnpm@11.16.0 install --frozen-lockfile
 )
 export VITE_APP_NAMESPACE="vision-mac-$session" VITE_PORT=19666 VITE_GLOB_API_URL=/api VITE_NITRO_MOCK=false

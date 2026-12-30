@@ -1,10 +1,14 @@
 # Voglander 管理端独立启动
 
-在 `voglander-vben-frontend` 仓库根目录执行。工作区中目录名可以是 `vue-vben-admin`。实际启动目标为 `apps/web-antd`。业务代码用 `lunasaw/voglander-vben-frontend` 的 `dev`，保留 Vben 上游远端的工作区使用 `github/dev`。
+在 `voglander-vben-frontend` 仓库根目录执行。工作区中目录名可以是 `vue-vben-admin`。实际启动目标为 `apps/web-antd`。业务仓库为 `lunasaw/voglander-vben-frontend`，开发版用 `dev`，主干版用 `main`。保留 Vben 上游远端的工作区对应 `github/dev` 和 `github/main`。
 
 ## Apple 芯片 Mac 互动演示
 
-**本仓是第三个终端。** 先按[模拟器演示](https://github.com/lunasaw/device-simulator/blob/dev/STARTUP.md#apple-芯片-mac-互动演示)和[后端演示](https://github.com/lunasaw/voglander/blob/dev/STARTUP.md#apple-芯片-mac-互动演示)启动前两个终端。等后端给出本轮账号和临时密码。使用同一系统用户、Node.js 22.22 或 24.16 和 Corepack，在本仓根目录执行以下命令，跳过后面的普通启动步骤。
+**本仓是第三个终端。** 先按[模拟器演示](https://github.com/lunasaw/device-simulator/blob/dev/STARTUP.md#apple-芯片-mac-互动演示)和[后端演示](https://github.com/lunasaw/voglander/blob/dev/STARTUP.md#apple-芯片-mac-互动演示)启动前两个终端。等后端给出本轮账号和临时密码。三仓互动演示使用同一台 Apple 芯片 Mac、同一普通用户。请使用 macOS 26 或更新版本，模拟器内置的媒体程序以 macOS 26.0 为最低部署版本。
+
+安装 Node.js 22.22 或 24.16（含 npm、npx）和 Corepack。首次需能访问 npm 和本仓 `.npmrc` 配置的 `registry.npmmirror.com`。安装脚本会用 npx 检查包管理器，无需复制旧机的 `node_modules`、`.npmrc` 或安装全局 pnpm。演示脚本将单个依赖的下载超时默认设为 5 分钟。若仍超时，请检查访问镜像的网络或代理后重跑同一命令，已下载的依赖可复用。
+
+在本仓根目录执行以下命令，跳过后面的普通启动步骤。
 
 ```bash
 ./scripts/vision-mac.sh
