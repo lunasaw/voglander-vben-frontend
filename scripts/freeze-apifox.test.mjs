@@ -269,11 +269,275 @@ function checkFields(value, schema, path) {
   }
 }
 
+function pipelineOperation(method, route) {
+  const matches = endpoints.filter(
+    (e) => e.method === method && e.path === `/api/v1/vision/${route}`,
+  );
+  assert.equal(matches.length, 1, `${method} ${route}`);
+  return { id: matches[0].id, ...spec.operations[matches[0].id] };
+}
+
+test('vision template publication rejects an unexpected request body', () => {
+  const { id, requestBody, responses } = pipelineOperation(
+    'post',
+    'pipeline-templates/publish',
+  );
+  assert.equal(requestBody.type, 'none');
+  assert.ok(responses.some((r) => r.code === 400));
+  const key = snapshot.bindings['page:VisionPipeline:publish400'];
+  const sample = snapshot.mocks.find((m) => m.id === key);
+  assert.equal(sample?.apiDetailId, id);
+  assert.ok(!sample.replayOnly);
+  assert.equal(sample.response.code, 400);
+  assert.equal(JSON.parse(sample.response.bodyData).code, 400);
+});
+
+test('vision pipeline input identifiers match controller validation', () => {
+  const grants = 'pipeline-templates/{releaseId}/grants';
+  const camera = ['deviceId', 'channelId'];
+  const sourceFields = ['releaseId', ...camera];
+  const operations = [
+    ['get', grants, ['releaseId'], []],
+    ['post', grants, ['releaseId'], camera],
+    ['get', 'pipeline-templates/{releaseId}/channels', ['releaseId'], []],
+    ['post', 'pipeline-tasks/preview', [], sourceFields],
+    ['post', 'pipeline-tasks', [], sourceFields],
+    ['post', 'pipeline-tasks/{taskId}/control', ['taskId'], []],
+  ];
+  for (const [method, route, paths, fields] of operations) {
+    const { parameters, requestBody } = pipelineOperation(method, route);
+    const check = (name, model) => {
+      const label = [method, route, name].join(' ');
+      assert.equal(model?.type, 'string', label);
+      assert.equal(model.minLength, 1, label);
+      assert.equal(model.maxLength, 128, label);
+      assert.equal(model.pattern, '^[A-Za-z0-9_-]{1,128}$', label);
+    };
+    for (const name of paths) {
+      const parameter = parameters.path.find((p) => p.name === name);
+      assert.ok(parameter?.required);
+      check(name, parameter.schema);
+    }
+    for (const name of fields) {
+      assert.ok(requestBody.schema.required.includes(name));
+      check(name, requestBody.schema.properties[name]);
+    }
+  }
+});
+
+const templateRoute = 'pipeline-templates';
+const draftsRoute = `${templateRoute}/drafts`;
+const itemRoute = `${draftsRoute}/{draftId}`;
+
+function versionSample(name, method, route) {
+  const response = snapshot.response(
+    `page:VisionPipeline:${name}`,
+    method,
+    `/api/v1/vision/${route}`,
+  );
+  assert.equal(response.apifox.replayOnly, undefined, name);
+  assert.equal(response.status, 200, name);
+  assert.equal(response.body.code, 0, name);
+  return response.body.data;
+}
+
+test('template draft routes restrict writes to author input and an expected version', () => {
+  const collection = pipelineOperation('get', draftsRoute);
+  assert.deepEqual(
+    new Set(collection.parameters.query.map((p) => p.name)),
+    new Set(['pageNum', 'pageSize']),
+  );
+  const detail = pipelineOperation('get', `${itemRoute}/detail`);
+  const id = detail.parameters.path[0];
+  assert.equal(id.name, 'draftId');
+  assert.ok(id.required);
+  assert.equal(id.schema.pattern, '^[A-Za-z0-9_-]{1,128}$');
+  const codes = (op) => new Set(op.responses.map((r) => r.code));
+  assert.deepEqual(codes(collection), new Set([200, 400, 401, 403, 503]));
+  assert.deepEqual(codes(detail), new Set([...codes(collection), 404]));
+  for (const action of ['create', 'save', 'validate', 'trial', 'publish']) {
+    const route = action === 'create' ? draftsRoute : `${itemRoute}/${action}`;
+    const op = pipelineOperation('post', route);
+    assert.deepEqual(codes(op), new Set([...codes(detail), 409]));
+    assert.equal(op.requestBody.type, 'application/json');
+    assert.ok(op.requestBody.required);
+    const { properties, required, additionalProperties } =
+      op.requestBody.schema;
+    assert.equal(additionalProperties, false);
+    const keys =
+      action === 'create'
+        ? ['sourceReleaseId', 'mode', 'idempotencyKey']
+        : ['expectedVersion'];
+    if (action === 'save') keys.push('templateName', 'confidenceMin');
+    assert.deepEqual(new Set(Object.keys(properties)), new Set(keys));
+    assert.deepEqual(new Set(required), new Set(keys));
+    if (action === 'create') {
+      assert.deepEqual(
+        new Set(properties.mode.enum),
+        new Set(['COPY', 'UPGRADE']),
+      );
+      assert.equal(properties.sourceReleaseId.pattern, id.schema.pattern);
+      assert.equal(properties.idempotencyKey.pattern, '^[!-~]{1,128}$');
+    } else {
+      assert.deepEqual(op.parameters.path, detail.parameters.path);
+      assert.equal(properties.expectedVersion.type, 'integer');
+      assert.equal(properties.expectedVersion.minimum, 1);
+    }
+    if (action === 'save') {
+      assert.equal(properties.templateName.maxLength, 64);
+      assert.equal(properties.confidenceMin.type, 'number');
+      assert.equal(properties.confidenceMin.minimum, 0);
+      assert.equal(properties.confidenceMin.maximum, 1);
+    }
+  }
+});
+
+test('template examples bind each write to the same draft, trial and published release', () => {
+  const write = (key, action, read, version, state) => {
+    const item = versionSample(
+      key,
+      'POST',
+      action ? `${itemRoute}/${action}` : draftsRoute,
+    );
+    assert.deepEqual(item, versionSample(read, 'GET', `${itemRoute}/detail`));
+    assert.equal(item.version, version);
+    assert.equal(item.state, state);
+    assert.equal(
+      Object.hasOwn(item, 'publishedReleaseId'),
+      state === 'PUBLISHED',
+    );
+    assert.equal(
+      Object.hasOwn(item, 'trial'),
+      ['PUBLISHED', 'TESTED', 'TRIAL_FAILED'].includes(state),
+    );
+    return item;
+  };
+  const copy = write('copyDraft', '', 'draftCopied', 1, 'DRAFT');
+  const upgrade = write('upgradeDraft', '', 'draftUpgrade', 1, 'DRAFT');
+  const saved = write('saveDraft', 'save', 'draftSaved', 2, 'DRAFT');
+  const valid = write(
+    'validateDraft',
+    'validate',
+    'draftValidated',
+    3,
+    'VALIDATED',
+  );
+  const failed = write(
+    'trialFailed',
+    'trial',
+    'draftTrialFailed',
+    4,
+    'TRIAL_FAILED',
+  );
+  const tested = write('trialDraft', 'trial', 'draftTested', 4, 'TESTED');
+  const published = write(
+    'publishDraft',
+    'publish',
+    'draftPublished',
+    5,
+    'PUBLISHED',
+  );
+  assert.equal(copy.mode, 'COPY');
+  assert.equal(upgrade.mode, 'UPGRADE');
+  assert.notEqual(copy.templateId, upgrade.templateId);
+  assert.notEqual(copy.draftId, upgrade.draftId);
+  assert.equal(copy.sourceReleaseId, upgrade.sourceReleaseId);
+  for (const item of [saved, valid, failed, tested, published]) {
+    for (const key of [
+      'draftId',
+      'templateId',
+      'sourceReleaseId',
+      'revision',
+      'mode',
+      'pluginVersion',
+    ])
+      assert.equal(item[key], upgrade[key], key);
+    assert.equal(item.confidenceMin, saved.confidenceMin);
+    assert.equal(item.templateName, saved.templateName);
+  }
+  assert.equal(failed.trial.passed, false);
+  assert.equal(tested.trial.passed, true);
+  assert.deepEqual(published.trial, tested.trial);
+  assert.deepEqual(tested.trial.events, ['APPEARED', 'LEFT']);
+  const frames = tested.trial.samples;
+  assert.deepEqual(
+    frames.map((f) => f.sample),
+    ['EMPTY', 'PERSON', 'EMPTY'],
+  );
+  assert.deepEqual(
+    frames.map((f) => f.hasPerson),
+    [false, true, false],
+  );
+  assert.equal(frames[0].sha256, frames[2].sha256);
+  assert.notEqual(frames[0].sha256, frames[1].sha256);
+  for (const hash of [
+    tested.trial.modelSha256,
+    tested.trial.graphSha256,
+    ...frames.map((f) => f.sha256),
+  ])
+    assert.match(hash, /^[0-9a-f]{64}$/);
+  const list = versionSample('draftsV2', 'GET', draftsRoute);
+  assert.deepEqual(list.items, [copy]);
+  assert.equal(list.total, 1);
+  assert.deepEqual(
+    list.versions.map((v) => [v.releaseId, v.current]),
+    [
+      [published.publishedReleaseId, true],
+      [published.sourceReleaseId, false],
+    ],
+  );
+  assert.notEqual(published.publishedReleaseId, published.sourceReleaseId);
+});
+
+test('historical releases remain visible without granting new starts', () => {
+  const read = (key) => versionSample(key, 'GET', templateRoute).items;
+  const [current, previous] = read('templatesAdminV2');
+  const { versions } = versionSample('draftsV2', 'GET', draftsRoute);
+  assert.equal(current.releaseId, versions[0].releaseId);
+  assert.equal(previous.releaseId, versions[1].releaseId);
+  assert.equal(previous.canUse, false);
+  assert.deepEqual(read('templatesHistoryUse'), [
+    { ...previous, canUse: false, canReview: false },
+  ]);
+  assert.deepEqual(read('templatesHistoryReview'), [
+    { ...previous, canUse: false, canReview: true },
+  ]);
+  assert.deepEqual(read('templatesBothUse'), [
+    { ...current, canUse: true },
+    previous,
+  ]);
+});
+
+test('vision pipeline examples retain required response headers', () => {
+  for (const { id, path } of endpoints) {
+    if (!path.startsWith('/api/v1/vision/pipeline-')) continue;
+    const { responses } = spec.operations[id];
+    for (const mock of snapshot.mocks) {
+      if (mock.apiDetailId !== id || mock.replayOnly) continue;
+      const { code, headers } = mock.response;
+      const declared = responses.find((row) => row.code === code);
+      for (const { name, required, schema } of declared.headers) {
+        if (!required) continue;
+        const values = headers
+          .filter((h) => h.key.toLowerCase() === name.toLowerCase())
+          .map((h) => h.value);
+        const label = [path, code, name].join(' ');
+        assert.equal(values.length, 1, label);
+        if (schema.enum) assert.ok(schema.enum.includes(values[0]), label);
+      }
+    }
+  }
+});
+
 test('vision pipeline operations have formal examples for every declared status', () => {
   const operations = endpoints.filter(({ path }) =>
     path.startsWith('/api/v1/vision/pipeline-'),
   );
-  assert.equal(operations.length, 11);
+  const original = operations.filter(
+    ({ path }) => !path.startsWith('/api/v1/vision/pipeline-templates/drafts'),
+  );
+  assert.equal(original.length, 11);
+  assert.equal(operations.length - original.length, 7);
   for (const { id, path } of operations) {
     const { auth, responses } = spec.operations[id];
     assert.equal(auth, 'bearer', path);

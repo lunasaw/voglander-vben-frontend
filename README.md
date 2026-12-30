@@ -75,20 +75,22 @@ vue-vben-admin/
 
 ## 快速开始
 
+[管理端独立启动和登录排查](STARTUP.md)
+
 使用 `package.json` 指定的 Node.js（`^22.18.0 || ^24.12.0`）和 pnpm 11.16.0。项目使用 pnpm 工作区的 `catalog:`，用 `npm install` 会触发 `EUNSUPPORTEDPROTOCOL`。如已安装 Corepack，可用 `corepack enable pnpm` 启用 pnpm，确保安装和构建的子进程也能找到它。运行 `corepack pnpm --version` 可核对项目锁定版本。
 
 ```bash
 # 1. 安装依赖
 pnpm install --frozen-lockfile
 
-# 2. 启动开发服务（主目标 web-antd，默认端口 5666）
+# 2. 启动开发服务（主目标 web-antd，默认端口 19666）
 pnpm dev:antd
 
 # 3. 生产构建
 pnpm build:antd
 ```
 
-开发态接口走 `/api` 前缀，由 Vite 代理转发至 voglander 后端（默认 `http://0.0.0.0:8081`）。如需对接本地后端，请参考各仓库构建顺序（见根目录 `CLAUDE.md`）。
+开发态接口走 `/api` 前缀，由 Vite 代理转发至 voglander 后端（默认 `http://127.0.0.1:19818`）。如需对接本地后端，请参考各仓库构建顺序（见根目录 `CLAUDE.md`）。
 
 ## 页面回归
 
