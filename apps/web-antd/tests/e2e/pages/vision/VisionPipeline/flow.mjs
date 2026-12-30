@@ -167,12 +167,15 @@ export async function run(ctx) {
       await button('发布模板').click();
       await visible('已发布');
       await visible('尚未给其他账号授权');
-      await expect(refresh).toHaveCount(0);
+      await expect(refresh).toBeEnabled();
+      await expect(startPanel).toBeEnabled();
+      await visible('暂无检测任务');
       received(
         'templatesAdminEmpty',
-        'publish',
-        'templatesAdmin',
+        'publishAdmin',
+        'templatesAdminFull',
         'grantsEmpty',
+        'tasksEmpty',
       );
     });
     await step(steps[1], async () => {
@@ -212,6 +215,19 @@ export async function run(ctx) {
       await revoke.click();
       await button('确认撤销').click();
       await visible('尚未给其他账号授权');
+    });
+    await step(steps[4], async () => {
+      await refresh.click();
+      await expect(rows).toContainText('最近变化 · 有人 → 无人');
+      await expect(startPanel).toBeEnabled();
+      await expect(grantPanel).toBeEnabled();
+      await expect(button(/暂\s*停/)).toBeEnabled();
+      await expect(button(/^停\s*止$/)).toBeEnabled();
+      await review.click();
+      await openImage();
+      await button('关闭原图').click();
+      await page.keyboard.press('Escape');
+      await closed(review);
       verified();
     });
   } else if (id === 'operate') {

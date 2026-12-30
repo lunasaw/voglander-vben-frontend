@@ -10,7 +10,7 @@
   "publishHint": "Publish the built-in template to grant access by account and channel.",
   "grantTitle": "Channel access",
   "grant": "Grant access",
-  "grantHint": "Choose an account and a channel. Existing permissions will be shown.",
+  "grantHint": "Site admins can use all channels, control all detection tasks and review original images. Assign permissions to other accounts here.",
   "grantEmpty": "No accounts have been granted access",
   "account": "Account {id}",
   "fields": {

@@ -12,12 +12,13 @@
     {
       "id": "admin",
       "kind": "main",
-      "title": "管理员发布内置模板，分别授予使用和复核，再撤销授权",
+      "title": "管理员发布模板、授权和撤权，保留全部检测和复核操作",
       "responses": [
         "templatesAdminEmpty",
-        "publish",
-        "templatesAdmin",
+        "publishAdmin",
+        "templatesAdminFull",
         "grantsEmpty",
+        "tasksEmpty",
         "users",
         "devices",
         "deviceChannels",
@@ -31,13 +32,17 @@
         "revoke",
         "grantsReview",
         "revokeReview",
-        "grantsEmpty"
+        "grantsEmpty",
+        "tasksAdminRunning",
+        "events",
+        "original"
       ],
       "steps": [
         "核对未发布状态，发布后回读",
         "校验首错，选择业务账号和通道，保存期间阻止误关",
         "授权复核人并核对两种权限",
-        "取消撤权后逐一确认撤销并回读"
+        "取消撤权后逐一确认撤销并回读",
+        "不依赖个人授权即可管理运行中的任务和复核变化原图"
       ],
       "snapshots": ["grant", "roles"]
     },
