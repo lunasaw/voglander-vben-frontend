@@ -1,0 +1,1134 @@
+{
+  "version": 1,
+  "responses": {
+    "templatesAdminEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": true,
+          "items": []
+        }
+      }
+    },
+    "publish": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/publish",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "releaseId": "vrel_01010101010141018101010101010101",
+          "templateName": "人员出现检测",
+          "intervalSeconds": 5,
+          "canUse": false,
+          "canReview": false
+        }
+      }
+    },
+    "templatesAdmin": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": true,
+          "items": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "intervalSeconds": 5,
+              "canUse": false,
+              "canReview": false
+            }
+          ]
+        }
+      },
+      "after": "publish"
+    },
+    "grantsEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": []
+      }
+    },
+    "users": {
+      "method": "GET",
+      "path": "/api/user/list",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "status": 1,
+              "createTime": 1767319200000,
+              "id": 31,
+              "username": "alpha",
+              "nickname": "东区巡检",
+              "email": "alpha@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ],
+              "updateTime": 1767319200000,
+              "phone": "",
+              "avatar": "",
+              "lastLoginTime": null
+            },
+            {
+              "status": 1,
+              "createTime": 1767319200000,
+              "id": 32,
+              "username": "beta",
+              "nickname": "西区巡检",
+              "email": "beta@example.invalid",
+              "roleIds": [21],
+              "roles": [
+                {
+                  "id": 21,
+                  "name": "巡检专员"
+                }
+              ],
+              "updateTime": 1767319200000,
+              "phone": "",
+              "avatar": "",
+              "lastLoginTime": null
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "50",
+        "status": "1"
+      }
+    },
+    "devices": {
+      "method": "POST",
+      "path": "/api/api/v1/device/getPage",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "deviceId": "device-A",
+              "name": "北站",
+              "channelCount": 2,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.11",
+              "port": 5060
+            },
+            {
+              "id": 2,
+              "deviceId": "device-B",
+              "name": "南站",
+              "channelCount": 1,
+              "status": 1,
+              "statusName": "在线",
+              "typeName": "国标设备",
+              "ip": "192.0.2.12",
+              "port": 5060
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "50"
+      },
+      "exactRequest": {}
+    },
+    "deviceChannels": {
+      "method": "POST",
+      "path": "/api/api/v1/deviceChannel/getPage",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "成功",
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "channelId": "34020000001320000001",
+              "deviceId": "device-A",
+              "name": "东门",
+              "status": 1,
+              "statusName": "在线"
+            },
+            {
+              "id": 2,
+              "channelId": "34020000001320000002",
+              "deviceId": "device-A",
+              "name": "西门",
+              "status": 1,
+              "statusName": "在线"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "page": "1",
+        "size": "50"
+      },
+      "exactRequest": {
+        "deviceId": "device-A"
+      }
+    },
+    "grant": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "deviceId": "device-A",
+          "channelId": "34020000001320000001",
+          "userId": "31",
+          "canUse": true,
+          "canReview": false
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001",
+        "userId": "31",
+        "canUse": true,
+        "canReview": false
+      },
+      "hold": true
+    },
+    "grantReview": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "deviceId": "device-A",
+          "channelId": "34020000001320000001",
+          "userId": "32",
+          "canUse": false,
+          "canReview": true
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001",
+        "userId": "32",
+        "canUse": false,
+        "canReview": true
+      }
+    },
+    "grants": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "31",
+            "canUse": true,
+            "canReview": false
+          }
+        ]
+      },
+      "after": "grant"
+    },
+    "grantsBoth": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "31",
+            "canUse": true,
+            "canReview": false
+          },
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "32",
+            "canUse": false,
+            "canReview": true
+          }
+        ]
+      },
+      "after": "grantReview"
+    },
+    "grantsReview": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "32",
+            "canUse": false,
+            "canReview": true
+          }
+        ]
+      },
+      "after": "revoke"
+    },
+    "revoke": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "deviceId": "device-A",
+          "channelId": "34020000001320000001",
+          "userId": "31",
+          "canUse": false,
+          "canReview": false
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001",
+        "userId": "31",
+        "canUse": false,
+        "canReview": false
+      }
+    },
+    "revokeReview": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "deviceId": "device-A",
+          "channelId": "34020000001320000001",
+          "userId": "32",
+          "canUse": false,
+          "canReview": false
+        }
+      },
+      "exactRequest": {
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001",
+        "userId": "32",
+        "canUse": false,
+        "canReview": false
+      }
+    },
+    "templates": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": false,
+          "items": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "intervalSeconds": 5,
+              "canUse": true,
+              "canReview": false
+            }
+          ]
+        }
+      }
+    },
+    "tasksEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "channels": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/channels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "deviceName": "北站",
+            "channelName": "东门",
+            "online": true
+          }
+        ]
+      }
+    },
+    "preview": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/preview",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "observedTime": 1798610395000,
+          "hasPerson": true,
+          "elapsedMs": 126,
+          "confidence": 0.91,
+          "imageBase64": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDwhYvapViq0sXtT1irF1LE06pAsVTLF7VZWKpFi9qt1LHbTqldYqmWL2qysVSLFVOpY7adUgWL2qVYqtLF7VIsXtVOpY7adUrrF7VMsXtVlYvapFi9qt1LHbTqkCxe1SrFVpYvanrFVOpY7adU5JYvapViq0sXtT1irzHUsfldOqVFiqZYvarKxVIsXtXI6ljvp1SNYqmWL2qysVSLFXoOpY66dUqLF7VMsXtVlYvapFirjdSx306pGsXtUyxe1WVi9qkWL2r0XUsddOqVFiqZYvarKxVIsXtXG6ljvp1TlVi9qlWKrSxe1PWKsnUsflNOqQLFUyxe1WViqRYvardSx206pQWL2qZYvarKxe1SLFXiupY9KnVIFiqVYvarSxU9Yqp1LHbTqgsXtUyxe1WVi9qkWL2r33UsdFOqQLF7VKsVWli9qesVU6ljtp1Tkli9qlWKrSxe1PWKvMdSx+V06pUWKpli9qsrFUixe1cbqWO+nVKixe1TLF7VZWL2qRYq5HUsd9OqVFi9qmWKrKxe1SLF7VxupY9CnVHrF7VMsXtVlYvapFi9q+tdSxtTqlRYqmWL2qysVSLF7VxupY76dU//2Q=="
+        }
+      },
+      "exactRequest": {
+        "releaseId": "vrel_01010101010141018101010101010101",
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      }
+    },
+    "start": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202"
+        }
+      },
+      "request": {
+        "releaseId": "vrel_01010101010141018101010101010101",
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      },
+      "hold": true
+    },
+    "tasksAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "after": "start"
+    },
+    "tasksWaiting": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "tasks": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": false,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "tasksDegraded": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "DEGRADED",
+              "canControl": true,
+              "canReview": false,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "reason": "分析暂时不可用"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "control": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/control",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202"
+        }
+      }
+    },
+    "tasksPaused": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "PAUSED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": false,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "after": "control"
+    },
+    "tasksStopping": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPING",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": false,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      },
+      "after": "control"
+    },
+    "tasksStopped": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPED",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": false,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "templatesReview": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": false,
+          "items": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "intervalSeconds": 5,
+              "canUse": false,
+              "canReview": true
+            }
+          ]
+        }
+      }
+    },
+    "tasksReview": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPED",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              }
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "events": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "eventId": "ve_03030303-0303-3303-8303-030303030304",
+              "observedTime": 1798610420000,
+              "beforeHasPerson": true,
+              "afterHasPerson": false,
+              "evidenceStatus": "READY"
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "eventId": "ve_03030303-0303-3303-8303-030303030301",
+              "observedTime": 1798610405000,
+              "beforeHasPerson": false,
+              "afterHasPerson": true,
+              "evidenceStatus": "READY"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "eventsEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "eventsPending": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "eventId": "ve_03030303-0303-3303-8303-030303030304",
+              "observedTime": 1798610420000,
+              "beforeHasPerson": true,
+              "afterHasPerson": false,
+              "evidenceStatus": "PENDING"
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "eventId": "ve_03030303-0303-3303-8303-030303030301",
+              "observedTime": 1798610405000,
+              "beforeHasPerson": false,
+              "afterHasPerson": true,
+              "evidenceStatus": "READY"
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "original": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events/ve_03030303-0303-3303-8303-030303030304/original",
+      "status": 200,
+      "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDwhYvapViq0sXtT1irF1LE06pAsVTLF7VZWKpFi9qt1LHbTqldYqmWL2qysVSLFVOpY7adUgWL2qVYqtLF7VIsXtVOpY7adUrrF7VMsXtVlYvapFi9qt1LHbTqkCxe1SrFVpYvanrFVOpY7adU5JYvapViq0sXtT1irzHUsfldOqVFiqZYvarKxVIsXtXI6ljvp1SNYqmWL2qysVSLFXoOpY66dUqLF7VMsXtVlYvapFirjdSx306pGsXtUyxe1WVi9qkWL2r0XUsddOqVFiqZYvarKxVIsXtXG6ljvp1TlVi9qlWKrSxe1PWKsnUsflNOqQLFUyxe1WViqRYvardSx206pQWL2qZYvarKxe1SLFXiupY9KnVIFiqVYvarSxU9Yqp1LHbTqgsXtUyxe1WVi9qkWL2r33UsdFOqQLF7VKsVWli9qesVU6ljtp1Tkli9qlWKrSxe1PWKvMdSx+V06pUWKpli9qsrFUixe1cbqWO+nVKixe1TLF7VZWL2qRYq5HUsd9OqVFi9qmWKrKxe1SLF7VxupY9CnVHrF7VMsXtVlYvapFi9q+tdSxtTqlRYqmWL2qysVSLF7VxupY76dU//2Q==",
+      "contentType": "image/jpeg"
+    },
+    "original410": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events/ve_03030303-0303-3303-8303-030303030304/original",
+      "status": 410,
+      "body": {
+        "code": 410,
+        "msg": "原图已过期"
+      }
+    },
+    "templatesEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": false,
+          "items": []
+        }
+      }
+    },
+    "templates503": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "服务暂不可用"
+      }
+    },
+    "channelsOffline": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/channels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "deviceName": "北站",
+            "channelName": "东门",
+            "online": false
+          }
+        ]
+      }
+    },
+    "preview503": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/preview",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "服务暂不可用"
+      },
+      "exactRequest": {
+        "releaseId": "vrel_01010101010141018101010101010101",
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      }
+    },
+    "start503": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "服务暂不可用"
+      },
+      "request": {
+        "releaseId": "vrel_01010101010141018101010101010101",
+        "deviceId": "device-A",
+        "channelId": "34020000001320000001"
+      },
+      "hold": true
+    },
+    "original403": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/events/ve_03030303-0303-3303-8303-030303030304/original",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "无权访问"
+      }
+    },
+    "dashboard": {
+      "method": "GET",
+      "path": "/api/api/v1/monitoring/dashboard",
+      "query": {
+        "range": "1h",
+        "scope": "SYSTEM",
+        "metricKeys": "device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count"
+      },
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "schemaVersion": "1",
+          "observedAt": 1766900000000,
+          "freshness": {
+            "state": "FRESH",
+            "dataAt": 1766900000000,
+            "delayMs": 400
+          },
+          "sources": [
+            {
+              "source": "database",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "redis",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "zlm",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "device",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "channel",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "alarm",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            },
+            {
+              "source": "event",
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "reason": null
+            }
+          ],
+          "metrics": [
+            {
+              "metricKey": "device.online_rate",
+              "displayName": "设备在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 98,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "device.online_count",
+              "displayName": "在线设备数",
+              "valueType": "COUNT",
+              "unit": "台",
+              "value": 49,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "device",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "channel.online_rate",
+              "displayName": "通道在线率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 96.5,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "channel",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "media.session_count",
+              "displayName": "媒体会话数",
+              "valueType": "COUNT",
+              "unit": "个",
+              "value": 12,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "zlm.node_health_rate",
+              "displayName": "ZLM 节点健康率",
+              "valueType": "PERCENT",
+              "unit": "%",
+              "value": 100,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "zlm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.open_count",
+              "displayName": "未确认告警数",
+              "valueType": "COUNT",
+              "unit": "条",
+              "value": 3,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "alarm.critical_count",
+              "displayName": "严重告警数",
+              "valueType": "COUNT",
+              "unit": "条",
+              "value": 1,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "alarm",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            },
+            {
+              "metricKey": "event.recent_count",
+              "displayName": "近期设备事件数",
+              "valueType": "COUNT",
+              "unit": "条",
+              "value": 14,
+              "state": "FRESH",
+              "observedAt": 1766900000000,
+              "delayMs": 400,
+              "source": "event",
+              "dimensions": {
+                "scope": "SYSTEM"
+              },
+              "reason": null
+            }
+          ],
+          "trends": []
+        }
+      },
+      "pageBinding": "Analytics"
+    }
+  }
+}

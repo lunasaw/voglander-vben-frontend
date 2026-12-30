@@ -334,6 +334,21 @@
       }
     },
     {
+      "id": "VisionPipeline",
+      "domain": "vision",
+      "path": "/vision/pipeline",
+      "view": "src/views/vision/pipeline/index.vue",
+      "title": "人员检测",
+      "hidden": false,
+      "kind": "business",
+      "groups": ["VisionOperations"],
+      "menu": {
+        "landing": "Analytics",
+        "responses": ["templates", "tasksEmpty"],
+        "marker": "暂无检测任务"
+      }
+    },
+    {
       "id": "VisionTasks",
       "domain": "vision",
       "path": "/synthetic-vision/tasks",

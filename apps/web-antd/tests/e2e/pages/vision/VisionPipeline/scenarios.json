@@ -1,0 +1,141 @@
+{
+  "id": "VisionPipeline",
+  "dependencies": [
+    "src/views/vision/pipeline/use-pipeline.ts",
+    "src/views/vision/pipeline/use-grant-picker.ts",
+    "src/views/vision/pipeline/presentation.ts",
+    "src/api/vision/pipeline.ts",
+    "src/locales/langs/zh-CN/pipeline.json",
+    "src/locales/langs/en-US/pipeline.json"
+  ],
+  "cases": [
+    {
+      "id": "admin",
+      "kind": "main",
+      "title": "管理员发布内置模板，分别授予使用和复核，再撤销授权",
+      "responses": [
+        "templatesAdminEmpty",
+        "publish",
+        "templatesAdmin",
+        "grantsEmpty",
+        "users",
+        "devices",
+        "deviceChannels",
+        "grant",
+        "grants",
+        "users",
+        "devices",
+        "deviceChannels",
+        "grantReview",
+        "grantsBoth",
+        "revoke",
+        "grantsReview",
+        "revokeReview",
+        "grantsEmpty"
+      ],
+      "steps": [
+        "核对未发布状态，发布后回读",
+        "校验首错，选择业务账号和通道，保存期间阻止误关",
+        "授权复核人并核对两种权限",
+        "取消撤权后逐一确认撤销并回读"
+      ],
+      "snapshots": ["grant", "roles"]
+    },
+    {
+      "id": "operate",
+      "kind": "main",
+      "title": "单通道预览和启动，区分等待、降级与停止中",
+      "responses": [
+        "templates",
+        "tasksEmpty",
+        "channels",
+        "channels",
+        "preview",
+        "start",
+        "tasksAccepted",
+        "tasksWaiting",
+        "tasks",
+        "tasksDegraded",
+        "control",
+        "tasksPaused",
+        "control",
+        "tasks",
+        "control",
+        "tasksStopping",
+        "tasksStopped"
+      ],
+      "steps": [
+        "验证权限、缺少通道和键盘退出",
+        "预览单帧后锁定提交，回读已受理",
+        "刷新首帧与降级状态",
+        "暂停恢复，确认停止并等待终态"
+      ],
+      "snapshots": ["preview", "degraded"]
+    },
+    {
+      "id": "retry",
+      "kind": "recovery",
+      "title": "离线通道阻断，失败预览保稿，同键重试创建",
+      "responses": [
+        "templates",
+        "tasksEmpty",
+        "channelsOffline",
+        "channels",
+        "preview503",
+        "preview",
+        "start503",
+        "start",
+        "tasksAccepted"
+      ],
+      "steps": [
+        "离线通道不可选择",
+        "预览失败保留通道并重新预览",
+        "启动失败后复用请求和幂等键"
+      ],
+      "snapshots": ["retry"]
+    },
+    {
+      "id": "review",
+      "kind": "detail",
+      "title": "按任务查变化，在停止后复核原图、过期与准备中",
+      "responses": [
+        "templatesReview",
+        "tasksReview",
+        "eventsEmpty",
+        "events",
+        "original",
+        "original410",
+        "eventsPending"
+      ],
+      "steps": [
+        "仅复核入口，进入当前任务的空事件列表",
+        "按观测时间读取变化，查看原图并切换尺寸",
+        "关闭再打开重新鉴权，过期与处理中保留事件"
+      ],
+      "snapshots": ["image"]
+    },
+    {
+      "id": "revoke",
+      "kind": "permission",
+      "title": "重新打开原图发现撤权，清除原图和任务",
+      "responses": [
+        "templatesReview",
+        "tasksReview",
+        "events",
+        "original",
+        "original403",
+        "templatesEmpty"
+      ],
+      "steps": ["读取任务与事件的原图", "重开被拒后清空工作台，刷新不泄露信息"],
+      "snapshots": ["denied"]
+    },
+    {
+      "id": "empty",
+      "kind": "error",
+      "title": "模板加载失败与空授权明确区分",
+      "responses": ["templates503", "templatesEmpty"],
+      "steps": ["服务异常允许重试，空授权不展示业务操作"],
+      "snapshots": ["empty"]
+    }
+  ]
+}

@@ -152,3 +152,52 @@ await test('duplicate IDs and dangling references are rejected before launch', (
     /Missing Mock or endpoint/,
   );
 });
+
+await test('VisionPipeline menu and denial both bind only the declared Analytics landing request', () => {
+  const page = inspectPages(fileURLToPath(directory), accessCases, {
+    readImages: false,
+  }).pages.find((p) => p.route.id === 'VisionPipeline');
+  const access = page.cases.filter((s) => s.access);
+  assert.equal(access.length, 2);
+  const analytics = JSON.parse(
+    readFileSync(
+      new URL('pages/public/Analytics/contract.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const legacy = accessCases({
+    ...page.route,
+    menu: { ...page.route.menu, landing: undefined },
+  });
+  assert.deepEqual(legacy[0].responses, page.route.menu.responses);
+  assert.equal(legacy[0].params.landing, '站点概览');
+  assert.deepEqual(legacy[1].responses, []);
+  for (const scenario of access) {
+    const bound = bindPage(snapshot, page.route.id, scenario, page.contract);
+    const { dashboard } = bound.contract.responses;
+    assert.equal(scenario.params.landing, '系统监控');
+    assert.deepEqual(dashboard.query, analytics.responses.dashboard.query);
+    assert.equal(scenario.responses[0], 'dashboard');
+    assert.equal(
+      scenario.responses.filter((id) => id === 'dashboard').length,
+      1,
+    );
+    assert.equal(dashboard.apifox.key, 'page:Analytics:dashboard');
+    assert.equal(
+      dashboard.apifox.mockId,
+      snapshot.bindings['page:Analytics:dashboard'],
+    );
+    if (scenario.denied)
+      assert.deepEqual(Object.keys(bound.contract.responses), ['dashboard']);
+    assert.throws(
+      () =>
+        bindPage(
+          snapshot,
+          page.route.id,
+          { ...scenario, extraPages: [] },
+          page.contract,
+        ),
+      /Unregistered access page binding/,
+    );
+  }
+});

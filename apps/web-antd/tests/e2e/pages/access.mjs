@@ -4,6 +4,9 @@ export function accessCases(route) {
   if (route.kind !== 'business') return [];
   const useWorkspace = route.id === 'Analytics';
   const entry = useWorkspace ? '/workspace' : '/analytics';
+  const dashboard = !useWorkspace && route.menu?.landing === 'Analytics';
+  const landingResponses = dashboard ? ['dashboard'] : [];
+  const analyticsTitle = dashboard ? '系统监控' : '站点概览';
   const base = {
     access: true,
     entry,
@@ -12,8 +15,9 @@ export function accessCases(route) {
     params: {
       title: route.title,
       target: route.direct ?? route.path,
-      landing: useWorkspace ? '快捷导航' : '站点概览',
+      landing: useWorkspace ? '快捷导航' : analyticsTitle,
       marker: route.menu?.marker,
+      ...(dashboard ? { dashboard: true } : {}),
     },
   };
   const denied = {
@@ -23,7 +27,7 @@ export function accessCases(route) {
     denied: true,
     roles: ['viewer'],
     kind: 'permission',
-    responses: [],
+    responses: landingResponses,
     snapshots: ['blocked'],
     steps: [
       '核对授权首页存在且目标菜单不可见',
@@ -37,7 +41,7 @@ export function accessCases(route) {
       id: 'access-menu',
       title: `从授权菜单进入${route.title}`,
       kind: 'interaction',
-      responses: route.menu.responses,
+      responses: [...landingResponses, ...route.menu.responses],
       codes: route.menu.codes ?? [],
       snapshots: ['entry'],
       steps: ['从首页打开侧栏并核对授权路径', '点击菜单并核对目标业务内容'],
@@ -57,13 +61,24 @@ export async function run({
   calls,
   groups,
 }) {
-  const { target, title, landing, marker } = scenario.params;
+  const { target, title, landing, marker, dashboard } = scenario.params;
   const content = page.locator('main').first();
   const sidebar = page.locator('aside[data-layout-region="sidebar"]');
   const mask = page.locator('[data-layout-region="sidebar-mask"]');
   const link = sidebar.getByRole('menuitem', { name: title, exact: true });
   await step(scenario.steps[0], async () => {
     await expect(content).toContainText(landing);
+    if (dashboard) {
+      await expect
+        .poll(() => calls.map((call) => call.id))
+        .toEqual(['dashboard']);
+      // The broker matches the declared values. Also reject any undeclared keys.
+      expect(Object.keys(calls[0].query).toSorted()).toEqual([
+        'metricKeys',
+        'range',
+        'scope',
+      ]);
+    }
     if (width === 390) {
       // Ant's loading notice can sit over the toggle. Hovering it pauses
       // dismissal and blocks the click, so let it exit before moving there.
@@ -102,7 +117,10 @@ export async function run({
       await expect(
         page.getByRole('button', { name: /返回首页/ }),
       ).toBeVisible();
-      expect(calls).toHaveLength(0);
+      // A direct visit with access revoked cannot issue any request beyond the registered landing page.
+      if (dashboard)
+        expect(calls.map((call) => call.id)).toEqual(['dashboard']);
+      else expect(calls).toHaveLength(0);
       await capture('blocked', message.locator('..'));
       return;
     }

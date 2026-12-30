@@ -241,7 +241,18 @@ export function bindPage(snapshot, page, scenario, input) {
       continue;
     }
     assert.ok(item.path.startsWith('/api/'));
-    const key = `page:${page}:${id}`;
+    // A menu replay may explicitly share a registered response from its authorized landing page.
+    if (item.pageBinding !== undefined) {
+      assert.ok(
+        scenario.access &&
+          scenario.params?.dashboard === true &&
+          id === 'dashboard' &&
+          item.pageBinding === 'Analytics' &&
+          scenario.extraPages?.includes(item.pageBinding),
+        'Unregistered access page binding',
+      );
+    }
+    const key = `page:${item.pageBinding ?? page}:${id}`;
     const record = snapshot.response(key, item.method, item.path.slice(4));
     assert.ok(
       Object.hasOwn(record, event ? 'text' : 'body'),

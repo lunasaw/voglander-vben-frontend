@@ -28,6 +28,7 @@
       "src/views/system/business-settings/index.vue",
       false
     ],
+    ["/vision/pipeline", "src/views/vision/pipeline/index.vue", false],
     ["/synthetic-vision/tasks", "src/views/vision/synthetic/tasks.vue", false],
     [
       "/synthetic-vision/face-route",
