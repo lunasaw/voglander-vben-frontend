@@ -17,12 +17,37 @@ export async function welcome({ page, expect }) {
   return greeting;
 }
 
-export async function overview({ page, expect }) {
-  await expect(page).toHaveURL(/\/analytics$/);
-  const heading = page.getByRole('heading', { name: '站点概览' });
+export async function overview(ctx) {
+  const { page, expect, origin, calls, scenario, readFixture } = ctx;
+  await expect(page).toHaveURL(`${origin}/#/analytics`);
+  const heading = page.getByRole('heading', {
+    exact: true,
+    level: 1,
+    name: '系统监控',
+  });
   await expect(heading).toBeVisible();
-  const panel = heading.locator('..');
-  return panel;
+  await expect.poll(() => calls.map(({ id }) => id)).toEqual(scenario.responses);
+  const dashboard = calls.at(-1);
+  expect(dashboard.id).toBe('dashboard');
+  expect(dashboard.method).toBe('GET');
+  expect(dashboard.path).toBe('/api/api/v1/monitoring/dashboard');
+  expect(dashboard.query).toEqual({
+    range: '1h',
+    scope: 'SYSTEM',
+    metricKeys:
+      'device.online_rate,device.online_count,channel.online_rate,media.session_count,zlm.node_health_rate,alarm.open_count,alarm.critical_count,event.recent_count',
+  });
+  const rate = readFixture('dashboard').metrics.find(
+    (metric) => metric.metricKey === 'device.online_rate',
+  );
+  const region = page.getByRole('region', { name: '运行概览' });
+  await expect(
+    region.getByRole('heading', { name: '设备在线率', exact: true }),
+  ).toBeVisible();
+  const value = region.locator('.hero-value');
+  await expect(value).toBeVisible();
+  await expect(value).toHaveText(`${rate.value.toFixed(1)}${rate.unit}`);
+  return heading.locator('..');
 }
 
 export async function submitForm(ctx, submit, messages, fill, back = '返回') {

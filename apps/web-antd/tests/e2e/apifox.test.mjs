@@ -165,13 +165,16 @@ await test('VisionPipeline menu and denial both bind only the declared Analytics
       'utf8',
     ),
   );
-  const legacy = accessCases({
+  const defaults = accessCases({
     ...page.route,
     menu: { ...page.route.menu, landing: undefined },
   });
-  assert.deepEqual(legacy[0].responses, page.route.menu.responses);
-  assert.equal(legacy[0].params.landing, '站点概览');
-  assert.deepEqual(legacy[1].responses, []);
+  assert.deepEqual(defaults[0].responses, [
+    'dashboard',
+    ...page.route.menu.responses,
+  ]);
+  assert.equal(defaults[0].params.landing, '系统监控');
+  assert.deepEqual(defaults[1].responses, ['dashboard']);
   for (const scenario of access) {
     const bound = bindPage(snapshot, page.route.id, scenario, page.contract);
     const { dashboard } = bound.contract.responses;
@@ -200,4 +203,77 @@ await test('VisionPipeline menu and denial both bind only the declared Analytics
       /Unregistered access page binding/,
     );
   }
+});
+
+await test('Analytics is consumed once on authorized landings and never leaks to unrelated scenarios', () => {
+  const { pages } = inspectPages(fileURLToPath(directory), accessCases, {
+    readImages: false,
+  });
+  const analytics = pages.find((p) => p.route.id === 'Analytics');
+  const source = analytics.contract.responses.dashboard;
+  const visits = [];
+  for (const { route, cases, contract } of pages) {
+    for (const scenario of cases) {
+      const bound = bindPage(snapshot, route.id, scenario, contract);
+      const { dashboard } = bound.contract.responses;
+      if (route.id === 'Analytics') {
+        if (scenario.access) {
+          assert.equal(scenario.entry, '/workspace');
+          assert.equal(scenario.params.landing, '快捷导航');
+          assert.deepEqual(
+            scenario.responses,
+            scenario.denied ? [] : ['dashboard'],
+          );
+        }
+        continue;
+      }
+      if (scenario.access) {
+        assert.equal(scenario.entry, '/analytics');
+        assert.deepEqual(scenario.extraPages, ['Analytics']);
+        assert.equal(scenario.params.landing, '系统监控');
+        assert.deepEqual(scenario.responses, [
+          'dashboard',
+          ...(scenario.denied ? [] : route.menu.responses),
+        ]);
+        assert.throws(
+          () =>
+            bindPage(snapshot, route.id, { ...scenario, params: {} }, contract),
+          /Unregistered access page binding/,
+        );
+      } else if (scenario.extraPages?.includes('Analytics')) {
+        visits.push(`${route.id}/${scenario.id}`);
+      } else {
+        assert.equal(dashboard, undefined);
+        continue;
+      }
+      assert.equal(
+        scenario.responses.filter((id) => id === 'dashboard').length,
+        1,
+      );
+      assert.equal(dashboard.method, source.method);
+      assert.equal(dashboard.path, source.path);
+      assert.deepEqual(dashboard.query, source.query);
+      assert.equal(dashboard.apifox.key, 'page:Analytics:dashboard');
+      assert.equal(
+        dashboard.apifox.mockId,
+        snapshot.bindings['page:Analytics:dashboard'],
+      );
+      assert.throws(
+        () =>
+          bindPage(
+            snapshot,
+            route.id,
+            { ...scenario, extraPages: [] },
+            contract,
+          ),
+        /Unregistered access page binding/,
+      );
+    }
+  }
+  assert.deepEqual(visits.toSorted(), [
+    'NotFound/home-action',
+    'NotFound/return',
+    'NotFound/revisit',
+    'Workspace/quick',
+  ]);
 });

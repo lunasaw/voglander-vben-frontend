@@ -6,7 +6,8 @@
       "title": "直接导航授权首页后再访未知地址",
       "kind": "main",
       "responses": [
-        "menu"
+        "menu",
+        "dashboard"
       ],
       "snapshots": [
         "missing",
@@ -28,7 +29,8 @@
       "title": "管理员返回已授权分析首页",
       "kind": "interaction",
       "responses": [
-        "menu"
+        "menu",
+        "dashboard"
       ],
       "snapshots": [
         "missing",
@@ -70,7 +72,9 @@
       "id": "home-action",
       "title": "普通用户无 Dashboard 父菜单时返回授权首页",
       "kind": "interaction",
-      "responses": [],
+      "responses": [
+        "dashboard"
+      ],
       "snapshots": [
         "missing",
         "destination"

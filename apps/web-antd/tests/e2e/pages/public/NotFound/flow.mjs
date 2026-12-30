@@ -36,8 +36,9 @@ async function runPage(ctx) {
       const destination = page.url();
       let actual;
       if (destination === home) {
-        await overview(ctx);
-        actual = '/analytics 站点概览';
+        const panel = await overview(ctx);
+        const title = await panel.getByRole('heading', { level: 1 }).innerText();
+        actual = `${new URL(page.url()).hash.slice(1)} ${title.trim()}`;
       } else if (scenario.id === 'return') {
         await expect(page).toHaveURL(`${origin}/#/dashboard`);
         expect(ctx.calls.map(({ id }) => id)).toEqual(['menu']);
@@ -60,7 +61,7 @@ async function runPage(ctx) {
         actual = '/dashboard 404';
       }
       await capture('destination');
-      expect(actual).toBe('/analytics 站点概览');
+      expect(actual).toBe('/analytics 系统监控');
     });
     return;
   }

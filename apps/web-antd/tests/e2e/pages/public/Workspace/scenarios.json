@@ -5,7 +5,9 @@
       "id": "quick",
       "title": "快捷图表导航与返回",
       "kind": "main",
-      "responses": [],
+      "responses": [
+        "dashboard"
+      ],
       "snapshots": [
         "welcome",
         "shortcuts",

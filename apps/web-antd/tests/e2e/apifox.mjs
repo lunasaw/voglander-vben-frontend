@@ -241,11 +241,13 @@ export function bindPage(snapshot, page, scenario, input) {
       continue;
     }
     assert.ok(item.path.startsWith('/api/'));
-    // A menu replay may explicitly share a registered response from its authorized landing page.
+    // Cross-page visits must explicitly include the authorized Analytics page.
     if (item.pageBinding !== undefined) {
       assert.ok(
-        scenario.access &&
-          scenario.params?.dashboard === true &&
+        (scenario.access
+          ? scenario.entry === '/analytics' &&
+            scenario.params?.dashboard === true
+          : page === 'Workspace' || page === 'NotFound') &&
           id === 'dashboard' &&
           item.pageBinding === 'Analytics' &&
           scenario.extraPages?.includes(item.pageBinding),

@@ -513,9 +513,15 @@ export function inspectPages(
     'shared.json',
   ]);
   const gaps = [];
+  const contracts = new Map(
+    registry.pages.map(({ domain, id }) => [
+      id,
+      input(`${domain}/${id}/contract.json`),
+    ]),
+  );
   const pages = registry.pages.map((route) => {
     const folder = `${route.domain}/${route.id}/`;
-    const contract = input(`${folder}contract.json`);
+    const contract = contracts.get(route.id);
     const suite = input(`${folder}scenarios.json`);
     for (const name of ['contract.json', 'scenarios.json', 'flow.mjs'])
       expectedFiles.add(folder + name);
@@ -528,13 +534,31 @@ export function inspectPages(
           lstatSync(join(web, name)).isFile(),
         `${route.id} invalid source or dependency ${name}`,
       );
-    const cases = checkCases(
-      route,
-      suite,
-      contract,
-      accessCases(route),
-      registry,
-    );
+    const access = accessCases(route);
+    // Only visits that declare both the destination and the request can consume
+    // Analytics. Keep the page's own binding separate from its landing page.
+    if (
+      [...suite.cases, ...access].some(
+        (item) =>
+          item.extraPages?.includes('Analytics') &&
+          item.responses?.includes('dashboard'),
+      )
+    ) {
+      const source = contracts.get('Analytics').responses.dashboard;
+      if (Object.hasOwn(contract.responses, 'dashboard')) {
+        const own = contract.responses.dashboard;
+        assert.equal(
+          own.pageBinding,
+          'Analytics',
+          `${route.id} dashboard binding collision`,
+        );
+        for (const key of ['method', 'path', 'query'])
+          assert.deepEqual(own[key], source[key]);
+      } else {
+        contract.responses.dashboard = { ...source, pageBinding: 'Analytics' };
+      }
+    }
+    const cases = checkCases(route, suite, contract, access, registry);
     const events = shared.events ?? [];
     const eventTopics = shared.eventTopics?.[route.id] ?? [];
     for (const response of Object.values(contract.responses)) {

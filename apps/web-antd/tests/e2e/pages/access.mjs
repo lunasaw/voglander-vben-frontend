@@ -2,20 +2,22 @@
 // menu from an empty navigation tree. Only the direct URL is used for hidden pages.
 export function accessCases(route) {
   if (route.kind !== 'business') return [];
-  const useWorkspace = route.id === 'Analytics';
+  const landing =
+    route.menu?.landing ??
+    (route.id === 'Analytics' ? 'Workspace' : 'Analytics');
+  const useWorkspace = landing === 'Workspace';
   const entry = useWorkspace ? '/workspace' : '/analytics';
-  const dashboard = !useWorkspace && route.menu?.landing === 'Analytics';
+  const dashboard = !useWorkspace;
   const landingResponses = dashboard ? ['dashboard'] : [];
-  const analyticsTitle = dashboard ? '系统监控' : '站点概览';
   const base = {
     access: true,
     entry,
     homePath: entry,
-    extraPages: [useWorkspace ? 'Workspace' : 'Analytics'],
+    extraPages: [landing],
     params: {
       title: route.title,
       target: route.direct ?? route.path,
-      landing: useWorkspace ? '快捷导航' : analyticsTitle,
+      landing: useWorkspace ? '快捷导航' : '系统监控',
       marker: route.menu?.marker,
       ...(dashboard ? { dashboard: true } : {}),
     },
@@ -69,6 +71,10 @@ export async function run({
   await step(scenario.steps[0], async () => {
     await expect(content).toContainText(landing);
     if (dashboard) {
+      await expect(
+        content.getByRole('heading', { name: landing, exact: true }),
+      ).toBeVisible();
+      await expect(content.getByText('设备在线率').first()).toBeVisible();
       await expect
         .poll(() => calls.map((call) => call.id))
         .toEqual(['dashboard']);
