@@ -136,6 +136,8 @@ describe('useVbenForm integration', () => {
   });
 
   it('uses model updates as the primary channel and preserves empty strings', async () => {
+    // TanStack 在定时器中执行异步校验，flushPromises 可能先于校验完成。
+    vi.useFakeTimers();
     const validateValue = vi.fn();
     const [Form, formApi] = useVbenForm({
       schema: [
@@ -151,10 +153,12 @@ describe('useVbenForm integration', () => {
     });
     const wrapper = mount(Form);
     wrappers.push(wrapper);
+    await vi.runAllTimersAsync();
     await flushPromises();
     const initialValidationCount = validateValue.mock.calls.length;
 
     await wrapper.get('input').setValue('');
+    await vi.runAllTimersAsync();
     await flushPromises();
 
     expect(await formApi.getValues()).toEqual({ name: '' });
@@ -963,6 +967,7 @@ describe('useVbenForm integration', () => {
   });
 
   it('respects blur and change validation triggers', async () => {
+    vi.useFakeTimers();
     const [Form] = useVbenForm({
       schema: [
         {
@@ -983,18 +988,22 @@ describe('useVbenForm integration', () => {
     const input = wrapper.get('input');
 
     await input.setValue('');
+    await vi.runAllTimersAsync();
     await flushPromises();
     expect(wrapper.text()).not.toContain('Name is required');
 
     await input.trigger('blur');
+    await vi.runAllTimersAsync();
     await flushPromises();
     expect(wrapper.text()).toContain('Name is required');
 
     await input.setValue('Ada');
+    await vi.runAllTimersAsync();
     await flushPromises();
     expect(wrapper.text()).not.toContain('Name is required');
 
     await input.trigger('blur');
+    await vi.runAllTimersAsync();
     await flushPromises();
     expect(wrapper.text()).not.toContain('Name is required');
   });
@@ -1075,6 +1084,7 @@ describe('useVbenForm integration', () => {
   });
 
   it('does not expose raw values through native form submit events', async () => {
+    vi.useFakeTimers();
     const onSubmit = vi.fn();
     const [Form, formApi] = useVbenForm({
       schema: [
@@ -1093,6 +1103,7 @@ describe('useVbenForm integration', () => {
 
     await formApi.setFieldValue('name', ' raw ');
     await wrapper.get('form').trigger('submit');
+    await vi.runAllTimersAsync();
     await flushPromises();
 
     expect(onSubmit).toHaveBeenCalledOnce();

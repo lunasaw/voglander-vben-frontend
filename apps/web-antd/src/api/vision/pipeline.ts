@@ -16,6 +16,38 @@ export interface Catalog {
   canManage: boolean;
   items: Template[];
 }
+export interface TemplateVersion {
+  confidenceMin: number;
+  current: boolean;
+  pluginVersion: string;
+  releaseId: string;
+  revision: number;
+  templateId: string;
+  templateName: string;
+}
+export interface Trial {
+  events: ('APPEARED' | 'LEFT')[];
+  graphSha256: string;
+  modelSha256: string;
+  passed: boolean;
+  samples: {
+    confidence: number;
+    hasPerson: boolean;
+    sample: 'EMPTY' | 'PERSON';
+    sha256: string;
+  }[];
+}
+export type DraftMode = 'COPY' | 'UPGRADE';
+export interface Draft extends Omit<TemplateVersion, 'current' | 'releaseId'> {
+  draftId: string;
+  mode: DraftMode;
+  publishedReleaseId?: string;
+  sourceReleaseId: string;
+  state: 'DRAFT' | 'PUBLISHED' | 'TESTED' | 'TRIAL_FAILED' | 'VALIDATED';
+  trial?: Trial;
+  version: number;
+}
+export type DraftAction = 'publish' | 'save' | 'trial' | 'validate';
 interface Camera {
   channelId: string;
   deviceId: string;
@@ -68,6 +100,7 @@ interface Page<T> {
 
 const root = '/api/v1/vision';
 const templates = `${root}/pipeline-templates`;
+const drafts = `${templates}/drafts`;
 const tasks = `${root}/pipeline-tasks`;
 export const pageSize = 20;
 
@@ -84,12 +117,18 @@ function read<T>(url: string, signal: AbortSignal, pageNum?: number) {
     params: pageNum ? { pageNum, pageSize } : undefined,
   });
 }
-function write<T>(url: string, signal: AbortSignal, data?: object) {
+function write<T>(
+  url: string,
+  signal: AbortSignal,
+  data?: object,
+  timeout?: number,
+) {
   return requestWithErrorMeta<T>(url, {
     method: 'POST',
     signal,
     data,
     replayAfterRefresh: false,
+    ...(timeout ? { timeout } : {}),
   });
 }
 
@@ -98,6 +137,51 @@ export function getCatalog(signal: AbortSignal) {
 }
 export function publishTemplate(signal: AbortSignal) {
   return write<Template>(`${templates}/publish`, signal);
+}
+export function getDrafts(pageNum: number, signal: AbortSignal) {
+  return read<Page<Draft> & { versions: TemplateVersion[] }>(
+    drafts,
+    signal,
+    pageNum,
+  );
+}
+export function createDraft(
+  sourceReleaseId: string,
+  mode: DraftMode,
+  idempotencyKey: string,
+  signal: AbortSignal,
+) {
+  return write<Draft>(drafts, signal, {
+    sourceReleaseId: segment(sourceReleaseId),
+    mode,
+    idempotencyKey,
+  });
+}
+export function getDraft(draftId: string, signal: AbortSignal) {
+  return read<Draft>(`${drafts}/${segment(draftId)}/detail`, signal);
+}
+export function updateDraft(
+  draft: Draft,
+  action: DraftAction,
+  signal: AbortSignal,
+) {
+  const {
+    confidenceMin,
+    draftId,
+    templateName,
+    version: expectedVersion,
+  } = draft;
+  const body =
+    action === 'save'
+      ? { expectedVersion, templateName, confidenceMin }
+      : { expectedVersion };
+  // A trial processes three frames synchronously, with a server budget of 180 s.
+  return write<Draft>(
+    `${drafts}/${segment(draftId)}/${action}`,
+    signal,
+    body,
+    action === 'trial' ? 210_000 : undefined,
+  );
 }
 export function getGrants(releaseId: string, signal: AbortSignal) {
   return read<Grant[]>(`${templates}/${segment(releaseId)}/grants`, signal);

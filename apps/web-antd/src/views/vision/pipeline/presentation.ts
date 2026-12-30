@@ -1,4 +1,14 @@
-import type { Action, Grant } from '#/api/vision/pipeline';
+import type { Action, Catalog, Grant } from '#/api/vision/pipeline';
+
+// Historical use grants keep existing tasks visible but never grant new starts.
+export function canReadTasks(catalog?: Catalog) {
+  if (!catalog?.items.length) return false;
+  return (
+    !catalog.canManage ||
+    catalog.items.length > 1 ||
+    catalog.items.some((item) => item.canUse || item.canReview)
+  );
+}
 
 export function actionsFor(task: {
   canControl: boolean;

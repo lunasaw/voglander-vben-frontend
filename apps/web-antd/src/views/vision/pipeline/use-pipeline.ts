@@ -5,6 +5,8 @@ import type {
   Catalog,
   Change,
   Channel,
+  DraftAction,
+  DraftMode,
   Grant,
   Preview,
   Source,
@@ -24,7 +26,7 @@ import {
 } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { useAccessStore } from '@vben/stores';
+import { useAccessStore, useUserStore } from '@vben/stores';
 
 import { ApiRequestError } from '#/api/request';
 import { currentSession } from '#/api/session';
@@ -48,10 +50,11 @@ import {
   useIdempotentSubmit,
 } from '#/views/image/shared/idempotent-submit';
 
-import { actionsFor, matchingGrant } from './presentation';
+import { actionsFor, canReadTasks, matchingGrant } from './presentation';
 import { useGrantPicker } from './use-grant-picker';
+import { useTemplateDrafts } from './use-template-drafts';
 
-type Mode = 'grant' | 'review' | 'start';
+type Mode = 'grant' | 'review' | 'start' | 'versions';
 const grantFields: Field[] = ['userId', 'deviceId', 'channelId'];
 
 function failureCode(error: unknown) {
@@ -62,18 +65,26 @@ function failureCode(error: unknown) {
 
 export function usePipeline() {
   const auth = useAccessStore();
+  const user = useUserStore();
   const picker = useGrantPicker();
   const invalidGrant = ref<'rights' | Field>();
   const submit = useIdempotentSubmit();
   const catalog = shallowRef<Catalog>();
-  const template = computed(() => catalog.value?.items[0]);
+  const selectedRelease = ref<string>();
+  const template = computed(() =>
+    catalog.value?.items.find((row) => row.releaseId === selectedRelease.value),
+  );
+  const drafts = useTemplateDrafts(reload);
   const grants = shallowRef<Grant[]>([]);
+  const grantRelease = ref<string>();
+  const grantsReady = computed(
+    () =>
+      !!grantRelease.value && grantRelease.value === template.value?.releaseId,
+  );
   const tasks = shallowRef<Task[]>([]);
   const taskTotal = ref(0);
   const taskPage = ref(1);
-  const canList = computed(
-    () => template.value?.canUse === true || template.value?.canReview === true,
-  );
+  const canList = computed(() => canReadTasks(catalog.value));
   const mode = ref<Mode>();
   const channels = shallowRef<Channel[]>([]);
   const channelKey = ref<string>();
@@ -101,7 +112,12 @@ export function usePipeline() {
       if (document.activeElement?.closest('.panel')) return;
       if (mode.value)
         focusField(
-          { grant: 'userId', start: 'channel', review: 'refresh' }[mode.value],
+          {
+            grant: 'userId',
+            start: 'channel',
+            review: 'refresh',
+            versions: 'source',
+          }[mode.value],
         );
     },
     onClosed() {
@@ -129,17 +145,30 @@ export function usePipeline() {
     result.value = undefined;
     ready.value = false;
   }
-  function clearPanel() {
+  function clearGrants() {
+    grantRelease.value = undefined;
+    grants.value = [];
+  }
+  function clearReview() {
     clearImage();
-    clearPreview();
-    mode.value = undefined;
     selectedTask.value = undefined;
-    channels.value = [];
-    channelKey.value = undefined;
     changes.value = [];
     changeTotal.value = 0;
+  }
+  function clearTasks() {
+    tasks.value = [];
+    taskTotal.value = 0;
+    taskPage.value = 1;
+  }
+  function clearPanel() {
+    clearReview();
+    clearPreview();
+    mode.value = undefined;
+    channels.value = [];
+    channelKey.value = undefined;
     invalidGrant.value = undefined;
     picker.clear();
+    drafts.clear();
   }
   function cancel() {
     pending?.abort();
@@ -153,10 +182,9 @@ export function usePipeline() {
     clearPanel();
     void drawer.close();
     catalog.value = undefined;
-    tasks.value = [];
-    grants.value = [];
-    taskTotal.value = 0;
-    taskPage.value = 1;
+    selectedRelease.value = undefined;
+    clearGrants();
+    clearTasks();
     error.value = '';
     notice.value = '';
     submit.reset();
@@ -188,6 +216,12 @@ export function usePipeline() {
           status === 409 ? 'pipeline.pending' : 'pipeline.unavailable';
         error.value = $t(status === 410 ? 'pipeline.expired' : reason);
       } else {
+        if (write && mode.value === 'grant') {
+          // Discard the pre-write form. Only a fresh grant list may seed its next edit.
+          clearPanel();
+          await finish();
+          if (request.signal.aborted) return;
+        }
         error.value = $t(
           status === 409 ? 'pipeline.conflict' : 'pipeline.failed',
         );
@@ -211,18 +245,44 @@ export function usePipeline() {
   async function readGrants(item: Template, signal: AbortSignal) {
     const data = await getGrants(item.releaseId, signal);
     signal.throwIfAborted();
+    if (!Array.isArray(data)) throw new Error('Invalid grant list');
     grants.value = data;
+    grantRelease.value = item.releaseId;
   }
-  async function reload(signal: AbortSignal) {
+  async function reload(signal: AbortSignal, expectedId?: string) {
+    clearGrants();
     const data = await getCatalog(signal);
     signal.throwIfAborted();
+    const preferred = expectedId ?? selectedRelease.value;
     catalog.value = data;
-    grants.value = [];
-    tasks.value = [];
-    taskTotal.value = 0;
+    selectedRelease.value =
+      data.items.find((item) => item.releaseId === preferred)?.releaseId ??
+      data.items[0]?.releaseId;
+    clearTasks();
     const item = template.value;
     if (data.canManage && item) await readGrants(item, signal);
+    if (
+      (mode.value === 'versions' || mode.value === 'grant') &&
+      !data.canManage
+    ) {
+      reset();
+      error.value = $t('pipeline.denied');
+      return;
+    }
     if (canList.value) await readTasks(1, signal);
+    if (expectedId && expectedId !== item?.releaseId)
+      throw new Error('Release not found in catalog');
+  }
+  function selectRelease(id: string) {
+    const next = catalog.value?.items.find((item) => item.releaseId === id);
+    if (!next || busy.value || mode.value || next === template.value) return;
+    selectedRelease.value = id;
+    clearPreview();
+    clearGrants();
+    error.value = '';
+    notice.value = '';
+    if (catalog.value?.canManage)
+      void run((signal) => readGrants(next, signal));
   }
   function refresh() {
     return run(reload);
@@ -246,7 +306,9 @@ export function usePipeline() {
   function openPanel(kind: Mode, event: Event, task?: Task) {
     const item = template.value;
     if (!item || busy.value || mode.value) return undefined;
-    if (kind === 'grant' && !catalog.value?.canManage) return undefined;
+    if ((kind === 'grant' || kind === 'versions') && !catalog.value?.canManage)
+      return undefined;
+    if (kind === 'grant' && !grantsReady.value) return undefined;
     if (kind === 'start' && !item.canUse) return undefined;
     if (kind === 'review' && (!task?.canReview || !tasks.value.includes(task)))
       return undefined;
@@ -256,9 +318,50 @@ export function usePipeline() {
     drawer.open();
     return loadPanel();
   }
+  function manage(job: (signal: AbortSignal) => Promise<void>, write = false) {
+    if (mode.value !== 'versions' || !catalog.value?.canManage)
+      return undefined;
+    return run(job, write);
+  }
+  function listDrafts(page: number) {
+    const item = template.value;
+    if (!item) return undefined;
+    return manage((signal) => drafts.list(page, item.releaseId, signal));
+  }
+  function openDraft(id: string) {
+    if (
+      !drafts.items.some((row) => row.draftId === id) &&
+      id !== drafts.pendingId
+    )
+      return undefined;
+    return manage((signal) => drafts.open(id, signal));
+  }
+  function createDraft(mode: DraftMode) {
+    return manage((signal) => drafts.create(mode, signal), true);
+  }
+  function commitDraft(action: DraftAction) {
+    if (action === 'save') {
+      const invalid = drafts.validateFields();
+      if (invalid) {
+        focusField(invalid);
+        return undefined;
+      }
+    }
+    return manage(async (signal) => {
+      await drafts.commit(action, signal);
+      signal.throwIfAborted();
+      if (action === 'publish' && drafts.draft?.state === 'PUBLISHED') {
+        notice.value = $t('pipeline.versions.done', {
+          name: template.value?.templateName,
+        });
+        await finish();
+      }
+    }, true);
+  }
   function loadPanel() {
     const item = template.value;
     if (!item) return undefined;
+    if (mode.value === 'versions') return listDrafts(1);
     if (mode.value === 'review') return listChanges(1);
     if (mode.value === 'grant')
       return run(async (signal) => {
@@ -278,12 +381,14 @@ export function usePipeline() {
     return run((signal) => picker.load(field, signal));
   }
   function choose(field: Field, value: string) {
+    if (mode.value !== 'grant' || !grantsReady.value) return;
     invalidGrant.value = undefined;
     picker.choose(field, value, grants.value);
     error.value = '';
     if (field === 'deviceId') void more('channelId');
   }
   function saveGrant() {
+    if (mode.value !== 'grant' || !grantsReady.value) return undefined;
     const missing = grantFields.find((field) => !picker.draft[field]);
     if (missing || !(picker.draft.canUse || picker.draft.canReview)) {
       invalidGrant.value = missing ?? 'rights';
@@ -295,11 +400,24 @@ export function usePipeline() {
   }
   function updateGrant(grant: Grant) {
     const item = template.value;
-    if (!item || !catalog.value?.canManage) return undefined;
+    if (!item || !catalog.value?.canManage || !grantsReady.value)
+      return undefined;
     return run(async (signal) => {
+      const id = user.userInfo?.id ?? user.userInfo?.userId;
+      const affectsSelf = !id || String(id) === grant.userId;
+      clearGrants();
+      if (affectsSelf) {
+        // A lost acknowledgement must not leave old task controls or review data visible.
+        catalog.value = undefined;
+        clearTasks();
+        clearReview();
+      }
       await setGrant(item.releaseId, grant, signal);
       signal.throwIfAborted();
-      await readGrants(item, signal);
+      await (affectsSelf
+        ? reload(signal, item.releaseId)
+        : readGrants(item, signal));
+      signal.throwIfAborted();
       const saved = matchingGrant(grants.value, grant);
       if (
         !!saved?.canUse !== grant.canUse ||
@@ -450,6 +568,13 @@ export function usePipeline() {
     catalog,
     template,
     grants,
+    grantsReady,
+    drafts,
+    selectRelease,
+    listDrafts,
+    openDraft,
+    createDraft,
+    commitDraft,
     canList,
     taskPage,
     tasks,
