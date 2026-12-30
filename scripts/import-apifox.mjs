@@ -92,10 +92,13 @@ const contract = {
         bodyType,
         bodyData,
         headers: headers
-          .filter((h) =>
-            /^(?:content-type|content-transfer-encoding|content-disposition|cache-control|x-fixture-sha256)$/i.test(
-              h.key,
-            ),
+          .filter(
+            (h) =>
+              /^(?:content-type|content-transfer-encoding|content-disposition|cache-control|x-fixture-sha256)$/i.test(
+                h.key,
+              ) ||
+              (/^x-content-type-options$/i.test(h.key) &&
+                h.value === 'nosniff'),
           )
           .map(({ key, value }) => ({ key, value })),
       },

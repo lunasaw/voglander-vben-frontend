@@ -1,5 +1,5 @@
 {
-  "exportSha256": "de191a8f5f9a09dfbbf50d589629df76554e81c0579e21c3fd87a96a71d73390",
+  "exportSha256": "709d65af9a3a4010c476cc4f1a8a040b1c1ca245dbc73951f0ab9ac1b9ec2168",
   "selectors": {
     "17899754": "fe37:bootstrap:login-001",
     "17899756": "fe37:bootstrap:info-001",
@@ -633,6 +633,7 @@
     "17937794": "fe-offline:page:VisionPipeline:preview503",
     "17937795": "fe-offline:page:VisionPipeline:infoOperator",
     "17937796": "fe-offline:page:VisionPipeline:menu",
-    "17937797": "fe-offline:page:VisionPipeline:infoReviewer"
+    "17937797": "fe-offline:page:VisionPipeline:infoReviewer",
+    "17938095": "fe-offline:page:VisionPipeline:publish400"
   }
 }
