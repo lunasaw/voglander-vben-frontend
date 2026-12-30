@@ -112,6 +112,8 @@ pnpm test:pages:all --workers 2
 | 强制独立构建 | `pnpm test:pages:build` |
 | 查看已保存的报告位置 | `pnpm test:pages:report .page-reports/<运行目录>`，默认最近一次 |
 
+人员检测模板版本迭代需要分别运行两组双视口回放。先用 `pnpm test:pages VisionPipeline` 检查现有任务、授权和原图复核，再用 `node apps/web-antd/tests/e2e/vision-template-versions.mjs` 检查草稿、隔离试运行、发布冲突和历史版授权。两组共用冻结的 Apifox 输入，各自生成报告。版本专项支持 `--dry-run` 查看场景，也可用 `--case version-upgrade` 单测一次升级。
+
 ### 暂缓与恢复
 
 [登记表](pages/registry.json)顶层 `deferredPages` 以页面 ID 为键，值为非空原因。常规回归统一跳过暂缓页，包括自动生成的菜单和权限场景。跨页场景在 `extraPages` 声明目标页，其中任一页暂缓时只跳过该场景。当前暂缓 `SyntheticFaceRoute`、`TianyanWorkbench`、`VisionOffline`、`VisionOnline`、`VisionPlugins` 和 `VisionTasks`，具体范围及原因以登记表为准。业务规则确认后，移除相应键并用 `--dry-run` 核对恢复范围。原用例、基线和完整性校验始终保留。缺陷复现命令单独处理。
