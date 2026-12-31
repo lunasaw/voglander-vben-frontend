@@ -368,8 +368,13 @@ export async function canvas(ctx) {
   });
   await next(async () => {
     await versions.click();
-    await expect(button('复制为新模板')).toBeEnabled();
+    const copyButton = button('复制为新模板');
+    const upgrade = button('升级此模板');
+    await expect(copyButton).toBeEnabled();
+    await expect(upgrade).toBeEnabled();
     const [current, old] = readFixture('draftsCanvasPublished').versions;
+    expect(current.current).toBe(true);
+    expect(old.current).toBe(false);
     expect(old.releaseId).toBe(original.releaseId);
     for (const [release, id, shot] of [
       [current, 'releaseCanvasV2', 'published'],
@@ -378,6 +383,15 @@ export async function canvas(ctx) {
       await lf(`release-${release.releaseId}`).click();
       await expect.poll(() => calls.at(-1).id).toBe(id);
       const model = await readOnlyGraph(id, release);
+      // A historical viewer must not silently use the selected current source.
+      await expect(lf('release-close')).toBeEnabled();
+      if (release.current) {
+        await expect(copyButton).toBeEnabled();
+        await expect(upgrade).toBeEnabled();
+      } else {
+        await expect(copyButton).toBeDisabled();
+        await expect(upgrade).toBeDisabled();
+      }
       const saved = readFixture(
         release.current ? 'draftCanvasPublished' : 'draftCanvas',
       );
@@ -387,7 +401,10 @@ export async function canvas(ctx) {
       await evidence(shot);
     }
     await lf('release-close').click();
-    await button('复制为新模板').click();
+    await expect(lf('canvas')).toHaveCount(0);
+    await expect(copyButton).toBeEnabled();
+    await expect(upgrade).toBeEnabled();
+    await copyButton.click();
     await expect(lf('open')).toBeEnabled();
     write('copyCanvasV2', {
       mode: 'COPY',
