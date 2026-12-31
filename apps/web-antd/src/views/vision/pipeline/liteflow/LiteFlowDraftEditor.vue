@@ -193,7 +193,7 @@ function restore() {
         {{ versionText('thresholdHint') }}
       </p>
     </div>
-    <div v-if="state.dirty" class="split">
+    <div v-if="state.dirty && !state.pendingId" class="split">
       <p role="status">
         {{ versionText('dirty') }} {{ $t('liteflow.discardHint') }}
       </p>

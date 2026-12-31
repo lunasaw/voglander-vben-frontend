@@ -657,6 +657,7 @@ function updateField(field: Field, value: unknown) {
           </template>
           <Button
             v-if="drafts.pendingId"
+            id="pipeline-reread-draft"
             :disabled="busy"
             @click="openDraft(drafts.pendingId)"
           >

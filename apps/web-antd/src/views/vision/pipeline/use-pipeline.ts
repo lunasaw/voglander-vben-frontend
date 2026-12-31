@@ -721,6 +721,24 @@ export function usePipeline() {
       if (!signal.aborted) focusField('image');
     });
   }
+  // After an interrupted readback the previous save is locked. Bring the
+  // recovery action and its adjacent message into the drawer viewport.
+  watch(
+    () =>
+      mode.value === 'versions' &&
+      !busy.value &&
+      !!error.value &&
+      !!drafts.pendingId,
+    (retry) => {
+      if (!retry) return;
+      const button = document.querySelector<HTMLElement>(
+        '#pipeline-reread-draft',
+      );
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    },
+    { flush: 'post' },
+  );
   watch(
     [() => auth.accessToken, currentSession],
     ([token]) => {

@@ -480,7 +480,12 @@ export async function canvasRecovery(ctx) {
     await save.click();
     const retry = button('重新读取草稿');
     await expect(retry).toBeEnabled();
+    await expect(retry).toBeFocused();
+    await expect(retry).toBeInViewport({ ratio: 1 });
     await expect(dialog).toContainText('操作未确认');
+    await expect(
+      dialog.getByRole('alert').filter({ hasText: '操作未确认' }),
+    ).toBeInViewport({ ratio: 1 });
     expect(last('draft503').method).toBe('GET');
     await expect(publish).toHaveCount(0);
     await evidence('pending');
