@@ -13,6 +13,7 @@ import type {
   Task,
   Template,
 } from '#/api/vision/pipeline';
+import type { TaskFilter } from '#/api/vision/pipeline-tasks';
 
 import {
   computed,
@@ -40,10 +41,12 @@ import {
   getOriginal,
   getTasks,
   OriginalError,
+  pageSize,
   preview,
   publishTemplate,
   setGrant,
 } from '#/api/vision/pipeline';
+import { canEditLabels, getOrganized } from '#/api/vision/pipeline-tasks';
 import { $t } from '#/locales';
 import {
   stableFingerprint,
@@ -52,9 +55,11 @@ import {
 
 import { actionsFor, canReadTasks, matchingGrant } from './presentation';
 import { useGrantPicker } from './use-grant-picker';
+import { useTaskBatch } from './use-task-batch';
+import { useTaskLabels } from './use-task-labels';
 import { useTemplateDrafts } from './use-template-drafts';
 
-type Mode = 'grant' | 'review' | 'start' | 'versions';
+type Mode = 'batch' | 'grant' | 'labels' | 'review' | 'start' | 'versions';
 const grantFields: Field[] = ['userId', 'deviceId', 'channelId'];
 
 function failureCode(error: unknown) {
@@ -74,7 +79,7 @@ export function usePipeline() {
   const template = computed(() =>
     catalog.value?.items.find((row) => row.releaseId === selectedRelease.value),
   );
-  const drafts = useTemplateDrafts(reload);
+  const drafts = useTemplateDrafts(reload, manage);
   const grants = shallowRef<Grant[]>([]);
   const grantRelease = ref<string>();
   const grantsReady = computed(
@@ -86,6 +91,17 @@ export function usePipeline() {
   const taskPage = ref(1);
   const canList = computed(() => canReadTasks(catalog.value));
   const mode = ref<Mode>();
+  const organized = ref(false);
+  const applied = shallowRef<TaskFilter>({});
+  const labels = useTaskLabels();
+  const listPending = ref(false);
+  let ordinaryPage = 1;
+  const batch = useTaskBatch(
+    run,
+    () => (mode.value === 'batch' ? template.value : undefined),
+    refreshBatch,
+    () => organized.value,
+  );
   const channels = shallowRef<Channel[]>([]);
   const channelKey = ref<string>();
   const result = shallowRef<Preview>();
@@ -104,15 +120,25 @@ export function usePipeline() {
   let pending: AbortController | undefined;
   let trigger: HTMLElement | undefined;
   let active = true;
+  const pendingCanvas = computed(
+    () =>
+      mode.value === 'versions' &&
+      drafts.canvasOpen &&
+      drafts.dirty &&
+      !!drafts.pendingId,
+  );
   const [Drawer, drawer] = useVbenDrawer({
     closeIconPlacement: 'right',
     openAutoFocus: false,
-    onBeforeClose: () => !writing.value,
+    onBeforeClose: () =>
+      !writing.value && !drafts.publishedConflict && !pendingCanvas.value,
     onOpened() {
       if (document.activeElement?.closest('.panel')) return;
       if (mode.value)
         focusField(
           {
+            batch: 'batch-search',
+            labels: 'group',
             grant: 'userId',
             start: 'channel',
             review: 'refresh',
@@ -122,16 +148,25 @@ export function usePipeline() {
     },
     onClosed() {
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      else if (trigger) focusField('tasks-refresh');
       trigger = undefined;
     },
     onOpenChange(open) {
       if (!open && mode.value) {
+        const warning = batchExitWarning();
         cancel();
         clearPanel();
-        error.value = '';
+        error.value = warning;
       }
     },
   });
+  function discardPendingCanvas() {
+    if (busy.value || !pendingCanvas.value) return;
+    // Only an explicit confirmation may release the pending close guard.
+    drafts.clear();
+    void drawer.close();
+  }
+
   function focusField(field: string) {
     document.querySelector<HTMLElement>(`#pipeline-${field}`)?.focus();
   }
@@ -169,6 +204,9 @@ export function usePipeline() {
     invalidGrant.value = undefined;
     picker.clear();
     drafts.clear();
+    labels.edit();
+    listPending.value = false;
+    batch.clear();
   }
   function cancel() {
     pending?.abort();
@@ -177,7 +215,7 @@ export function usePipeline() {
     writing.value = false;
     drawer.unlock();
   }
-  function reset() {
+  function reset(keepPendingStarts = false) {
     cancel();
     clearPanel();
     void drawer.close();
@@ -188,6 +226,13 @@ export function usePipeline() {
     error.value = '';
     notice.value = '';
     submit.reset();
+    if (!keepPendingStarts) batch.clear(true);
+    clearOrganization();
+  }
+  function clearOrganization() {
+    organized.value = false;
+    applied.value = {};
+    ordinaryPage = 1;
   }
 
   // One user operation owns the page until its readback. Closing a read, navigating or changing session invalidates it.
@@ -209,8 +254,19 @@ export function usePipeline() {
       if (request.signal.aborted) return;
       const status = failureCode(error_);
       if (status === 401 || status === 403) {
-        reset();
-        error.value = $t('pipeline.denied');
+        const summary =
+          status === 403 && mode.value === 'batch'
+            ? batch.interrupted()
+            : undefined;
+        reset(!!summary);
+        error.value = [$t('pipeline.denied'), summary]
+          .filter(Boolean)
+          .join(' ');
+      } else if (mode.value === 'versions' && drafts.publishedConflict) {
+        // The published conflict has its own explicit discard action.
+        error.value = '';
+      } else if (mode.value === 'labels' && listPending.value) {
+        error.value = $t('pipeline.labels.listFailed');
       } else if (error_ instanceof OriginalError) {
         const reason =
           status === 409 ? 'pipeline.pending' : 'pipeline.unavailable';
@@ -235,12 +291,130 @@ export function usePipeline() {
       }
     }
   }
-  async function readTasks(page: number, signal: AbortSignal) {
-    const data = await getTasks(page, signal);
+  async function readTasks(
+    page: number,
+    signal: AbortSignal,
+    filter = applied.value,
+  ) {
+    const data = organized.value
+      ? await getOrganized(page, filter, signal)
+      : await getTasks(page, signal);
     signal.throwIfAborted();
+    const last = Math.max(1, Math.ceil(data.total / pageSize));
+    if (organized.value && page > last && data.items.length === 0) {
+      await readTasks(last, signal, filter);
+      return;
+    }
     tasks.value = data.items;
     taskTotal.value = data.total;
     taskPage.value = page;
+    applied.value = filter;
+  }
+
+  function invalidateBatchList() {
+    // Keep the page and filters, but never let the old revision seed an edit.
+    tasks.value = [];
+    taskTotal.value = 0;
+  }
+
+  function batchExitWarning() {
+    if (mode.value !== 'batch' || !organized.value) return '';
+    if (
+      batch.rows.some((row) => row.labelAttempted && row.stage === 'readFailed')
+    ) {
+      invalidateBatchList();
+      return $t('pipeline.batch.labelsPending');
+    }
+    return batch.listFailed ? $t('pipeline.batch.listFailed') : '';
+  }
+
+  async function refreshBatch(signal: AbortSignal) {
+    const page = organized.value ? taskPage.value : 1;
+    try {
+      await readTasks(page, signal);
+    } catch (error_) {
+      if (!signal.aborted && organized.value) invalidateBatchList();
+      throw error_;
+    }
+  }
+
+  function toggleOrganized() {
+    if (!canList.value || busy.value || mode.value) return undefined;
+    if (!organized.value) ordinaryPage = taskPage.value;
+    organized.value = !organized.value;
+    applied.value = {};
+    clearTasks();
+    return listTasks(organized.value ? 1 : ordinaryPage);
+  }
+
+  function filterTasks(filter: TaskFilter) {
+    if (!organized.value || !canList.value || mode.value || busy.value)
+      return undefined;
+    clearTasks();
+    applied.value = filter;
+    return listTasks(1);
+  }
+
+  async function refreshLabels(signal: AbortSignal) {
+    const taskId = labels.current?.taskId;
+    // If refreshing the filtered page fails, the write has already been
+    // verified. Only retry the read, never re-submit the old revision.
+    listPending.value = true;
+    await readTasks(taskPage.value, signal);
+    signal.throwIfAborted();
+    notice.value = $t(
+      tasks.value.some((row) => row.taskId === taskId)
+        ? 'pipeline.labels.saved'
+        : 'pipeline.labels.moved',
+    );
+    await finish();
+  }
+
+  function saveLabels() {
+    const row = labels.current;
+    if (
+      busy.value ||
+      mode.value !== 'labels' ||
+      !organized.value ||
+      !row ||
+      !canEditLabels(row) ||
+      listPending.value ||
+      !tasks.value.some(
+        (task) => task.taskId === row.taskId && canEditLabels(task),
+      )
+    )
+      return undefined;
+    const target = labels.prepare();
+    if (!target) return undefined;
+    return run(async (signal) => {
+      const saved = await labels.save(target, signal);
+      signal.throwIfAborted();
+      syncLabels();
+      if (saved) await refreshLabels(signal);
+    }, true);
+  }
+
+  function syncLabels() {
+    const fresh = labels.current;
+    if (fresh)
+      tasks.value = tasks.value.map((row) =>
+        row.taskId === fresh.taskId ? fresh : row,
+      );
+  }
+
+  function rereadLabels() {
+    if (
+      mode.value !== 'labels' ||
+      !organized.value ||
+      (!labels.pending && !listPending.value)
+    )
+      return undefined;
+    return run(async (signal) => {
+      const saved = listPending.value || (await labels.reconcile(signal));
+      signal.throwIfAborted();
+      syncLabels();
+      if (saved) await refreshLabels(signal);
+    }, true);
   }
   async function readGrants(item: Template, signal: AbortSignal) {
     const data = await getGrants(item.releaseId, signal);
@@ -254,6 +428,7 @@ export function usePipeline() {
     const data = await getCatalog(signal);
     signal.throwIfAborted();
     const preferred = expectedId ?? selectedRelease.value;
+    batch.retainAuthorized(data.items);
     catalog.value = data;
     selectedRelease.value =
       data.items.find((item) => item.releaseId === preferred)?.releaseId ??
@@ -270,6 +445,7 @@ export function usePipeline() {
       return;
     }
     if (canList.value) await readTasks(1, signal);
+    else clearOrganization();
     if (expectedId && expectedId !== item?.releaseId)
       throw new Error('Release not found in catalog');
   }
@@ -309,7 +485,18 @@ export function usePipeline() {
     if ((kind === 'grant' || kind === 'versions') && !catalog.value?.canManage)
       return undefined;
     if (kind === 'grant' && !grantsReady.value) return undefined;
-    if (kind === 'start' && !item.canUse) return undefined;
+    if ((kind === 'start' || kind === 'batch') && !item.canUse)
+      return undefined;
+    if (kind === 'labels') {
+      if (
+        !organized.value ||
+        !task ||
+        !tasks.value.includes(task) ||
+        !canEditLabels(task)
+      )
+        return undefined;
+      labels.edit(task);
+    }
     if (kind === 'review' && (!task?.canReview || !tasks.value.includes(task)))
       return undefined;
     trigger = event.currentTarget as HTMLElement;
@@ -325,9 +512,34 @@ export function usePipeline() {
   }
   function listDrafts(page: number) {
     const item = template.value;
-    if (!item) return undefined;
+    if (!item || drafts.publishedConflict) return undefined;
     return manage((signal) => drafts.list(page, item.releaseId, signal));
   }
+  async function openLiteFlow(event: Event) {
+    const item = template.value;
+    if (!item || !catalog.value?.canManage) return;
+    const loading = openPanel('versions', event);
+    const request = pending;
+    if (!loading || !request) return;
+    // viewRelease uses manage itself. Wait for the version list to release
+    // the page lock, then check the same panel and catalog are still active.
+    await loading;
+    if (
+      request.signal.aborted ||
+      error.value ||
+      mode.value !== 'versions' ||
+      !catalog.value?.canManage ||
+      template.value !== item ||
+      busy.value
+    )
+      return;
+    if (!drafts.versions.some((row) => row.releaseId === item.releaseId)) {
+      error.value = $t('pipeline.versions.missingRelease');
+      return;
+    }
+    await drafts.viewRelease(item.releaseId);
+  }
+
   function openDraft(id: string) {
     if (
       !drafts.items.some((row) => row.draftId === id) &&
@@ -336,14 +548,35 @@ export function usePipeline() {
       return undefined;
     return manage((signal) => drafts.open(id, signal));
   }
-  function createDraft(mode: DraftMode) {
-    return manage((signal) => drafts.create(mode, signal), true);
+  // A read-only canvas may show a different template or historical release.
+  // Viewing it must never retarget the selected current release.
+  const sourceMismatch = computed(() => {
+    const viewed = drafts.releaseCanvas;
+    const source = drafts.source;
+    return (
+      !!viewed && (!source?.current || viewed.releaseId !== source.releaseId)
+    );
+  });
+  const canCreateDraft = computed(
+    () =>
+      mode.value === 'versions' &&
+      !!catalog.value?.canManage &&
+      !busy.value &&
+      !drafts.draft &&
+      !drafts.pendingId &&
+      !!drafts.source?.current &&
+      !sourceMismatch.value,
+  );
+  function createDraft(kind: DraftMode) {
+    if (!canCreateDraft.value) return undefined;
+    return manage((signal) => drafts.create(kind, signal), true);
   }
   function commitDraft(action: DraftAction) {
+    if (drafts.publishedConflict) return undefined;
     if (action === 'save') {
       const invalid = drafts.validateFields();
       if (invalid) {
-        focusField(invalid);
+        if (invalid !== 'canvas') focusField(invalid);
         return undefined;
       }
     }
@@ -361,6 +594,9 @@ export function usePipeline() {
   function loadPanel() {
     const item = template.value;
     if (!item) return undefined;
+    if (mode.value === 'labels') return undefined;
+    if (mode.value === 'batch' && item.canUse)
+      return run((signal) => batch.load(item, signal));
     if (mode.value === 'versions') return listDrafts(1);
     if (mode.value === 'review') return listChanges(1);
     if (mode.value === 'grant')
@@ -409,6 +645,7 @@ export function usePipeline() {
       if (affectsSelf) {
         // A lost acknowledgement must not leave old task controls or review data visible.
         catalog.value = undefined;
+        clearOrganization();
         clearTasks();
         clearReview();
       }
@@ -539,11 +776,50 @@ export function usePipeline() {
       if (!signal.aborted) focusField('image');
     });
   }
+  // After an interrupted readback the previous save is locked. Bring the
+  // recovery action and its adjacent message into the drawer viewport.
   watch(
-    [() => auth.accessToken, currentSession],
+    () =>
+      mode.value === 'versions' &&
+      !busy.value &&
+      !!error.value &&
+      !!drafts.pendingId,
+    (retry) => {
+      if (!retry) return;
+      const button = document.querySelector<HTMLElement>(
+        '#pipeline-reread-draft',
+      );
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    },
+    { flush: 'post' },
+  );
+  const identity = [
+    () => auth.accessToken,
+    currentSession,
+    () => user.userInfo?.id ?? user.userInfo?.userId,
+  ] as const;
+  // Cancel old work synchronously even if the next login gets the same token.
+  // Only a token rotation within the same login may keep unresolved starts.
+  watch(
+    [...identity],
+    ([token, generation, account], [oldToken, oldGeneration, oldAccount]) => {
+      reset(
+        !!token &&
+          !!oldToken &&
+          account !== undefined &&
+          account !== null &&
+          oldAccount === account &&
+          generation === oldGeneration,
+      );
+    },
+    { flush: 'sync' },
+  );
+  // Wait for the current tick's login/logout mutations to settle before loading.
+  watch(
+    [...identity],
     ([token]) => {
-      reset();
-      if (token && active) void refresh();
+      if (token && active && user.userInfo) void refresh();
     },
     { immediate: true },
   );
@@ -570,13 +846,26 @@ export function usePipeline() {
     grants,
     grantsReady,
     drafts,
+    pendingCanvas,
+    discardPendingCanvas,
     selectRelease,
     listDrafts,
+    openLiteFlow,
     openDraft,
+    sourceMismatch,
+    canCreateDraft,
     createDraft,
     commitDraft,
     canList,
     taskPage,
+    organized,
+    toggleOrganized,
+    filterTasks,
+    batch,
+    labels,
+    saveLabels,
+    rereadLabels,
+    listPending,
     tasks,
     taskTotal,
     channelKey,

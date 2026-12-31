@@ -1,3 +1,6 @@
+import { canvas, canvasRecovery } from '../pipeline-canvas.mjs';
+import { orchestrate, organize, organizeReview } from '../pipeline-tasks.mjs';
+
 // Test helpers for the isolated VisionPipeline page. The broker provides every API response.
 export function pipelineControls({ page, expect, calls, release, width }) {
   const dialog = page.getByRole('dialog');
@@ -64,7 +67,105 @@ export function pipelineControls({ page, expect, calls, release, width }) {
   };
 }
 
+const flows = { canvas, canvasRecovery, orchestrate, organize, organizeReview };
+
+// The broker matches query subsets and can serve requests out of order. Check
+// the exact sequence and every query, including an explicit empty groupName.
+function orchestration(ctx) {
+  const { calls, expect, page, release, scenario, width } = ctx;
+  const controls = pipelineControls(ctx);
+  const { dialog, received, checkWidth } = controls;
+  const writes = new Set();
+  const queries = new Map();
+  let index = 0;
+  const last = (id) => {
+    const call = calls.findLast((c) => c.id === id);
+    expect(call, id).toBeDefined();
+    return call;
+  };
+  function write(id, body) {
+    const call = last(id);
+    expect(call.method).toBe('POST');
+    expect(call.body, id).toStrictEqual(body);
+    writes.add(call);
+    return call.body;
+  }
+  function filtered(id, filters, call = last(id)) {
+    expect(call.id).toBe(id);
+    expect(call.path).toBe('/api/api/v1/vision/pipeline-tasks/organized');
+    queries.set(call, filters);
+  }
+  function verify() {
+    received(...scenario.responses);
+    for (const call of calls) {
+      const paged =
+        /\/(?:pipeline-tasks|drafts|organized|events)$/.test(call.path) &&
+        call.method === 'GET';
+      expect(call.query, call.id).toStrictEqual(
+        paged ? { pageNum: '1', pageSize: '20', ...queries.get(call) } : {},
+      );
+      if (call.method === 'GET') expect(call.body).toBeUndefined();
+      else expect(writes.has(call), `Unchecked write ${call.id}`).toBe(true);
+    }
+  }
+  async function next(action) {
+    await ctx.step(scenario.steps[index++], async () => {
+      await action();
+      received(...scenario.responses.slice(0, calls.length));
+      if (index === scenario.steps.length) verify();
+    });
+  }
+  async function unlock(id, submit, count = 1) {
+    await expect
+      .poll(() => calls.filter((c) => c.id === id).length)
+      .toBe(count);
+    expect(calls.at(-1).id).toBe(id);
+    const pending = calls.length;
+    await page.keyboard.press('Escape');
+    if (width === 1440) await page.mouse.click(32, 240);
+    await expect(dialog).toBeVisible();
+    if (submit) await expect(submit).toBeDisabled();
+    await expect(
+      dialog.getByRole('button', { name: /^(取\s*消|返回任务)$/ }),
+    ).toBeDisabled();
+    expect(calls).toHaveLength(pending);
+    await release(id);
+  }
+  async function evidence(name, area = dialog) {
+    // A drawer's layout width is final before its entrance translation ends.
+    // Inspect the actual transition, then check the unmodified viewport bounds.
+    if (area === dialog) {
+      const moving = () =>
+        area.evaluate((el) =>
+          el
+            .getAnimations()
+            .some((animation) => animation.playState === 'running'),
+        );
+      ctx.measure(`${name} drawer moving before capture`, await moving());
+      await expect.poll(moving).toBe(false);
+    }
+    await checkWidth(area);
+    await checkWidth(page.locator('html'));
+    const box = await area.boundingBox();
+    expect(box).not.toBeNull();
+    ctx.measure(
+      `${name} fits width`,
+      box.x >= -1 && box.x + box.width <= width + 1,
+    );
+    expect(box.x).toBeGreaterThanOrEqual(-1);
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    // Large lists may legitimately scroll. Always retain the whole viewport.
+    await ctx.capture(name);
+  }
+  return { ...ctx, ...controls, next, write, filtered, last, unlock, evidence };
+}
+
 export async function run(ctx) {
+  const flow = flows[ctx.scenario.id];
+  if (flow) {
+    await flow(orchestration(ctx));
+    return;
+  }
   const { page, expect, scenario, step, capture, calls, readFixture } = ctx;
   const {
     button,
