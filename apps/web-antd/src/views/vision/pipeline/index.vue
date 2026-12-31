@@ -396,6 +396,7 @@ function updateField(field: Field, value: unknown) {
           v-for="task in tasks"
           :key="task.taskId"
           class="item grid gap-3"
+          :class="{ 'organized-controls': organized && task.canControl }"
           :data-testid="organized ? 'organized-task' : 'task'"
           :data-task-id="task.taskId"
           :data-release-id="task.releaseId"
@@ -1080,6 +1081,13 @@ function updateField(field: Field, value: unknown) {
 
 .item:first-of-type {
   margin-top: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  /* Leave the last Stop button clear of the floating back-to-top control. */
+  .organized-controls:last-of-type {
+    padding-block-end: 2rem;
+  }
 }
 
 .panel {
