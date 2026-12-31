@@ -123,7 +123,7 @@ export function usePipeline() {
   const [Drawer, drawer] = useVbenDrawer({
     closeIconPlacement: 'right',
     openAutoFocus: false,
-    onBeforeClose: () => !writing.value,
+    onBeforeClose: () => !writing.value && !drafts.publishedConflict,
     onOpened() {
       if (document.activeElement?.closest('.panel')) return;
       if (mode.value)
@@ -248,6 +248,9 @@ export function usePipeline() {
         error.value = [$t('pipeline.denied'), summary]
           .filter(Boolean)
           .join(' ');
+      } else if (mode.value === 'versions' && drafts.publishedConflict) {
+        // The published conflict has its own explicit discard action.
+        error.value = '';
       } else if (mode.value === 'labels' && listPending.value) {
         error.value = $t('pipeline.labels.listFailed');
       } else if (error_ instanceof OriginalError) {
@@ -482,7 +485,7 @@ export function usePipeline() {
   }
   function listDrafts(page: number) {
     const item = template.value;
-    if (!item) return undefined;
+    if (!item || drafts.publishedConflict) return undefined;
     return manage((signal) => drafts.list(page, item.releaseId, signal));
   }
   async function openLiteFlow(event: Event) {
@@ -542,6 +545,7 @@ export function usePipeline() {
     return manage((signal) => drafts.create(kind, signal), true);
   }
   function commitDraft(action: DraftAction) {
+    if (drafts.publishedConflict) return undefined;
     if (action === 'save') {
       const invalid = drafts.validateFields();
       if (invalid) {

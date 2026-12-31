@@ -874,7 +874,10 @@ function updateField(field: Field, value: unknown) {
       </div>
       <template #footer>
         <div class="actions">
-          <Button :disabled="writing" @click="drawer.close()">
+          <Button
+            :disabled="writing || drafts.publishedConflict"
+            @click="drawer.close()"
+          >
             {{
               $t(
                 mode === 'review' ||
@@ -896,7 +899,12 @@ function updateField(field: Field, value: unknown) {
           </Button>
           <template v-if="mode === 'versions' && drafts.draft">
             <Button
-              :disabled="busy || !!drafts.pendingId || drafts.canvasInteracting"
+              :disabled="
+                busy ||
+                !!drafts.pendingId ||
+                drafts.canvasInteracting ||
+                drafts.publishedConflict
+              "
               @click="listDrafts(drafts.page)"
             >
               {{ versionText('back') }}
