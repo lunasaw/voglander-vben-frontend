@@ -1,4 +1,9 @@
 import type {
+  DraftCanvas,
+  FlowDocument,
+  ReleaseCanvas,
+} from '#/api/vision/liteflow';
+import type {
   Draft,
   DraftAction,
   DraftMode,
@@ -10,6 +15,11 @@ import { computed, reactive, ref, shallowRef } from 'vue';
 
 import { ApiRequestError } from '#/api/request';
 import {
+  getDraftCanvas,
+  getReleaseCanvas,
+  saveCanvas,
+} from '#/api/vision/liteflow';
+import {
   createDraft,
   getDraft,
   getDrafts,
@@ -19,6 +29,9 @@ import {
   stableFingerprint,
   useIdempotentSubmit,
 } from '#/views/image/shared/idempotent-submit';
+
+import { complete, content, validGraph } from './liteflow/graph';
+import { useGraphEditor } from './liteflow/use-graph-editor';
 
 export function validDraftName(name: string) {
   // The wire limit counts Unicode code points, not UTF-16 code units.
@@ -69,12 +82,35 @@ interface PendingWrite {
   current: Draft;
   failure: unknown;
   input: Draft;
-  written: Draft | undefined;
+  written?: Draft;
+  graph?: FlowDocument;
+  saved?: DraftCanvas;
 }
 
 type Reload = (signal: AbortSignal, releaseId?: string) => Promise<void>;
 
-export function useTemplateDrafts(reload: Reload) {
+type Manage = (
+  job: (signal: AbortSignal) => Promise<void>,
+) => Promise<void> | undefined;
+
+function verifyGraph(row: Draft, graph: DraftCanvas) {
+  if (
+    !validGraph(graph) ||
+    graph.draftId !== row.draftId ||
+    graph.version !== row.version ||
+    graph.state !== row.state ||
+    graph.templateName !== row.templateName ||
+    graph.complete !== complete(graph) ||
+    (!graph.complete && row.state !== 'DRAFT') ||
+    (row.state === 'DRAFT' && !!row.trial) ||
+    graph.nodes.some(
+      (n) => n.id === 'person' && n.config.confidenceMin !== row.confidenceMin,
+    )
+  )
+    throw new Error('Unexpected canvas revision');
+}
+
+export function useTemplateDrafts(reload: Reload, manage?: Manage) {
   const submit = useIdempotentSubmit();
   const versions = shallowRef<TemplateVersion[]>([]);
   const items = shallowRef<Draft[]>([]);
@@ -87,8 +123,37 @@ export function useTemplateDrafts(reload: Reload) {
     ),
   );
   const draft = shallowRef<Draft>();
-  const name = ref('');
-  const threshold = ref<null | number>(null);
+  const editor = useGraphEditor();
+  const releaseCanvas = shallowRef<ReleaseCanvas>();
+  const canvasOpen = computed(() => !!editor.document || !!releaseCanvas.value);
+  const canvasInteracting = computed(() => editor.interacting);
+  const needsReload = ref(false);
+  // Keep a known gap across a return to the scalar form. A scalar save cannot add missing edges.
+  const incomplete = ref(false);
+  const activeAction = ref<DraftAction>();
+  const formName = ref('');
+  const formThreshold = ref<null | number>(null);
+  const name = computed({
+    get: () => editor.document?.templateName ?? formName.value,
+    set: (value: string) => {
+      if (editor.document) editor.rename(value);
+      else formName.value = value;
+      invalid.value = undefined;
+    },
+  });
+  const threshold = computed({
+    get: () => {
+      const detector = editor.document?.nodes.find((n) => n.id === 'person');
+      return detector
+        ? (detector.config.confidenceMin ?? null)
+        : formThreshold.value;
+    },
+    set: (value: null | number) => {
+      if (editor.document) editor.threshold('person', value);
+      else formThreshold.value = value;
+      invalid.value = undefined;
+    },
+  });
   const invalid = ref<'name' | 'threshold'>();
   const pendingId = ref('');
   // Keep the original comparison and local inputs until all required reads finish.
@@ -97,28 +162,113 @@ export function useTemplateDrafts(reload: Reload) {
   const dirty = computed(
     () =>
       !!draft.value &&
-      (name.value !== draft.value.templateName ||
-        threshold.value !== draft.value.confidenceMin),
+      (editor.document
+        ? editor.dirty
+        : name.value !== draft.value.templateName ||
+          threshold.value !== draft.value.confidenceMin),
+  );
+  const blockCommit = computed(
+    () =>
+      !!pendingId.value ||
+      needsReload.value ||
+      editor.interacting ||
+      (!editor.document && incomplete.value && !dirty.value) ||
+      (!!editor.document &&
+        (conflict.value ||
+          !editor.valid ||
+          (!dirty.value && !editor.complete))),
   );
   const canPublish = computed(
     () =>
       !dirty.value &&
       !conflict.value &&
-      !pendingId.value &&
+      !blockCommit.value &&
       draft.value?.state === 'TESTED' &&
       passedTrial(draft.value.trial),
   );
 
-  function edit(row?: Draft) {
+  function edit(row?: Draft, graph?: DraftCanvas) {
+    editor.reset(graph);
+    incomplete.value = graph?.complete === false;
+    releaseCanvas.value = undefined;
+    needsReload.value = false;
     draft.value = row;
-    name.value = row?.templateName ?? '';
-    threshold.value = row?.confidenceMin ?? null;
+    formName.value = row?.templateName ?? '';
+    formThreshold.value = row?.confidenceMin ?? null;
     pendingId.value = '';
     pendingWrite = undefined;
     invalid.value = undefined;
     conflict.value = false;
   }
+  function restore() {
+    if (editor.document) {
+      editor.reset(editor.baseline);
+      conflict.value = false;
+    }
+    formName.value = draft.value?.templateName ?? '';
+    formThreshold.value = draft.value?.confidenceMin ?? null;
+    invalid.value = undefined;
+  }
+  function closeCanvas() {
+    if (
+      pendingId.value ||
+      editor.interacting ||
+      dirty.value ||
+      conflict.value ||
+      needsReload.value
+    )
+      return;
+    editor.reset();
+    releaseCanvas.value = undefined;
+  }
+  function viewRelease(id: string) {
+    const row = versions.value.find((v) => v.releaseId === id);
+    if (!row || draft.value || pendingId.value) return undefined;
+    return manage?.(async (signal) => {
+      releaseCanvas.value = undefined;
+      const graph = await getReleaseCanvas(id, signal);
+      signal.throwIfAborted();
+      if (
+        graph.releaseId !== id ||
+        graph.revision !== row.revision ||
+        graph.templateName !== row.templateName ||
+        !validGraph(graph) ||
+        !graph.complete ||
+        !complete(graph) ||
+        graph.nodes.some(
+          (n) =>
+            n.id === 'person' && n.config.confidenceMin !== row.confidenceMin,
+        )
+      )
+        throw new Error('Unexpected release canvas');
+      releaseCanvas.value = graph;
+    });
+  }
+  function openCanvas() {
+    const current = draft.value;
+    if (
+      !current ||
+      pendingId.value ||
+      dirty.value ||
+      editor.interacting ||
+      (editor.document && conflict.value)
+    )
+      return undefined;
+    return manage?.(async (signal) => {
+      const reread = !!editor.document || needsReload.value;
+      needsReload.value = true;
+      const row = reread ? await read(current.draftId, signal) : current;
+      signal.throwIfAborted();
+      if (!sameDraft(row, current) || row.version < current.version)
+        throw new Error('Unexpected draft revision');
+      const graph = await getDraftCanvas(row.draftId, signal);
+      signal.throwIfAborted();
+      verifyGraph(row, graph);
+      edit(row, graph);
+    });
+  }
   function clear() {
+    activeAction.value = undefined;
     edit();
     items.value = [];
     versions.value = [];
@@ -215,7 +365,8 @@ export function useTemplateDrafts(reload: Reload) {
     if (
       !current ||
       current.state === 'PUBLISHED' ||
-      pendingId.value ||
+      activeAction.value ||
+      blockCommit.value ||
       (action !== 'save' && dirty.value) ||
       (action === 'save' && (validateFields() || threshold.value === null)) ||
       (action === 'trial' && current.state !== 'VALIDATED') ||
@@ -227,26 +378,40 @@ export function useTemplateDrafts(reload: Reload) {
       templateName: name.value,
       confidenceMin: threshold.value ?? current.confidenceMin,
     };
-    let written: Draft | undefined;
-    let failure: unknown;
+    activeAction.value = action;
     try {
-      written = await updateDraft(input, action, signal);
+      await writeDraft(
+        { action, current, input, graph: editor.document, failure: undefined },
+        signal,
+      );
+    } finally {
+      if (!signal.aborted) activeAction.value = undefined;
+    }
+  }
+
+  async function writeDraft(write: PendingWrite, signal: AbortSignal) {
+    const { input, action, current, graph } = write;
+    try {
+      if (graph && action === 'save')
+        write.saved = await saveCanvas(input, graph, signal);
+      else write.written = await updateDraft(input, action, signal);
     } catch (error) {
       signal.throwIfAborted();
       if (!(error instanceof ApiRequestError)) throw error;
       const code = error.meta.httpStatus;
       if (code && code !== 409 && code < 500) throw error;
       // Conflict, timeout or lost response. Reconcile by ID, never replay a write.
-      failure = error;
+      write.failure = error;
     }
     signal.throwIfAborted();
-    const write = { action, current, failure, input, written };
+
     pendingWrite = write;
     pendingId.value = current.draftId;
     const row = await read(current.draftId, signal);
     signal.throwIfAborted();
     const confirmed = await reconcile(row, write, signal);
-    if (!confirmed) throw failure ?? new Error('Draft changed during readback');
+    if (!confirmed)
+      throw write.failure ?? new Error('Draft changed during readback');
   }
 
   async function reconcile(
@@ -258,11 +423,26 @@ export function useTemplateDrafts(reload: Reload) {
     const { action, current, failure, input, written } = write;
     if (!sameDraft(current, row) || row.version < current.version)
       throw new Error('Unexpected revision');
+    // A matching name and threshold alone cannot identify topology or layout.
+    const graph = write.graph
+      ? await getDraftCanvas(row.draftId, signal)
+      : undefined;
+    signal.throwIfAborted();
+    if (graph) verifyGraph(row, graph);
+    let acknowledged: boolean;
+    if (write.saved) {
+      acknowledged =
+        stableFingerprint(write.saved) === stableFingerprint(graph);
+    } else if (written) {
+      acknowledged = stableFingerprint(written) === stableFingerprint(row);
+    } else {
+      acknowledged =
+        failure instanceof ApiRequestError && failure.meta.httpStatus !== 409;
+    }
     const confirmed =
-      (written
-        ? stableFingerprint(written) === stableFingerprint(row)
-        : failure instanceof ApiRequestError &&
-          failure.meta.httpStatus !== 409) &&
+      acknowledged &&
+      (!graph ||
+        stableFingerprint(content(graph)) === stableFingerprint(write.graph)) &&
       row.version === current.version + 1 &&
       row.templateName === input.templateName &&
       row.confidenceMin === input.confidenceMin &&
@@ -277,11 +457,34 @@ export function useTemplateDrafts(reload: Reload) {
           stableFingerprint(row.trial) === stableFingerprint(current.trial),
       }[action];
 
-    if (retry || action === 'publish' || row.state === 'PUBLISHED') {
+    if (
+      (retry && !graph) ||
+      action === 'publish' ||
+      row.state === 'PUBLISHED'
+    ) {
       await refreshRelease(row, signal);
       signal.throwIfAborted();
     }
-    edit(row);
+    if (graph && !confirmed && row.state !== 'PUBLISHED') {
+      draft.value = row;
+      formName.value = row.templateName;
+      formThreshold.value = row.confidenceMin;
+      editor.baseline = content(graph);
+      incomplete.value = !graph.complete;
+      pendingWrite = undefined;
+      pendingId.value = '';
+      conflict.value =
+        row.version !== current.version ||
+        (failure instanceof ApiRequestError && failure.meta.httpStatus === 409);
+      return false;
+    }
+    const keepGap =
+      !graph &&
+      incomplete.value &&
+      action === 'save' &&
+      (confirmed || row.version === current.version);
+    edit(row, graph);
+    if (keepGap) incomplete.value = true;
     if (!confirmed) {
       conflict.value =
         row.version !== current.version ||
@@ -295,6 +498,18 @@ export function useTemplateDrafts(reload: Reload) {
   }
 
   return reactive({
+    activeAction,
+    editor,
+    releaseCanvas,
+    canvasOpen,
+    canvasInteracting,
+    blockCommit,
+    needsReload,
+    incomplete,
+    openCanvas,
+    closeCanvas,
+    viewRelease,
+    restore,
     versions,
     items,
     page,
@@ -315,10 +530,7 @@ export function useTemplateDrafts(reload: Reload) {
     create,
     commit,
     validateFields,
-    restore: () => {
-      name.value = draft.value?.templateName ?? '';
-      threshold.value = draft.value?.confidenceMin ?? null;
-      invalid.value = undefined;
-    },
   });
 }
+
+export type TemplateDrafts = ReturnType<typeof useTemplateDrafts>;
