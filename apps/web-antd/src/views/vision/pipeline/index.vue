@@ -13,8 +13,6 @@ import {
   Card,
   Checkbox,
   Empty,
-  Input,
-  InputNumber,
   Pagination,
   Popconfirm,
   Select,
@@ -22,10 +20,16 @@ import {
 } from 'ant-design-vue';
 
 import { pageSize } from '#/api/vision/pipeline';
+import { canEditLabels, isOrganized } from '#/api/vision/pipeline-tasks';
 import { $t } from '#/locales';
 import { formatDateTime } from '#/views/image/shared/image-presentation';
 
+import LiteFlowDraftEditor from './liteflow/LiteFlowDraftEditor.vue';
+import LiteFlowReleaseViewer from './liteflow/LiteFlowReleaseViewer.vue';
 import { actionsFor, analysisOf, latestChange } from './presentation';
+import TaskBatchPanel from './TaskBatchPanel.vue';
+import TaskFilters from './TaskFilters.vue';
+import TaskLabelFields from './TaskLabelFields.vue';
 import { usePipeline } from './use-pipeline';
 
 const {
@@ -37,6 +41,7 @@ const {
   drafts,
   selectRelease,
   listDrafts,
+  openLiteFlow,
   openDraft,
   createDraft,
   commitDraft,
@@ -44,6 +49,14 @@ const {
   grantsReady,
   canList,
   taskPage,
+  organized,
+  toggleOrganized,
+  filterTasks,
+  batch,
+  labels,
+  saveLabels,
+  rereadLabels,
+  listPending,
   tasks,
   taskTotal,
   channelKey,
@@ -83,10 +96,24 @@ const {
   clearImage,
 } = usePipeline();
 
-function setThreshold(value: unknown) {
-  drafts.threshold = typeof value === 'number' ? value : null;
-  drafts.invalid = undefined;
-}
+const panels = {
+  batch: ['pipeline.batch.title', 'pipeline.batch.hint'],
+  grant: ['pipeline.grant', 'pipeline.grantHint'],
+  labels: ['pipeline.labels.edit', 'pipeline.labels.hint'],
+  review: ['pipeline.events', 'pipeline.eventsHint'],
+  start: ['pipeline.startTitle', 'pipeline.startHint'],
+  versions: ['pipeline.versions.title', 'pipeline.versions.hint'],
+} as const;
+const panel = computed(() => panels[mode.value ?? 'start']);
+const labelsLocked = computed(
+  () =>
+    busy.value ||
+    !!labels.pending ||
+    listPending.value ||
+    labels.conflict ||
+    !labels.current ||
+    !canEditLabels(labels.current),
+);
 
 function versionText(key: string) {
   return $t(`pipeline.versions.${key}`);
@@ -177,6 +204,30 @@ function updateField(field: Field, value: unknown) {
                   $t(template ? 'pipeline.published' : 'pipeline.unpublished')
                 }}
               </Tag>
+              <Button
+                v-if="catalog?.canManage && template"
+                type="link"
+                class="!inline-flex items-center gap-1.5 !px-0"
+                data-testid="liteflow-open"
+                :disabled="busy"
+                @click="openLiteFlow"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="2" />
+                  <path d="M6.5 10v4.5a3 3 0 0 0 3 3H14" />
+                  <rect x="14" y="14" width="7" height="7" rx="2" />
+                </svg>
+                {{ versionText('liteflow') }}
+              </Button>
             </div>
             <p class="hint">
               {{
@@ -207,6 +258,14 @@ function updateField(field: Field, value: unknown) {
               @click="openPanel('versions', $event)"
             >
               {{ versionText('title') }}
+            </Button>
+            <Button
+              v-if="template?.canUse"
+              :disabled="busy"
+              data-testid="batch-open"
+              @click="openPanel('batch', $event)"
+            >
+              {{ $t('pipeline.batch.title') }}
             </Button>
             <Button
               v-if="template?.canUse"
@@ -277,22 +336,70 @@ function updateField(field: Field, value: unknown) {
         </div>
       </Card>
 
-      <Card v-if="canList" size="small">
+      <Card
+        v-if="canList"
+        size="small"
+        :data-testid="organized ? 'organized-panel' : undefined"
+      >
         <div class="split">
-          <h2>{{ $t('pipeline.tasks') }}</h2>
-          <Button :disabled="busy" @click="listTasks(taskPage)">
-            {{ $t('pipeline.updateTasks') }}
-          </Button>
+          <div class="actions">
+            <h2>{{ $t('pipeline.tasks') }}</h2>
+            <Tag v-if="organized">{{ $t('pipeline.labels.title') }}</Tag>
+          </div>
+          <div class="actions">
+            <Button
+              :disabled="busy"
+              data-testid="organize-open"
+              :aria-pressed="organized"
+              @click="toggleOrganized"
+            >
+              {{
+                $t(
+                  organized
+                    ? 'pipeline.labels.normal'
+                    : 'pipeline.labels.title',
+                )
+              }}
+            </Button>
+            <Button
+              id="pipeline-tasks-refresh"
+              :disabled="busy"
+              @click="listTasks(taskPage)"
+            >
+              {{ $t('pipeline.updateTasks') }}
+            </Button>
+          </div>
         </div>
+        <template v-if="organized">
+          <TaskFilters
+            :busy="busy"
+            :releases="releaseOptions ?? []"
+            @query="filterTasks"
+          />
+          <p class="hint" role="status">
+            {{
+              busy
+                ? $t('pipeline.loading')
+                : $t('pipeline.labels.total', { count: taskTotal })
+            }}
+          </p>
+        </template>
         <Empty
           v-if="!tasks.length && !busy && !error"
-          :description="$t('pipeline.emptyTasks')"
+          :description="
+            $t(organized ? 'pipeline.labels.empty' : 'pipeline.emptyTasks')
+          "
         />
         <article
           v-for="task in tasks"
           :key="task.taskId"
           class="item grid gap-3"
-          data-testid="task"
+          :data-testid="organized ? 'organized-task' : 'task'"
+          :data-task-id="task.taskId"
+          :data-release-id="task.releaseId"
+          :data-label-version="
+            organized && isOrganized(task) ? task.labelVersion : undefined
+          "
         >
           <div class="split">
             <div class="actions">
@@ -311,8 +418,30 @@ function updateField(field: Field, value: unknown) {
             </div>
             <div class="hint flex flex-wrap gap-x-3">
               <span>{{ task.templateName }}</span>
+              <span v-if="organized">{{ task.releaseId }}</span>
               <span>{{ task.taskId }}</span>
             </div>
+          </div>
+          <div v-if="organized && isOrganized(task)" class="actions metadata">
+            <strong>{{
+              task.groupName || $t('pipeline.labels.ungrouped')
+            }}</strong>
+            <Tag v-for="tag in task.tags" :key="tag">{{ tag }}</Tag>
+            <span v-if="!task.tags.length" class="hint">{{
+              $t('pipeline.labels.noTags')
+            }}</span>
+            <Button
+              v-if="canEditLabels(task)"
+              type="link"
+              class="!px-0"
+              :disabled="busy"
+              @click="openPanel('labels', $event, task)"
+            >
+              {{ $t('pipeline.labels.edit') }}
+            </Button>
+            <span v-else class="hint">{{
+              $t('pipeline.labels.readOnly')
+            }}</span>
           </div>
           <div class="split">
             <div class="grid gap-1">
@@ -372,32 +501,18 @@ function updateField(field: Field, value: unknown) {
       </Card>
     </div>
     <Drawer
-      class="w-full max-w-[640px]"
+      :class="
+        mode === 'versions' && drafts.canvasOpen
+          ? 'w-full max-w-[1160px]'
+          : 'w-full max-w-[640px]'
+      "
       header-class="pipeline-header"
-      :title="
-        $t(
-          mode === 'grant'
-            ? 'pipeline.grant'
-            : mode === 'review'
-              ? 'pipeline.events'
-              : mode === 'versions'
-                ? 'pipeline.versions.title'
-                : 'pipeline.startTitle',
-        )
-      "
-      :description="
-        $t(
-          mode === 'grant'
-            ? 'pipeline.grantHint'
-            : mode === 'review'
-              ? 'pipeline.eventsHint'
-              : mode === 'versions'
-                ? 'pipeline.versions.hint'
-                : 'pipeline.startHint',
-        )
-      "
+      :title="$t(panel[0])"
+      :description="$t(panel[1])"
       :close-on-click-modal="!writing"
-      :close-on-press-escape="!writing"
+      :close-on-press-escape="
+        !writing && !(mode === 'versions' && drafts.canvasInteracting)
+      "
     >
       <div class="panel mx-1 my-3 sm:mx-3" :inert="writing">
         <div v-if="mode === 'grant'" class="panel">
@@ -459,146 +574,12 @@ function updateField(field: Field, value: unknown) {
           </fieldset>
         </div>
         <template v-else-if="mode === 'versions'">
-          <template v-if="drafts.draft">
-            <div>
-              <div class="actions">
-                <h3>{{ identity(drafts.draft) }}</h3>
-                <Tag
-                  v-if="!drafts.dirty"
-                  :color="
-                    drafts.draft.state === 'TRIAL_FAILED' ? 'error' : 'blue'
-                  "
-                  role="status"
-                >
-                  {{ versionText(drafts.draft.state) }}
-                </Tag>
-              </div>
-              <p class="hint">
-                {{ versionText('origin') }} · {{ drafts.draft.sourceReleaseId }}
-              </p>
-              <p class="hint">
-                {{
-                  $t('pipeline.versions.plugin', {
-                    version: drafts.draft.pluginVersion,
-                  })
-                }}
-              </p>
-            </div>
-            <Alert
-              v-if="drafts.conflict"
-              type="warning"
-              show-icon
-              :message="versionText('conflict')"
-            >
-              <template #description>
-                <div>
-                  {{ drafts.draft.templateName }} ·
-                  {{ drafts.draft.confidenceMin }}
-                </div>
-                <Button type="link" :disabled="busy" @click="drafts.restore">
-                  {{ versionText('restore') }}
-                </Button>
-              </template>
-            </Alert>
-            <div>
-              <label for="pipeline-name">{{ versionText('name') }}</label>
-              <Input
-                id="pipeline-name"
-                v-model:value="drafts.name"
-                :disabled="draftLocked"
-                :status="drafts.invalid === 'name' ? 'error' : undefined"
-                @change="drafts.invalid = undefined"
-              />
-              <p
-                v-if="drafts.invalid === 'name'"
-                class="mt-1 text-destructive"
-                role="alert"
-              >
-                {{ versionText('invalidName') }}
-              </p>
-            </div>
-            <div>
-              <label for="pipeline-threshold">{{
-                versionText('threshold')
-              }}</label>
-              <InputNumber
-                id="pipeline-threshold"
-                :value="drafts.threshold ?? undefined"
-                :step="0.01"
-                :disabled="draftLocked"
-                :status="drafts.invalid === 'threshold' ? 'error' : undefined"
-                @change="setThreshold"
-              />
-              <p
-                :class="
-                  drafts.invalid === 'threshold'
-                    ? 'mt-1 text-destructive'
-                    : 'hint'
-                "
-                :role="drafts.invalid === 'threshold' ? 'alert' : undefined"
-              >
-                {{ versionText('thresholdHint') }}
-              </p>
-            </div>
-            <p v-if="drafts.dirty" role="status">{{ versionText('dirty') }}</p>
-            <template v-else>
-              <p class="hint">{{ versionText('trialHint') }}</p>
-              <p
-                v-if="writing && drafts.draft.state === 'VALIDATED'"
-                role="status"
-              >
-                {{ versionText('trialBusy') }}
-              </p>
-              <template v-if="drafts.draft.trial">
-                <div>
-                  <h3>{{ versionText('events') }}</h3>
-                  <div
-                    v-for="(sample, index) in drafts.draft.trial.samples"
-                    :key="index"
-                    class="split item"
-                    data-testid="trial-sample"
-                  >
-                    <div>
-                      {{ index + 1 }} · {{ versionText(sample.sample) }}
-                    </div>
-                    <strong>{{ presence(sample.hasPerson) }}</strong>
-                    <span>{{
-                      $t('pipeline.confidence', {
-                        value: Math.round(sample.confidence * 100),
-                      })
-                    }}</span>
-                  </div>
-                  <strong>{{
-                    drafts.draft.trial.events
-                      .map((event) => versionText(event))
-                      .join(' → ') || $t('pipeline.noChanges')
-                  }}</strong>
-                </div>
-                <details class="digests">
-                  <summary>{{ versionText('proof') }}</summary>
-                  <dl class="mt-3 grid gap-2">
-                    <div
-                      v-for="(sample, index) in drafts.draft.trial.samples"
-                      :key="index"
-                    >
-                      <dt>
-                        {{ index + 1 }} · {{ versionText(sample.sample) }}
-                      </dt>
-                      <dd>{{ sample.sha256 }}</dd>
-                    </div>
-                    <div>
-                      <dt>{{ versionText('model') }}</dt>
-                      <dd>{{ drafts.draft.trial.modelSha256 }}</dd>
-                    </div>
-                    <div>
-                      <dt>{{ versionText('graph') }}</dt>
-                      <dd>{{ drafts.draft.trial.graphSha256 }}</dd>
-                    </div>
-                  </dl>
-                </details>
-              </template>
-            </template>
-          </template>
+          <LiteFlowDraftEditor
+            v-if="drafts.draft"
+            :drafts="drafts"
+            :locked="draftLocked"
+            :writing="writing"
+          />
           <template v-else-if="drafts.versions.length">
             <div>
               <label for="pipeline-source">{{ versionText('source') }}</label>
@@ -615,6 +596,7 @@ function updateField(field: Field, value: unknown) {
                 {{ drafts.source.confidenceMin }}
               </p>
             </div>
+            <LiteFlowReleaseViewer :drafts="drafts" :locked="draftLocked" />
             <div>
               <div class="actions">
                 <Button
@@ -671,6 +653,57 @@ function updateField(field: Field, value: unknown) {
           >
             {{ versionText('reread') }}
           </Button>
+        </template>
+        <TaskBatchPanel
+          v-else-if="mode === 'batch' && template"
+          :template="template"
+          :busy="busy"
+          :batch="batch"
+        />
+        <template v-else-if="mode === 'labels' && labels.current">
+          <div>
+            <h3>
+              {{ labels.current.deviceName || labels.current.deviceId }} /
+              {{ labels.current.channelName || labels.current.channelId }}
+            </h3>
+            <p class="hint">
+              {{ labels.current.templateName }} · {{ labels.current.releaseId }}
+            </p>
+            <p class="hint">{{ labels.current.taskId }}</p>
+          </div>
+          <Alert
+            v-if="labels.conflict"
+            :message="$t('pipeline.labels.conflict')"
+            show-icon
+            type="warning"
+            role="alert"
+          >
+            <template #description>
+              <p class="my-2">
+                {{ $t('pipeline.labels.latest') }} ·
+                {{
+                  labels.current.groupName || $t('pipeline.labels.ungrouped')
+                }}
+                <Tag v-for="tag in labels.current.tags" :key="tag">
+                  {{ tag }}
+                </Tag>
+              </p>
+              <Button :disabled="busy" @click="labels.restore">
+                {{ $t('pipeline.labels.restore') }}
+              </Button>
+            </template>
+          </Alert>
+          <TaskLabelFields :fields="labels.fields" :locked="labelsLocked" />
+          <Alert
+            v-if="labels.error"
+            type="warning"
+            show-icon
+            role="alert"
+            :message="labels.error"
+          />
+          <p v-if="!canEditLabels(labels.current)" class="hint">
+            {{ $t('pipeline.labels.readOnly') }}
+          </p>
         </template>
         <template v-else-if="mode === 'start'">
           <div>
@@ -816,6 +849,7 @@ function updateField(field: Field, value: unknown) {
             !busy &&
             ((mode === 'versions' && !drafts.versions.length) ||
               (mode === 'start' && !channelOptions.length) ||
+              (mode === 'batch' && !batch.choices.length) ||
               (mode === 'grant' &&
                 (!picker.options.userId.page ||
                   !picker.options.deviceId.page ||
@@ -830,7 +864,14 @@ function updateField(field: Field, value: unknown) {
       <template #footer>
         <div class="actions">
           <Button :disabled="writing" @click="drawer.close()">
-            {{ $t(mode === 'review' ? 'pipeline.back' : 'common.cancel') }}
+            {{
+              $t(
+                mode === 'review' ||
+                  (mode === 'batch' && batch.phase === 'results')
+                  ? 'pipeline.back'
+                  : 'common.cancel',
+              )
+            }}
           </Button>
           <Button
             v-if="mode === 'grant'"
@@ -843,14 +884,17 @@ function updateField(field: Field, value: unknown) {
             {{ $t('pipeline.save') }}
           </Button>
           <template v-if="mode === 'versions' && drafts.draft">
-            <Button :disabled="busy" @click="listDrafts(drafts.page)">
+            <Button
+              :disabled="busy || !!drafts.pendingId || drafts.canvasInteracting"
+              @click="listDrafts(drafts.page)"
+            >
               {{ versionText('back') }}
             </Button>
             <Button
               v-if="drafts.dirty"
               type="primary"
               :loading="writing"
-              :disabled="draftLocked"
+              :disabled="draftLocked || drafts.blockCommit"
               @click="commitDraft('save')"
             >
               {{ versionText('save') }}
@@ -860,7 +904,7 @@ function updateField(field: Field, value: unknown) {
                 v-if="drafts.draft.state === 'VALIDATED'"
                 type="primary"
                 :loading="writing"
-                :disabled="draftLocked"
+                :disabled="draftLocked || drafts.blockCommit"
                 @click="commitDraft('trial')"
               >
                 {{ versionText('trial') }}
@@ -869,7 +913,7 @@ function updateField(field: Field, value: unknown) {
                 v-else-if="!drafts.canPublish"
                 type="primary"
                 :loading="writing"
-                :disabled="draftLocked"
+                :disabled="draftLocked || drafts.blockCommit"
                 @click="commitDraft('validate')"
               >
                 {{
@@ -894,12 +938,72 @@ function updateField(field: Field, value: unknown) {
                 <Button
                   type="primary"
                   :loading="writing"
-                  :disabled="busy"
+                  :disabled="draftLocked || drafts.blockCommit"
                   data-testid="version-publish"
                 >
                   {{ versionText('publish') }}
                 </Button>
               </Popconfirm>
+            </template>
+          </template>
+          <template v-if="mode === 'labels'">
+            <Button
+              v-if="labels.pending || listPending"
+              type="primary"
+              :disabled="busy"
+              @click="rereadLabels"
+            >
+              {{ $t('pipeline.batch.reread') }}
+            </Button>
+            <Button
+              v-else
+              type="primary"
+              :disabled="labelsLocked"
+              :loading="writing"
+              data-testid="labels-save"
+              @click="saveLabels"
+            >
+              {{ $t('pipeline.labels.save') }}
+            </Button>
+          </template>
+          <template v-if="mode === 'batch'">
+            <Button
+              v-if="batch.phase === 'select'"
+              type="primary"
+              data-testid="batch-preview"
+              :disabled="busy || !batch.choices.length"
+              @click="batch.previewAll"
+            >
+              {{ $t('pipeline.batch.preview') }}
+            </Button>
+            <template v-else>
+              <Button
+                v-if="batch.phase === 'preview'"
+                :disabled="busy"
+                @click="batch.back"
+              >
+                {{ $t('pipeline.batch.back') }}
+              </Button>
+              <Button
+                v-if="
+                  batch.phase === 'preview' ||
+                  batch.ready.length ||
+                  batch.starting
+                "
+                type="primary"
+                data-testid="batch-start"
+                :disabled="busy || batch.previewPending || !batch.ready.length"
+                :loading="writing"
+                @click="batch.start"
+              >
+                {{
+                  batch.starting || batch.ready.length
+                    ? $t('pipeline.batch.start', {
+                        count: batch.starting || batch.ready.length,
+                      })
+                    : $t('pipeline.start')
+                }}
+              </Button>
             </template>
           </template>
           <template v-if="mode === 'start'">
@@ -982,15 +1086,12 @@ function updateField(field: Field, value: unknown) {
   width: 100%;
 }
 
-.digests summary {
-  cursor: pointer;
-}
-
-.digests dd {
-  margin: 0;
-  font-family: monospace;
-  font-size: 0.8125rem;
+.panel :deep(.ant-alert-description .ant-tag),
+.metadata :deep(.ant-tag) {
+  max-width: 100%;
+  margin-inline-end: 0;
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 h2,
