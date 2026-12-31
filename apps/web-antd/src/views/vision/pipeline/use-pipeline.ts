@@ -99,7 +99,8 @@ export function usePipeline() {
   const batch = useTaskBatch(
     run,
     () => (mode.value === 'batch' ? template.value : undefined),
-    (signal) => readTasks(organized.value ? taskPage.value : 1, signal),
+    refreshBatch,
+    () => organized.value,
   );
   const channels = shallowRef<Channel[]>([]);
   const channelKey = ref<string>();
@@ -144,9 +145,11 @@ export function usePipeline() {
     },
     onOpenChange(open) {
       if (!open && mode.value) {
+        const stale =
+          mode.value === 'batch' && batch.listFailed && organized.value;
         cancel();
         clearPanel();
-        error.value = '';
+        error.value = stale ? $t('pipeline.batch.listFailed') : '';
       }
     },
   });
@@ -198,7 +201,7 @@ export function usePipeline() {
     writing.value = false;
     drawer.unlock();
   }
-  function reset() {
+  function reset(keepPendingStarts = false) {
     cancel();
     clearPanel();
     void drawer.close();
@@ -209,7 +212,7 @@ export function usePipeline() {
     error.value = '';
     notice.value = '';
     submit.reset();
-    batch.clear(true);
+    if (!keepPendingStarts) batch.clear(true);
     clearOrganization();
   }
   function clearOrganization() {
@@ -237,8 +240,14 @@ export function usePipeline() {
       if (request.signal.aborted) return;
       const status = failureCode(error_);
       if (status === 401 || status === 403) {
-        reset();
-        error.value = $t('pipeline.denied');
+        const summary =
+          status === 403 && mode.value === 'batch'
+            ? batch.interrupted()
+            : undefined;
+        reset(!!summary);
+        error.value = [$t('pipeline.denied'), summary]
+          .filter(Boolean)
+          .join(' ');
       } else if (mode.value === 'labels' && listPending.value) {
         error.value = $t('pipeline.labels.listFailed');
       } else if (error_ instanceof OriginalError) {
@@ -283,6 +292,20 @@ export function usePipeline() {
     taskTotal.value = data.total;
     taskPage.value = page;
     applied.value = filter;
+  }
+
+  async function refreshBatch(signal: AbortSignal) {
+    const page = organized.value ? taskPage.value : 1;
+    try {
+      await readTasks(page, signal);
+    } catch (error_) {
+      // Keep the original paging and filter but discard stale editable rows.
+      if (!signal.aborted && organized.value) {
+        tasks.value = [];
+        taskTotal.value = 0;
+      }
+      throw error_;
+    }
   }
 
   function toggleOrganized() {
@@ -375,6 +398,7 @@ export function usePipeline() {
     const data = await getCatalog(signal);
     signal.throwIfAborted();
     const preferred = expectedId ?? selectedRelease.value;
+    batch.retainAuthorized(data.items);
     catalog.value = data;
     selectedRelease.value =
       data.items.find((item) => item.releaseId === preferred)?.releaseId ??
@@ -739,11 +763,32 @@ export function usePipeline() {
     },
     { flush: 'post' },
   );
+  const identity = [
+    () => auth.accessToken,
+    currentSession,
+    () => user.userInfo?.id ?? user.userInfo?.userId,
+  ] as const;
+  // Cancel old work synchronously even if the next login gets the same token.
+  // Only a token rotation within the same login may keep unresolved starts.
   watch(
-    [() => auth.accessToken, currentSession],
+    identity,
+    ([token, generation, account], [oldToken, oldGeneration, oldAccount]) => {
+      reset(
+        !!token &&
+          !!oldToken &&
+          account !== undefined &&
+          account !== null &&
+          oldAccount === account &&
+          generation === oldGeneration,
+      );
+    },
+    { flush: 'sync' },
+  );
+  // Wait for the current tick's login/logout mutations to settle before loading.
+  watch(
+    identity,
     ([token]) => {
-      reset();
-      if (token && active) void refresh();
+      if (token && active && user.userInfo) void refresh();
     },
     { immediate: true },
   );

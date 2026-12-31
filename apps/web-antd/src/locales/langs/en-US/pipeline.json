@@ -143,6 +143,7 @@
     "selected": "Selected · {count}",
     "hidden": "Your search hides {count} selected channels.",
     "listFailed": "Tasks accepted. The list could not be refreshed.",
+    "interrupted": "Accepted {accepted}, awaiting confirmation {pending}, access denied for 1, not processed {remaining}.",
     "noMatch": "No matching channels",
     "missing": "Select at least one online channel.",
     "optional": "Group and tags (optional)",

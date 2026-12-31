@@ -178,14 +178,15 @@ function updateField(field: Field, value: unknown) {
         :message="notice"
         role="status"
       />
-      <Card v-if="catalog?.canManage || canList" size="small">
+      <Card v-if="catalog?.canManage || canList" size="small" class="min-w-0">
         <div
           v-if="catalog && catalog.items.length > 1"
-          class="mb-3 grid min-w-0 gap-1"
+          class="mb-3 grid min-w-0 grid-cols-1 gap-1"
         >
           <label for="pipeline-release">{{ versionText('release') }}</label>
           <Select
             id="pipeline-release"
+            class="w-full min-w-0"
             :value="template?.releaseId"
             :options="releaseOptions"
             show-search

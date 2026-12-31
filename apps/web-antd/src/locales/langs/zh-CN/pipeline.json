@@ -143,6 +143,7 @@
     "selected": "已选 {count} 路",
     "hidden": "其中 {count} 路不在搜索结果中。",
     "listFailed": "任务已受理，列表刷新失败。",
+    "interrupted": "已受理 {accepted} 路，启动结果待确认 {pending} 路，权限失效 1 路，未处理 {remaining} 路。",
     "noMatch": "没有匹配的通道",
     "missing": "请至少选择一条在线通道。",
     "optional": "分组与标签（可选）",

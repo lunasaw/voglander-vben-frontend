@@ -64,6 +64,7 @@ export function useTaskBatch(
   run: Run,
   current: () => Template | undefined,
   refresh: (signal: AbortSignal) => Promise<void>,
+  organized: () => boolean,
 ) {
   const fields = useLabelFields();
   const choices = shallowRef<Choice[]>([]);
@@ -76,7 +77,7 @@ export function useTaskBatch(
   const error = ref('');
   // A lost acknowledgement may outlive the drawer. Keep only the key in
   // session memory, never a frame or task data from a previous selection.
-  const uncertain = new Map<string, string>();
+  const uncertain = new Map<string, { key: string; releaseId: string }>();
   let labels: TaskLabels | undefined;
 
   const visible = computed(() => {
@@ -123,6 +124,34 @@ export function useTaskBatch(
     if (resetKeys) uncertain.clear();
   }
 
+  // A channel rejection stops the sequence. Never expose names, IDs, frames
+  // or controls after denial. A list/catalog rejection has no active row and
+  // must invalidate the entire page, including all pending keys.
+  function interrupted() {
+    const denied = rows.value.find((row) =>
+      ['checking', 'previewing', 'saving', 'starting'].includes(row.stage),
+    );
+    if (!denied) return undefined;
+    uncertain.delete(stableFingerprint(denied.source));
+    const others = rows.value.filter((row) => row !== denied);
+    const accepted = others.filter((row) => row.taskId).length;
+    const pending = others.filter((row) => row.stage === 'unconfirmed').length;
+    return $t('pipeline.batch.interrupted', {
+      accepted,
+      pending,
+      remaining: others.length - accepted - pending,
+    });
+  }
+
+  function retainAuthorized(items: Template[]) {
+    const usable = new Set(
+      items.filter((item) => item.canUse).map((item) => item.releaseId),
+    );
+    for (const [source, entry] of uncertain) {
+      if (!usable.has(entry.releaseId)) uncertain.delete(source);
+    }
+  }
+
   async function load(item: Template, signal: AbortSignal) {
     if (!item.canUse) return;
     const data = await getChannels(item.releaseId, signal);
@@ -133,6 +162,15 @@ export function useTaskBatch(
     }));
     if (new Set(items.map((c) => c.key)).size !== items.length)
       throw new Error('Ambiguous channel');
+    const available = new Set(
+      items.map(({ deviceId, channelId }) =>
+        stableFingerprint({ releaseId: item.releaseId, deviceId, channelId }),
+      ),
+    );
+    for (const [source, entry] of uncertain) {
+      if (entry.releaseId === item.releaseId && !available.has(source))
+        uncertain.delete(source);
+    }
     releaseId.value = item.releaseId;
     choices.value = items;
   }
@@ -294,8 +332,8 @@ export function useTaskBatch(
       return;
     row.stage = 'starting';
     const fingerprint = stableFingerprint(row.source);
-    const key = uncertain.get(fingerprint) ?? crypto.randomUUID();
-    uncertain.set(fingerprint, key);
+    const key = uncertain.get(fingerprint)?.key ?? crypto.randomUUID();
+    uncertain.set(fingerprint, { key, releaseId: row.source.releaseId });
     try {
       const result = await createTask(row.source, key, signal);
       signal.throwIfAborted();
@@ -363,17 +401,25 @@ export function useTaskBatch(
     if (!valid(row)) return undefined;
     if (row.stage === 'previewFailed') return retryPreview(row);
     if (row.stage === 'unconfirmed') return start([row]);
-    if (row.stage === 'labelFailed')
-      return run((signal) => apply(row, signal), true);
-    if (row.stage === 'readFailed')
-      return run((signal) => check(row, signal), true);
-    return undefined;
+    if (row.stage !== 'labelFailed' && row.stage !== 'readFailed')
+      return undefined;
+    return run(async (signal) => {
+      const recover = row.stage === 'labelFailed' ? apply : check;
+      await recover(row, signal);
+      signal.throwIfAborted();
+      // A confirmed label change can move a task out of the active filter.
+      // Ordinary task lists do not include labels and need no extra read.
+      if (organized() && ['kept', 'saved'].includes(row.stage))
+        await updateList(signal);
+    }, true);
   }
 
   return reactive({
     fields,
     hidden,
     listFailed,
+    interrupted,
+    retainAuthorized,
     retryList: () =>
       allowed() && listFailed.value ? run(updateList) : undefined,
     loaded: computed(() => !!releaseId.value),
