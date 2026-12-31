@@ -1170,6 +1170,2767 @@
         "pageNum": "1",
         "pageSize": "20"
       }
+    },
+    "templatesAdminInitial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": true,
+          "items": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "intervalSeconds": 5,
+              "canUse": true,
+              "canReview": true
+            }
+          ]
+        }
+      }
+    },
+    "grantsInitial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "31",
+            "canUse": true,
+            "canReview": false
+          },
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "32",
+            "canUse": false,
+            "canReview": true
+          }
+        ]
+      }
+    },
+    "draftsCanvasInitial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "draftId": "vdraft_05050505050545058505050505050505",
+              "templateId": "builtin-person-presence",
+              "sourceReleaseId": "vrel_01010101010141018101010101010101",
+              "mode": "UPGRADE",
+              "templateName": "人员出现检测",
+              "revision": 2,
+              "version": 1,
+              "state": "DRAFT",
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ],
+          "total": 1,
+          "versions": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateId": "builtin-person-presence",
+              "templateName": "人员出现检测",
+              "revision": 1,
+              "current": true,
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ]
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "releaseCanvas": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "releaseId": "vrel_01010101010141018101010101010101",
+          "templateName": "人员出现检测",
+          "revision": 1,
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.65
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 784,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "draftUpgrade": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "人员出现检测",
+          "revision": 2,
+          "version": 1,
+          "state": "DRAFT",
+          "confidenceMin": 0.65,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvas": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "人员出现检测",
+          "version": 1,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.65
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 784,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "saveCanvas": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 2,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      },
+      "hold": true
+    },
+    "draftSaved": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 2,
+          "state": "DRAFT",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvasSaved": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 2,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "drafts": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "draftId": "vdraft_05050505050545058505050505050505",
+              "templateId": "builtin-person-presence",
+              "sourceReleaseId": "vrel_01010101010141018101010101010101",
+              "mode": "UPGRADE",
+              "templateName": "入口人员检测",
+              "revision": 2,
+              "version": 2,
+              "state": "DRAFT",
+              "confidenceMin": 0.75,
+              "pluginVersion": "1.0.0"
+            },
+            {
+              "draftId": "vdraft_04040404040444048404040404040404",
+              "templateId": "vtpl_03030303030343038303030303030303",
+              "sourceReleaseId": "vrel_01010101010141018101010101010101",
+              "mode": "COPY",
+              "templateName": "人员出现检测",
+              "revision": 1,
+              "version": 1,
+              "state": "DRAFT",
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ],
+          "total": 2,
+          "versions": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateId": "builtin-person-presence",
+              "templateName": "人员出现检测",
+              "revision": 1,
+              "current": true,
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ]
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "validateDraft": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/validate",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 3,
+          "state": "VALIDATED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftValidated": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 3,
+          "state": "VALIDATED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvasValidated": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 3,
+          "state": "VALIDATED",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "trialCanvasPassed": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/trial",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 4,
+          "state": "TESTED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0",
+          "trial": {
+            "passed": true,
+            "modelSha256": "dd7499f7f4cda079aecf18ccae4ababb37b637edbfe4954f63a8902571b57ca9",
+            "graphSha256": "bec7ad227408765119daf013a5f220bfc95915d206f76c49eebc8889935156ef",
+            "samples": [
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              },
+              {
+                "sample": "PERSON",
+                "sha256": "e43b8b6662f3f3d92559ca86829a346cfbbd594c781fe840f5d57b313e71bd7c",
+                "hasPerson": true,
+                "confidence": 0.91
+              },
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              }
+            ],
+            "events": ["APPEARED", "LEFT"]
+          }
+        }
+      }
+    },
+    "detailCanvasPassed": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 4,
+          "state": "TESTED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0",
+          "trial": {
+            "passed": true,
+            "modelSha256": "dd7499f7f4cda079aecf18ccae4ababb37b637edbfe4954f63a8902571b57ca9",
+            "graphSha256": "bec7ad227408765119daf013a5f220bfc95915d206f76c49eebc8889935156ef",
+            "samples": [
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              },
+              {
+                "sample": "PERSON",
+                "sha256": "e43b8b6662f3f3d92559ca86829a346cfbbd594c781fe840f5d57b313e71bd7c",
+                "hasPerson": true,
+                "confidence": 0.91
+              },
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              }
+            ],
+            "events": ["APPEARED", "LEFT"]
+          }
+        }
+      }
+    },
+    "draftCanvasPassed": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 4,
+          "state": "TESTED",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "publishCanvas": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/publish",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 5,
+          "state": "PUBLISHED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0",
+          "trial": {
+            "passed": true,
+            "modelSha256": "dd7499f7f4cda079aecf18ccae4ababb37b637edbfe4954f63a8902571b57ca9",
+            "graphSha256": "bec7ad227408765119daf013a5f220bfc95915d206f76c49eebc8889935156ef",
+            "samples": [
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              },
+              {
+                "sample": "PERSON",
+                "sha256": "e43b8b6662f3f3d92559ca86829a346cfbbd594c781fe840f5d57b313e71bd7c",
+                "hasPerson": true,
+                "confidence": 0.91
+              },
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              }
+            ],
+            "events": ["APPEARED", "LEFT"]
+          },
+          "publishedReleaseId": "vrel_02020202020242028202020202020202"
+        }
+      }
+    },
+    "detailCanvasPublished": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 5,
+          "state": "PUBLISHED",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0",
+          "trial": {
+            "passed": true,
+            "modelSha256": "dd7499f7f4cda079aecf18ccae4ababb37b637edbfe4954f63a8902571b57ca9",
+            "graphSha256": "bec7ad227408765119daf013a5f220bfc95915d206f76c49eebc8889935156ef",
+            "samples": [
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              },
+              {
+                "sample": "PERSON",
+                "sha256": "e43b8b6662f3f3d92559ca86829a346cfbbd594c781fe840f5d57b313e71bd7c",
+                "hasPerson": true,
+                "confidence": 0.91
+              },
+              {
+                "sample": "EMPTY",
+                "sha256": "481399713f38f8ddbbaf2915cd49802c13d3adb8edf6f7138858b9e4a51ea0bc",
+                "hasPerson": false,
+                "confidence": 0
+              }
+            ],
+            "events": ["APPEARED", "LEFT"]
+          },
+          "publishedReleaseId": "vrel_02020202020242028202020202020202"
+        }
+      }
+    },
+    "draftCanvasPublished": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 5,
+          "state": "PUBLISHED",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "templatesAdminFullV2": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": true,
+          "items": [
+            {
+              "releaseId": "vrel_02020202020242028202020202020202",
+              "templateName": "入口人员检测 v2",
+              "intervalSeconds": 5,
+              "canUse": true,
+              "canReview": true
+            },
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测（历史）",
+              "intervalSeconds": 5,
+              "canUse": false,
+              "canReview": true
+            }
+          ]
+        }
+      }
+    },
+    "grantsCanvasV2": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_02020202020242028202020202020202/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": []
+      }
+    },
+    "draftsCanvasPublished": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [],
+          "total": 0,
+          "versions": [
+            {
+              "releaseId": "vrel_02020202020242028202020202020202",
+              "templateId": "builtin-person-presence",
+              "templateName": "入口人员检测",
+              "revision": 2,
+              "current": true,
+              "confidenceMin": 0.75,
+              "pluginVersion": "1.0.0"
+            },
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateId": "builtin-person-presence",
+              "templateName": "人员出现检测",
+              "revision": 1,
+              "current": false,
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ]
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "releaseCanvasV2": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_02020202020242028202020202020202/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "releaseId": "vrel_02020202020242028202020202020202",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "copyCanvasV2": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_07070707070747078707070707070707",
+          "templateId": "vtpl_08080808080848088808080808080808",
+          "sourceReleaseId": "vrel_02020202020242028202020202020202",
+          "mode": "COPY",
+          "templateName": "入口人员检测",
+          "revision": 1,
+          "version": 1,
+          "state": "DRAFT",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "detailCanvasCopy": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_07070707070747078707070707070707/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_07070707070747078707070707070707",
+          "templateId": "vtpl_08080808080848088808080808080808",
+          "sourceReleaseId": "vrel_02020202020242028202020202020202",
+          "mode": "COPY",
+          "templateName": "入口人员检测",
+          "revision": 1,
+          "version": 1,
+          "state": "DRAFT",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvasCopy": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_07070707070747078707070707070707/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_07070707070747078707070707070707",
+          "templateName": "入口人员检测",
+          "version": 1,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "organizedStopped": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPED",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "clearLabels": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202",
+          "groupName": "",
+          "tags": [],
+          "labelVersion": 2
+        }
+      }
+    },
+    "organizedStoppedCleared": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPED",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 2,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveCanvasPartial": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "人员出现检测",
+          "version": 2,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.65
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 784,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            }
+          ],
+          "complete": false
+        }
+      }
+    },
+    "draft503": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "服务暂不可用"
+      }
+    },
+    "detailCanvasPartial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "人员出现检测",
+          "revision": 2,
+          "version": 2,
+          "state": "DRAFT",
+          "confidenceMin": 0.65,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvasPartial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "人员出现检测",
+          "version": 2,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.65
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 784,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            }
+          ],
+          "complete": false
+        }
+      }
+    },
+    "draftsCanvasPartial": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "draftId": "vdraft_05050505050545058505050505050505",
+              "templateId": "builtin-person-presence",
+              "sourceReleaseId": "vrel_01010101010141018101010101010101",
+              "mode": "UPGRADE",
+              "templateName": "人员出现检测",
+              "revision": 2,
+              "version": 2,
+              "state": "DRAFT",
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ],
+          "total": 1,
+          "versions": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateId": "builtin-person-presence",
+              "templateName": "人员出现检测",
+              "revision": 1,
+              "current": true,
+              "confidenceMin": 0.65,
+              "pluginVersion": "1.0.0"
+            }
+          ]
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveCanvas409": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 409,
+      "body": {
+        "code": 409,
+        "msg": "当前状态不允许该操作"
+      }
+    },
+    "detailCanvasRepaired": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/detail",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateId": "builtin-person-presence",
+          "sourceReleaseId": "vrel_01010101010141018101010101010101",
+          "mode": "UPGRADE",
+          "templateName": "入口人员检测",
+          "revision": 2,
+          "version": 3,
+          "state": "DRAFT",
+          "confidenceMin": 0.75,
+          "pluginVersion": "1.0.0"
+        }
+      }
+    },
+    "draftCanvasRepaired": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "draftId": "vdraft_05050505050545058505050505050505",
+          "templateName": "入口人员检测",
+          "version": 3,
+          "state": "DRAFT",
+          "nodes": [
+            {
+              "id": "snap",
+              "kind": "zlm.getSnap",
+              "x": 40,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "asset",
+              "kind": "image.asset.store",
+              "x": 288,
+              "y": 96,
+              "config": {}
+            },
+            {
+              "id": "person",
+              "kind": "yolo.person",
+              "x": 536,
+              "y": 160,
+              "config": {
+                "confidenceMin": 0.75
+              }
+            },
+            {
+              "id": "confidence",
+              "kind": "person.confidence",
+              "x": 784,
+              "y": 96,
+              "config": {
+                "confidenceMin": 0.85
+              }
+            },
+            {
+              "id": "publishEvent",
+              "kind": "event.reporter",
+              "x": 1032,
+              "y": 96,
+              "config": {}
+            }
+          ],
+          "edges": [
+            {
+              "from": "snap",
+              "fromPort": "frame",
+              "to": "asset",
+              "toPort": "frame"
+            },
+            {
+              "from": "asset",
+              "fromPort": "image",
+              "to": "person",
+              "toPort": "image"
+            },
+            {
+              "from": "person",
+              "fromPort": "result",
+              "to": "confidence",
+              "toPort": "result"
+            },
+            {
+              "from": "confidence",
+              "fromPort": "result",
+              "to": "publishEvent",
+              "toPort": "result"
+            }
+          ],
+          "complete": true
+        }
+      }
+    },
+    "draftCanvas403": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/drafts/vdraft_05050505050545058505050505050505/canvas",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "无权访问"
+      }
+    },
+    "templatesArrange": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "canManage": true,
+          "items": [
+            {
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "intervalSeconds": 5,
+              "canUse": true,
+              "canReview": true
+            },
+            {
+              "releaseId": "vrel_09090909090949098909090909090909",
+              "templateName": "园区夜间巡检",
+              "intervalSeconds": 5,
+              "canUse": true,
+              "canReview": true
+            }
+          ]
+        }
+      }
+    },
+    "grantsArrange": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "31",
+            "canUse": true,
+            "canReview": false
+          },
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "userId": "32",
+            "canUse": false,
+            "canReview": true
+          }
+        ]
+      }
+    },
+    "channelsArrange": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_01010101010141018101010101010101/channels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-A",
+            "channelId": "34020000001320000001",
+            "deviceName": "北站",
+            "channelName": "东门",
+            "online": true
+          },
+          {
+            "deviceId": "device-B",
+            "channelId": "34020000001320000002",
+            "deviceName": "南站",
+            "channelName": "西门",
+            "online": true
+          },
+          {
+            "deviceId": "device-B",
+            "channelId": "34020000001320000003",
+            "deviceName": "南站",
+            "channelName": "停车场",
+            "online": false
+          }
+        ]
+      }
+    },
+    "previewSecond": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/preview",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "observedTime": 1798610396000,
+          "hasPerson": false,
+          "elapsedMs": 91,
+          "confidence": 0,
+          "imageBase64": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDwhYvapViq0sXtT1irF1LE06pAsVTLF7VZWKpFi9qt1LHbTqldYqmWL2qysVSLFVOpY7adUgWL2qVYqtLF7VIsXtVOpY7adUrrF7VMsXtVlYvapFi9qt1LHbTqkCxe1SrFVpYvanrFVOpY7adU5JYvapViq0sXtT1irzHUsfldOqVFiqZYvarKxVIsXtXI6ljvp1SNYqmWL2qysVSLFXoOpY66dUqLF7VMsXtVlYvapFirjdSx306pGsXtUyxe1WVi9qkWL2r0XUsddOqVFiqZYvarKxVIsXtXG6ljvp1TlVi9qlWKrSxe1PWKsnUsflNOqQLFUyxe1WViqRYvardSx206pQWL2qZYvarKxe1SLFXiupY9KnVIFiqVYvarSxU9Yqp1LHbTqgsXtUyxe1WVi9qkWL2r33UsdFOqQLF7VKsVWli9qesVU6ljtp1Tkli9qlWKrSxe1PWKvMdSx+V06pUWKpli9qsrFUixe1cbqWO+nVKixe1TLF7VZWL2qRYq5HUsd9OqVFi9qmWKrKxe1SLF7VxupY9CnVHrF7VMsXtVlYvapFi9q+tdSxtTqlRYqmWL2qysVSLF7VxupY76dU//2Q=="
+        }
+      },
+      "hold": true
+    },
+    "grantsAlternate": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_09090909090949098909090909090909/grants",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": []
+      }
+    },
+    "channelsAlternate": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-templates/vrel_09090909090949098909090909090909/channels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": [
+          {
+            "deviceId": "device-B",
+            "channelId": "34020000001320000002",
+            "deviceName": "南站",
+            "channelName": "西门",
+            "online": true
+          }
+        ]
+      }
+    },
+    "startSecond": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_08080808080848088808080808080808"
+        }
+      }
+    },
+    "organizedSecondAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveLabels503": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_08080808080848088808080808080808/labels",
+      "status": 503,
+      "body": {
+        "code": 503,
+        "msg": "服务暂不可用"
+      }
+    },
+    "tasksArrangeAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedFirstAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveLabels": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202",
+          "groupName": "出入口",
+          "tags": ["重点", "夜班"],
+          "labelVersion": 1
+        }
+      },
+      "hold": true
+    },
+    "organizedFirstTaggedAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveLabelsSecond": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_08080808080848088808080808080808/labels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_08080808080848088808080808080808",
+          "groupName": "出入口",
+          "tags": ["重点", "夜班"],
+          "labelVersion": 1
+        }
+      }
+    },
+    "organizedSecondTaggedAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedReusedTagged": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedBothTaggedAccepted": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "ACCEPTED",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveLabels409": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 409,
+      "body": {
+        "code": 409,
+        "msg": "当前状态不允许该操作"
+      }
+    },
+    "organizedConflict": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "巡检组",
+              "tags": ["白班"],
+              "labelVersion": 2,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "tasksArrangeRunning": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              }
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organized": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedFirstTagged": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedTagged": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedSecond": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedEmpty": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "editLabels": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202",
+          "groupName": "南区",
+          "tags": ["夜班", "待复核"],
+          "labelVersion": 2
+        }
+      }
+    },
+    "organizedFirstEdited": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "南区",
+              "tags": ["夜班", "待复核"],
+              "labelVersion": 2,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedEdited": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "南区",
+              "tags": ["夜班", "待复核"],
+              "labelVersion": 2,
+              "canEditLabels": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "clearLabelsAfterEdit": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "taskId": "btask_vp_02020202020242028202020202020202",
+          "groupName": "",
+          "tags": [],
+          "labelVersion": 3
+        }
+      }
+    },
+    "organizedFirstClearedAfterEdit": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 3,
+              "canEditLabels": true
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "organizedClearedAfterEdit": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_08080808080848088808080808080808",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-B",
+              "channelId": "34020000001320000002",
+              "deviceName": "南站",
+              "channelName": "西门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610421000,
+              "hasPerson": false,
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 0,
+              "canEditLabels": true
+            },
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "RUNNING",
+              "health": "HEALTHY",
+              "canControl": true,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "",
+              "tags": [],
+              "labelVersion": 3,
+              "canEditLabels": true
+            }
+          ],
+          "total": 2
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
+    },
+    "saveLabels403": {
+      "method": "POST",
+      "path": "/api/api/v1/vision/pipeline-tasks/btask_vp_02020202020242028202020202020202/labels",
+      "status": 403,
+      "body": {
+        "code": 403,
+        "msg": "无权访问"
+      }
+    },
+    "organizedReview": {
+      "method": "GET",
+      "path": "/api/api/v1/vision/pipeline-tasks/organized",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "msg": "操作成功",
+        "data": {
+          "items": [
+            {
+              "taskId": "btask_vp_02020202020242028202020202020202",
+              "releaseId": "vrel_01010101010141018101010101010101",
+              "templateName": "人员出现检测",
+              "deviceId": "device-A",
+              "channelId": "34020000001320000001",
+              "deviceName": "北站",
+              "channelName": "东门",
+              "status": "STOPPED",
+              "health": "HEALTHY",
+              "canControl": false,
+              "canReview": true,
+              "lastAnalysisTime": 1798610420000,
+              "hasPerson": false,
+              "latestEvent": {
+                "taskId": "btask_vp_02020202020242028202020202020202",
+                "eventId": "ve_03030303-0303-3303-8303-030303030304",
+                "observedTime": 1798610420000,
+                "beforeHasPerson": true,
+                "afterHasPerson": false,
+                "evidenceStatus": "READY"
+              },
+              "groupName": "出入口",
+              "tags": ["重点", "夜班"],
+              "labelVersion": 1,
+              "canEditLabels": false
+            }
+          ],
+          "total": 1
+        }
+      },
+      "query": {
+        "pageNum": "1",
+        "pageSize": "20"
+      }
     }
   }
 }
