@@ -6,6 +6,10 @@
     "src/views/vision/pipeline/use-grant-picker.ts",
     "src/views/vision/pipeline/presentation.ts",
     "src/api/vision/pipeline.ts",
+    "src/api/vision/pipeline-tasks.ts",
+    "src/api/vision/liteflow.ts",
+    "src/locales/langs/zh-CN/liteflow.json",
+    "src/locales/langs/en-US/liteflow.json",
     "src/locales/langs/zh-CN/pipeline.json",
     "src/locales/langs/en-US/pipeline.json"
   ],
