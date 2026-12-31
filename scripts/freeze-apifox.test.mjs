@@ -508,6 +508,158 @@ test('historical releases remain visible without granting new starts', () => {
   ]);
 });
 
+const canvasRoute = `${itemRoute}/canvas`;
+const releasedCanvasRoute = `${templateRoute}/{releaseId}/canvas`;
+const organizedRoute = 'pipeline-tasks/organized';
+const labelsRoute = 'pipeline-tasks/{taskId}/labels';
+
+test('editable graphs accept only typed editor fields and preserve draft and release graphs', () => {
+  const { schema: input } = pipelineOperation('post', canvasRoute).requestBody;
+  assert.equal(input.additionalProperties, false);
+  assert.deepEqual(
+    new Set(input.required),
+    new Set(['edges', 'expectedVersion', 'nodes', 'templateName']),
+  );
+  const { nodes, edges } = input.properties;
+  assert.equal(nodes.maxItems, 5);
+  assert.equal(edges.maxItems, 4);
+  assert.equal(edges.items.additionalProperties, false);
+  const variants = nodes.items.oneOf;
+  assert.equal(variants.length, 5);
+  const read = (key) => versionSample(key, 'GET', canvasRoute);
+  const before = read('draftCanvas');
+  const after = read('draftCanvasSaved');
+  assert.deepEqual(after, versionSample('saveCanvas', 'POST', canvasRoute));
+  assert.equal(after.draftId, before.draftId);
+  assert.equal(after.version, before.version + 1);
+  assert.equal(after.complete, true);
+  assert.equal(read('draftCanvasPartial').complete, false);
+  assert.equal(read('draftCanvasEmpty').nodes.length, 0);
+  assert.equal(read('draftCanvasIsolated').complete, false);
+  assert.equal(read('draftCanvasRepaired').complete, true);
+  assert.equal(before.nodes.length, 4);
+  assert.equal(after.nodes.length, 5);
+  for (const node of after.nodes) {
+    const matches = variants.filter((v) =>
+      v.properties.id.enum.includes(node.id),
+    );
+    assert.equal(matches.length, 1);
+    const [model] = matches;
+    assert.equal(model.additionalProperties, false);
+    assert.equal(model.properties.config.additionalProperties, false);
+    checkFields(node, model, node.id);
+  }
+  assert.deepEqual(
+    after.edges.map((e) => e.from),
+    after.nodes.slice(0, -1).map((n) => n.id),
+  );
+  assert.deepEqual(
+    after.edges.map((e) => e.to),
+    after.nodes.slice(1).map((n) => n.id),
+  );
+  assert.ok(after.edges.every((e) => e.fromPort === e.toPort));
+  for (const [key, graph] of [
+    ['releaseCanvas', before],
+    ['releaseCanvasV2', after],
+  ]) {
+    const view = versionSample(key, 'GET', releasedCanvasRoute);
+    assert.deepEqual(view.nodes, graph.nodes);
+    assert.deepEqual(view.edges, graph.edges);
+  }
+});
+
+test('confidence filtering changes presence without losing the source score', () => {
+  const low = versionSample('previewLow', 'POST', 'pipeline-tasks/preview');
+  const filtered = versionSample(
+    'previewFiltered',
+    'POST',
+    'pipeline-tasks/preview',
+  );
+  assert.equal(low.hasPerson, true);
+  assert.equal(filtered.hasPerson, false);
+  assert.equal(filtered.confidence, low.confidence);
+  assert.equal(filtered.observedTime, low.observedTime);
+  const trial = (key) => versionSample(key, 'POST', `${itemRoute}/trial`);
+  const success = trial('trialCanvasPassed');
+  const failed = trial('trialCanvasFiltered');
+  assert.deepEqual(
+    success,
+    versionSample('detailCanvasPassed', 'GET', `${itemRoute}/detail`),
+  );
+  assert.deepEqual(
+    failed,
+    versionSample('detailCanvasFiltered', 'GET', `${itemRoute}/detail`),
+  );
+  assert.equal(success.state, 'TESTED');
+  assert.equal(failed.state, 'TRIAL_FAILED');
+  assert.notEqual(success.trial.graphSha256, failed.trial.graphSha256);
+  assert.equal(
+    success.trial.samples[1].confidence,
+    failed.trial.samples[1].confidence,
+  );
+  assert.equal(failed.trial.samples[1].hasPerson, false);
+  assert.deepEqual(failed.trial.events, []);
+  const release = versionSample(
+    'publishCanvas',
+    'POST',
+    `${itemRoute}/publish`,
+  );
+  assert.deepEqual(release.trial, success.trial);
+  assert.equal(
+    release.publishedReleaseId,
+    versionSample('releaseCanvasV2', 'GET', releasedCanvasRoute).releaseId,
+  );
+});
+
+test('task organization preserves selection, conditional label updates and review-only visibility', () => {
+  const { parameters } = pipelineOperation('get', organizedRoute);
+  assert.deepEqual(
+    new Set(parameters.query.map((p) => p.name)),
+    new Set(['groupName', 'pageNum', 'pageSize', 'releaseId', 'tag', 'taskId']),
+  );
+  const input = pipelineOperation('post', labelsRoute).requestBody.schema;
+  assert.equal(input.additionalProperties, false);
+  assert.equal(input.properties.expectedVersion.minimum, 0);
+  assert.equal(input.properties.tags.uniqueItems, true);
+  assert.equal(input.properties.tags.maxItems, 8);
+  const tasks = (key) => versionSample(key, 'GET', organizedRoute).items;
+  const [second, first] = tasks('organized');
+  assert.notEqual(first.taskId, second.taskId);
+  for (const [task, key] of [
+    [first, 'start'],
+    [second, 'startSecond'],
+  ]) {
+    assert.equal(
+      task.taskId,
+      versionSample(key, 'POST', 'pipeline-tasks').taskId,
+    );
+    assert.equal(task.labelVersion, 0);
+  }
+  for (const [write, read] of [
+    ['saveLabels', 'organizedFirstTagged'],
+    ['saveLabelsSecond', 'organizedSecondTagged'],
+    ['clearLabels', 'organizedFirstCleared'],
+  ]) {
+    const expected = versionSample(write, 'POST', labelsRoute);
+    const [actual] = tasks(read);
+    for (const key of ['taskId', 'groupName', 'tags', 'labelVersion'])
+      assert.deepEqual(actual[key], expected[key]);
+  }
+  const [cleared] = tasks('organizedFirstCleared');
+  assert.equal(cleared.tags.length, 0);
+  assert.equal(cleared.groupName, '');
+  assert.ok(
+    cleared.labelVersion > tasks('organizedFirstTagged')[0].labelVersion,
+  );
+  const [stopped] = tasks('organizedStopped');
+  const [review] = tasks('organizedReview');
+  assert.equal(stopped.canControl, false);
+  assert.equal(stopped.canEditLabels, true);
+  assert.equal(stopped.taskId, review.taskId);
+  assert.equal(review.canEditLabels, false);
+  assert.deepEqual(review.tags, stopped.tags);
+});
+
 test('vision pipeline examples retain required response headers', () => {
   for (const { id, path } of endpoints) {
     if (!path.startsWith('/api/v1/vision/pipeline-')) continue;
@@ -533,11 +685,20 @@ test('vision pipeline operations have formal examples for every declared status'
   const operations = endpoints.filter(({ path }) =>
     path.startsWith('/api/v1/vision/pipeline-'),
   );
-  const original = operations.filter(
+  const orchestration = new Set([
+    pipelineOperation('get', canvasRoute).id,
+    pipelineOperation('get', organizedRoute).id,
+    pipelineOperation('get', releasedCanvasRoute).id,
+    pipelineOperation('post', canvasRoute).id,
+    pipelineOperation('post', labelsRoute).id,
+  ]);
+  assert.equal(orchestration.size, 5);
+  const legacy = operations.filter(({ id }) => !orchestration.has(id));
+  const original = legacy.filter(
     ({ path }) => !path.startsWith('/api/v1/vision/pipeline-templates/drafts'),
   );
   assert.equal(original.length, 11);
-  assert.equal(operations.length - original.length, 7);
+  assert.equal(legacy.length - original.length, 7);
   for (const { id, path } of operations) {
     const { auth, responses } = spec.operations[id];
     assert.equal(auth, 'bearer', path);
