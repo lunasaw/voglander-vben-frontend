@@ -3,7 +3,7 @@ import type { BatchRow, TaskBatch } from './use-task-batch';
 
 import type { Template } from '#/api/vision/pipeline';
 
-import { watch } from 'vue';
+import { ref, watch } from 'vue';
 
 import { Alert, Button, Checkbox, Empty, Input, Tag } from 'ant-design-vue';
 
@@ -31,6 +31,32 @@ watch(
           : '#pipeline-batch-summary',
       )
       ?.focus();
+  },
+  { flush: 'post' },
+);
+
+// A failed refresh can be above the row being retried. Focus only once per
+// alert and move the drawer body, never the page underneath it.
+const refreshButton = ref<InstanceType<typeof Button>>();
+let focused = false;
+watch(
+  [refreshButton, () => props.busy],
+  ([control, busy]) => {
+    if (!control) {
+      focused = false;
+      return;
+    }
+    if (busy || focused) return;
+    const button: HTMLButtonElement = control.$el;
+    const alert = button.closest('[role="alert"]');
+    const body = alert?.closest<HTMLElement>('.overflow-y-auto');
+    if (!body || !alert) return;
+    focused = true;
+    button.focus({ preventScroll: true });
+    const box = alert.getBoundingClientRect();
+    const bounds = body.getBoundingClientRect();
+    if (box.top < bounds.top || box.bottom > bounds.bottom)
+      body.scrollTop += box.top - bounds.top - (bounds.height - box.height) / 2;
   },
   { flush: 'post' },
 );
@@ -154,7 +180,12 @@ function stateColor(row: BatchRow) {
         :message="$t('pipeline.batch.listFailed')"
       >
         <template #action>
-          <Button size="small" :disabled="busy" @click="batch.retryList">
+          <Button
+            ref="refreshButton"
+            size="small"
+            :disabled="busy"
+            @click="batch.retryList"
+          >
             {{ $t('pipeline.updateTasks') }}
           </Button>
         </template>
