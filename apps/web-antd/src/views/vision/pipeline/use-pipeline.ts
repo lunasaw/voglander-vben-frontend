@@ -494,8 +494,28 @@ export function usePipeline() {
       return undefined;
     return manage((signal) => drafts.open(id, signal));
   }
-  function createDraft(mode: DraftMode) {
-    return manage((signal) => drafts.create(mode, signal), true);
+  // A read-only canvas may show a different template or historical release.
+  // Viewing it must never retarget the selected current release.
+  const sourceMismatch = computed(() => {
+    const viewed = drafts.releaseCanvas;
+    const source = drafts.source;
+    return (
+      !!viewed && (!source?.current || viewed.releaseId !== source.releaseId)
+    );
+  });
+  const canCreateDraft = computed(
+    () =>
+      mode.value === 'versions' &&
+      !!catalog.value?.canManage &&
+      !busy.value &&
+      !drafts.draft &&
+      !drafts.pendingId &&
+      !!drafts.source?.current &&
+      !sourceMismatch.value,
+  );
+  function createDraft(kind: DraftMode) {
+    if (!canCreateDraft.value) return undefined;
+    return manage((signal) => drafts.create(kind, signal), true);
   }
   function commitDraft(action: DraftAction) {
     if (action === 'save') {
@@ -736,6 +756,8 @@ export function usePipeline() {
     listDrafts,
     openLiteFlow,
     openDraft,
+    sourceMismatch,
+    canCreateDraft,
     createDraft,
     commitDraft,
     canList,

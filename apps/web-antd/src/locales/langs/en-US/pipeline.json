@@ -186,6 +186,7 @@
     "source": "Source version",
     "copy": "Copy to a new template",
     "upgrade": "Upgrade this template",
+    "sourceMismatch": "Close the canvas to copy or upgrade the current release selected above.",
     "copyHint": "A copy creates a separate template. An upgrade adds a version to the same template. Both need new grants.",
     "list": "Unpublished drafts",
     "empty": "No unpublished drafts",

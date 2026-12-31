@@ -43,6 +43,8 @@ const {
   listDrafts,
   openLiteFlow,
   openDraft,
+  sourceMismatch,
+  canCreateDraft,
   createDraft,
   commitDraft,
   grants,
@@ -600,20 +602,26 @@ function updateField(field: Field, value: unknown) {
             <div>
               <div class="actions">
                 <Button
-                  :disabled="draftLocked || !drafts.source"
+                  :disabled="!canCreateDraft"
+                  aria-describedby="pipeline-source-hint"
                   type="primary"
                   @click="createDraft('COPY')"
                 >
                   {{ versionText('copy') }}
                 </Button>
                 <Button
-                  :disabled="draftLocked || !drafts.source"
+                  :disabled="!canCreateDraft"
+                  aria-describedby="pipeline-source-hint"
                   @click="createDraft('UPGRADE')"
                 >
                   {{ versionText('upgrade') }}
                 </Button>
               </div>
-              <p class="hint mt-2">{{ versionText('copyHint') }}</p>
+              <p id="pipeline-source-hint" role="status" class="hint mt-2">
+                {{
+                  versionText(sourceMismatch ? 'sourceMismatch' : 'copyHint')
+                }}
+              </p>
             </div>
             <div>
               <h3>{{ versionText('list') }}</h3>
