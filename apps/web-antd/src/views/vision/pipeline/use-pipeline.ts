@@ -775,7 +775,7 @@ export function usePipeline() {
   // Cancel old work synchronously even if the next login gets the same token.
   // Only a token rotation within the same login may keep unresolved starts.
   watch(
-    identity,
+    [...identity],
     ([token, generation, account], [oldToken, oldGeneration, oldAccount]) => {
       reset(
         !!token &&
@@ -790,7 +790,7 @@ export function usePipeline() {
   );
   // Wait for the current tick's login/logout mutations to settle before loading.
   watch(
-    identity,
+    [...identity],
     ([token]) => {
       if (token && active && user.userInfo) void refresh();
     },
