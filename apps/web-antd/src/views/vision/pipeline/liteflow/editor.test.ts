@@ -386,3 +386,110 @@ describe('unconfirmed graph writes', () => {
     expect(state.blockCommit).toBe(false);
   });
 });
+
+async function testedCanvas() {
+  request.mockReset();
+  const reload = vi.fn();
+  const state = useTemplateDrafts(reload, (job) => job(signal));
+  respond('detailCanvasPassed', 'draftCanvasPassed');
+  await state.open(first.draftId, signal);
+  await state.openCanvas();
+  expect(state.canPublish).toBe(true);
+  return { state, reload };
+}
+
+describe('a published revision during a canvas write', () => {
+  it('retains local content and history until explicit discard, then shows the verified release without posting again', async () => {
+    const { state, reload } = await testedCanvas();
+    const published = graph('draftCanvasPublished');
+    state.editor.move('person', 120, 320);
+    state.editor.threshold('confidence', 0.95);
+    state.name += ' (local)';
+    const local = state.editor.document;
+    respond('saveCanvas409', 'detailCanvasPublished', 'draftCanvasPublished');
+    await expect(state.commit('save', signal)).rejects.toThrow(
+      'Request failed',
+    );
+    expect(state.draft?.state).toBe('PUBLISHED');
+    expect(state.draft?.version).toBe(published.version);
+    expect(reload).toHaveBeenCalledWith(
+      signal,
+      state.draft?.publishedReleaseId,
+    );
+    expect(state.editor.document).toEqual(local);
+    expect(state.editor.baseline?.nodes).toEqual(published.nodes);
+    expect(state.editor.canUndo).toBe(true);
+    expect(state.conflict).toBe(true);
+    expect(state.publishedConflict).toBe(true);
+    expect(state.dirty).toBe(true);
+    expect(state.canPublish).toBe(false);
+    expect(state.saveLocked).toBe(true);
+    state.closeCanvas();
+    await state.openCanvas();
+    await state.list(1, '', signal);
+    await state.open(first.draftId, signal);
+    for (const action of ['save', 'validate', 'trial', 'publish'] as const)
+      await state.commit(action, signal);
+    expect(state.editor.document).toEqual(local);
+    state.restore();
+    expect(state.editor.document?.nodes).toEqual(published.nodes);
+    expect(state.name).toBe(published.templateName);
+    expect(state.editor.canUndo).toBe(false);
+    expect(state.conflict).toBe(false);
+    expect(state.publishedConflict).toBe(false);
+    expect(state.dirty).toBe(false);
+    expect(state.canPublish).toBe(false);
+    await state.commit('save', signal);
+    expect(request.mock.calls.map(([, config]) => config.method)).toEqual([
+      'GET',
+      'GET',
+      'POST',
+      'GET',
+      'GET',
+    ]);
+  });
+
+  it('keeps local edits through interrupted readback and removes them on a permission reset', async () => {
+    const { state } = await testedCanvas();
+    state.editor.disconnect('person', 'confidence');
+    const local = state.editor.document;
+    respond('saveCanvas409', 'detailCanvasPublished', 'draftCanvas503');
+    await expect(state.commit('save', signal)).rejects.toThrow(
+      'Request failed',
+    );
+    expect(state.pendingId).toBe(first.draftId);
+    expect(state.editor.document).toEqual(local);
+    respond('detailCanvasPublished', 'draftCanvasPublished');
+    await state.open(state.pendingId, signal);
+    expect(state.pendingId).toBe('');
+    expect(state.editor.document).toEqual(local);
+    expect(state.publishedConflict).toBe(true);
+    expect(
+      request.mock.calls.filter(([, config]) => config.method === 'POST'),
+    ).toHaveLength(1);
+    state.clear();
+    expect(state.draft).toBeUndefined();
+    expect(state.editor.document).toBeUndefined();
+    expect(state.editor.baseline).toBeUndefined();
+    expect(state.editor.canUndo).toBe(false);
+    expect(state.publishedConflict).toBe(false);
+    expect(state.dirty).toBe(false);
+  });
+
+  it.each(['publishCanvas', 'publishDraft503'])(
+    'does not flag an own publish confirmed by matching readback after %s',
+    async (key) => {
+      const { state } = await testedCanvas();
+      respond(key, 'detailCanvasPublished', 'draftCanvasPublished');
+      await state.commit('publish', signal);
+      expect(state.draft?.state).toBe('PUBLISHED');
+      expect(state.conflict).toBe(false);
+      expect(state.dirty).toBe(false);
+      expect(state.publishedConflict).toBe(false);
+      expect(state.canPublish).toBe(false);
+      expect(
+        request.mock.calls.filter(([, config]) => config.method === 'POST'),
+      ).toHaveLength(1);
+    },
+  );
+});

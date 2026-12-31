@@ -168,6 +168,13 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
         : name.value !== draft.value.templateName ||
           threshold.value !== draft.value.confidenceMin),
   );
+  const publishedConflict = computed(
+    () =>
+      draft.value?.state === 'PUBLISHED' &&
+      !!editor.document &&
+      conflict.value &&
+      dirty.value,
+  );
   // A draft with invalid parameters can still request local validation.
   // Network writes and the execution actions require a valid graph.
   const saveLocked = computed(
@@ -285,6 +292,7 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
   }
 
   async function list(number: number, selected: string, signal: AbortSignal) {
+    if (publishedConflict.value) return;
     const data = await getDrafts(number, signal);
     signal.throwIfAborted();
     edit();
@@ -319,6 +327,7 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
   }
 
   async function open(id: string, signal: AbortSignal) {
+    if (publishedConflict.value) return;
     const row = await read(id, signal);
     signal.throwIfAborted();
     const retry = pendingId.value === id;
@@ -448,10 +457,12 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
       acknowledged =
         failure instanceof ApiRequestError && failure.meta.httpStatus !== 409;
     }
+    const sameGraph =
+      !graph ||
+      stableFingerprint(content(graph)) === stableFingerprint(write.graph);
     const confirmed =
       acknowledged &&
-      (!graph ||
-        stableFingerprint(content(graph)) === stableFingerprint(write.graph)) &&
+      sameGraph &&
       row.version === current.version + 1 &&
       row.templateName === input.templateName &&
       row.confidenceMin === input.confidenceMin &&
@@ -474,7 +485,13 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
       await refreshRelease(row, signal);
       signal.throwIfAborted();
     }
-    if (graph && !confirmed && row.state !== 'PUBLISHED') {
+    // A concurrent publication locks writes. Keep unsaved content and its
+    // undo history until the user explicitly loads the verified remote graph.
+    if (
+      graph &&
+      !confirmed &&
+      (row.state !== 'PUBLISHED' || (editor.dirty && !sameGraph))
+    ) {
       draft.value = row;
       formName.value = row.templateName;
       formThreshold.value = row.confidenceMin;
@@ -533,6 +550,7 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
     dirty,
     canPublish,
     conflict,
+    publishedConflict,
     pendingId,
     invalid,
     clear,

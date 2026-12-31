@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TemplateDrafts } from '../use-template-drafts';
 
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 import { ArrowLeft, LayoutGrid, RotateCw } from '@vben/icons';
 
@@ -26,6 +26,14 @@ const showProof = computed(
 );
 const openButton = ref<InstanceType<typeof Button>>();
 const graphRegion = ref<HTMLElement>();
+const publishedNotice = ref<HTMLElement>();
+watch(
+  () => state.publishedConflict && !props.writing,
+  (visible) => {
+    if (visible) publishedNotice.value?.focus();
+  },
+  { flush: 'post' },
+);
 const name = computed({
   get: () => state.name,
   set: (value: string) => {
@@ -45,10 +53,12 @@ function close() {
   void nextTick(() => openButton.value?.$el?.focus());
 }
 function restore() {
+  const published = state.publishedConflict;
   state.restore();
-  void nextTick(() =>
-    document.querySelector<HTMLElement>('#pipeline-name')?.focus(),
-  );
+  void nextTick(() => {
+    if (published) graphRegion.value?.focus();
+    else document.querySelector<HTMLElement>('#pipeline-name')?.focus();
+  });
 }
 </script>
 
@@ -57,7 +67,10 @@ function restore() {
     <div class="split">
       <div>
         <div class="actions">
-          <h3>
+          <h3 v-if="state.publishedConflict">
+            {{ $t('liteflow.localCanvas') }}
+          </h3>
+          <h3 v-else>
             {{
               $t('pipeline.versions.identity', {
                 mode: versionText(row.mode),
@@ -120,12 +133,28 @@ function restore() {
       v-if="state.conflict"
       type="warning"
       show-icon
-      :message="versionText('conflict')"
+      :message="
+        state.publishedConflict
+          ? $t('liteflow.publishedConflict', {
+              revision: row.revision,
+              version: row.version,
+            })
+          : versionText('conflict')
+      "
       data-testid="lf-conflict"
     >
       <template #description>
-        <div>{{ row.templateName }} · {{ row.confidenceMin }}</div>
-        <p v-if="graph">
+        <div
+          v-if="state.publishedConflict"
+          ref="publishedNotice"
+          tabindex="-1"
+          class="published-notice"
+        >
+          <div>{{ row.templateName }} · {{ row.publishedReleaseId }}</div>
+          <p role="status">{{ $t('liteflow.unsaved') }}</p>
+        </div>
+        <div v-else>{{ row.templateName }} · {{ row.confidenceMin }}</div>
+        <p v-if="graph && !state.publishedConflict">
           {{
             $t('liteflow.remote', {
               version: row.version,
@@ -134,14 +163,23 @@ function restore() {
             })
           }}
         </p>
-        <p v-else class="hint">{{ $t('liteflow.check') }}</p>
+        <p v-else-if="!graph" class="hint">{{ $t('liteflow.check') }}</p>
         <Button
           type="link"
           data-testid="lf-restore"
-          :disabled="locked || state.canvasInteracting"
+          :disabled="
+            writing ||
+            !!state.pendingId ||
+            state.canvasInteracting ||
+            (locked && !state.publishedConflict)
+          "
           @click="restore"
         >
-          {{ versionText('restore') }}
+          {{
+            state.publishedConflict
+              ? $t('liteflow.discardAndView')
+              : versionText('restore')
+          }}
         </Button>
       </template>
     </Alert>
@@ -193,7 +231,10 @@ function restore() {
         {{ versionText('thresholdHint') }}
       </p>
     </div>
-    <div v-if="state.dirty && !state.pendingId" class="split">
+    <div
+      v-if="state.dirty && !state.pendingId && !state.publishedConflict"
+      class="split"
+    >
       <p role="status">
         {{ versionText('dirty') }} {{ $t('liteflow.discardHint') }}
       </p>
@@ -322,6 +363,11 @@ label {
   scroll-margin-block: 1rem;
 }
 
+.published-notice {
+  overflow-wrap: anywhere;
+}
+
+.published-notice:focus-visible,
 .graph-region:focus-visible {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
