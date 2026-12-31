@@ -154,7 +154,8 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
       invalid.value = undefined;
     },
   });
-  const invalid = ref<'name' | 'threshold'>();
+  const invalid = ref<'canvas' | 'name' | 'threshold'>();
+  const validationAttempt = ref(0);
   const pendingId = ref('');
   // Keep the original comparison and local inputs until all required reads finish.
   let pendingWrite: PendingWrite | undefined;
@@ -167,16 +168,21 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
         : name.value !== draft.value.templateName ||
           threshold.value !== draft.value.confidenceMin),
   );
-  const blockCommit = computed(
+  // A draft with invalid parameters can still request local validation.
+  // Network writes and the execution actions require a valid graph.
+  const saveLocked = computed(
     () =>
       !!pendingId.value ||
       needsReload.value ||
       editor.interacting ||
+      (!!editor.document && conflict.value),
+  );
+  const blockCommit = computed(
+    () =>
+      saveLocked.value ||
       (!editor.document && incomplete.value && !dirty.value) ||
       (!!editor.document &&
-        (conflict.value ||
-          !editor.valid ||
-          (!dirty.value && !editor.complete))),
+        (!editor.valid || (!dirty.value && !editor.complete))),
   );
   const canPublish = computed(
     () =>
@@ -350,7 +356,10 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
     const value = threshold.value;
     invalid.value = undefined;
     if (!validDraftName(name.value)) invalid.value = 'name';
-    else if (
+    else if (editor.document && !editor.valid) {
+      invalid.value = 'canvas';
+      validationAttempt.value += 1;
+    } else if (
       value === null ||
       !Number.isFinite(value) ||
       value < 0 ||
@@ -503,6 +512,8 @@ export function useTemplateDrafts(reload: Reload, manage?: Manage) {
     releaseCanvas,
     canvasOpen,
     canvasInteracting,
+    saveLocked,
+    validationAttempt,
     blockCommit,
     needsReload,
     incomplete,

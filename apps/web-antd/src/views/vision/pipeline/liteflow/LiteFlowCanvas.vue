@@ -58,6 +58,7 @@ const props = defineProps<{
   editor?: GraphEditor;
   locked: boolean;
   pluginVersion?: string;
+  validationAttempt?: number;
 }>();
 
 const icon = {
@@ -119,6 +120,15 @@ function select(id: NodeId) {
   selectedEdge.value = undefined;
   notice.value = '';
 }
+function focusInvalid() {
+  const node = invalidNode.value;
+  if (!node || !editable.value) return;
+  select(node.id);
+  void nextTick(() =>
+    document.querySelector<HTMLElement>(`#${inputId.value}`)?.focus(),
+  );
+}
+watch(() => props.validationAttempt, focusInvalid);
 function selectEdge(edge: FlowEdge) {
   cancel();
   selectedEdge.value = edge;
@@ -625,6 +635,10 @@ const lines = computed(() =>
           }}</label>
           <InputNumber
             :id="inputId"
+            :aria-invalid="!validThreshold(active.config.confidenceMin)"
+            :aria-describedby="
+              invalidNode?.id === active.id ? `${uid }-error` : undefined
+            "
             :value="active.config.confidenceMin"
             :step="0.01"
             :disabled="!editable"
@@ -649,17 +663,17 @@ const lines = computed(() =>
           }}</span>
       </Button>
     </div>
-    <button
+    <div
       v-if="invalidNode"
-      type="button"
+      :id="`${uid }-error`"
+      role="alert"
       class="invalid error"
-      @click="
-        select(invalidNode.id);
-        focusNode(invalidNode.id);
-      "
     >
-      {{ title(invalidNode.id) }} · {{ $t('pipeline.versions.thresholdHint') }}
-    </button>
+      <button type="button" @click="focusInvalid">
+        {{ title(invalidNode.id) }} ·
+        {{ $t('pipeline.versions.thresholdHint') }}
+      </button>
+    </div>
   </section>
 </template>
 

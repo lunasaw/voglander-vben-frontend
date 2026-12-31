@@ -902,7 +902,7 @@ function updateField(field: Field, value: unknown) {
               v-if="drafts.dirty"
               type="primary"
               :loading="writing"
-              :disabled="draftLocked || drafts.blockCommit"
+              :disabled="draftLocked || drafts.saveLocked"
               @click="commitDraft('save')"
             >
               {{ versionText('save') }}

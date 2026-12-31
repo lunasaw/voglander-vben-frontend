@@ -521,7 +521,7 @@ export function usePipeline() {
     if (action === 'save') {
       const invalid = drafts.validateFields();
       if (invalid) {
-        focusField(invalid);
+        if (invalid !== 'canvas') focusField(invalid);
         return undefined;
       }
     }

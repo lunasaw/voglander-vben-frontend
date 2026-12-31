@@ -168,6 +168,7 @@ function restore() {
     <div v-if="graph" ref="graphRegion" tabindex="-1" class="graph-region">
       <LiteFlowCanvas
         :document="graph"
+        :validation-attempt="state.validationAttempt"
         :editor="row.state === 'PUBLISHED' ? undefined : state.editor"
         :locked="locked || state.needsReload"
         :plugin-version="row.pluginVersion"

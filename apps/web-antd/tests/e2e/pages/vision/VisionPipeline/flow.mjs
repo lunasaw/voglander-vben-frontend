@@ -132,6 +132,18 @@ function orchestration(ctx) {
     await release(id);
   }
   async function evidence(name, area = dialog) {
+    // A drawer's layout width is final before its entrance translation ends.
+    // Inspect the actual transition, then check the unmodified viewport bounds.
+    if (area === dialog) {
+      const moving = () =>
+        area.evaluate((el) =>
+          el
+            .getAnimations()
+            .some((animation) => animation.playState === 'running'),
+        );
+      ctx.measure(`${name} drawer moving before capture`, await moving());
+      await expect.poll(moving).toBe(false);
+    }
     await checkWidth(area);
     await checkWidth(page.locator('html'));
     const box = await area.boundingBox();
