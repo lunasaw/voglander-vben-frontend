@@ -120,10 +120,18 @@ export function usePipeline() {
   let pending: AbortController | undefined;
   let trigger: HTMLElement | undefined;
   let active = true;
+  const pendingCanvas = computed(
+    () =>
+      mode.value === 'versions' &&
+      drafts.canvasOpen &&
+      drafts.dirty &&
+      !!drafts.pendingId,
+  );
   const [Drawer, drawer] = useVbenDrawer({
     closeIconPlacement: 'right',
     openAutoFocus: false,
-    onBeforeClose: () => !writing.value && !drafts.publishedConflict,
+    onBeforeClose: () =>
+      !writing.value && !drafts.publishedConflict && !pendingCanvas.value,
     onOpened() {
       if (document.activeElement?.closest('.panel')) return;
       if (mode.value)
@@ -145,14 +153,20 @@ export function usePipeline() {
     },
     onOpenChange(open) {
       if (!open && mode.value) {
-        const stale =
-          mode.value === 'batch' && batch.listFailed && organized.value;
+        const warning = batchExitWarning();
         cancel();
         clearPanel();
-        error.value = stale ? $t('pipeline.batch.listFailed') : '';
+        error.value = warning;
       }
     },
   });
+  function discardPendingCanvas() {
+    if (busy.value || !pendingCanvas.value) return;
+    // Only an explicit confirmation may release the pending close guard.
+    drafts.clear();
+    void drawer.close();
+  }
+
   function focusField(field: string) {
     document.querySelector<HTMLElement>(`#pipeline-${field}`)?.focus();
   }
@@ -297,16 +311,29 @@ export function usePipeline() {
     applied.value = filter;
   }
 
+  function invalidateBatchList() {
+    // Keep the page and filters, but never let the old revision seed an edit.
+    tasks.value = [];
+    taskTotal.value = 0;
+  }
+
+  function batchExitWarning() {
+    if (mode.value !== 'batch' || !organized.value) return '';
+    if (
+      batch.rows.some((row) => row.labelAttempted && row.stage === 'readFailed')
+    ) {
+      invalidateBatchList();
+      return $t('pipeline.batch.labelsPending');
+    }
+    return batch.listFailed ? $t('pipeline.batch.listFailed') : '';
+  }
+
   async function refreshBatch(signal: AbortSignal) {
     const page = organized.value ? taskPage.value : 1;
     try {
       await readTasks(page, signal);
     } catch (error_) {
-      // Keep the original paging and filter but discard stale editable rows.
-      if (!signal.aborted && organized.value) {
-        tasks.value = [];
-        taskTotal.value = 0;
-      }
+      if (!signal.aborted && organized.value) invalidateBatchList();
       throw error_;
     }
   }
@@ -819,6 +846,8 @@ export function usePipeline() {
     grants,
     grantsReady,
     drafts,
+    pendingCanvas,
+    discardPendingCanvas,
     selectRelease,
     listDrafts,
     openLiteFlow,

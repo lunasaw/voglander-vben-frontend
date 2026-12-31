@@ -143,6 +143,7 @@
     "selected": "已选 {count} 路",
     "hidden": "其中 {count} 路不在搜索结果中。",
     "listFailed": "任务已受理，列表刷新失败。",
+    "labelsPending": "标签写入结果待确认，请刷新任务查看最新分组和标签。",
     "interrupted": "已受理 {accepted} 路，启动结果待确认 {pending} 路，权限失效 1 路，未处理 {remaining} 路。",
     "noMatch": "没有匹配的通道",
     "missing": "请至少选择一条在线通道。",
@@ -179,6 +180,9 @@
     }
   },
   "versions": {
+    "discardPending": "放弃本地画布修改并关闭？",
+    "discardClose": "放弃并关闭",
+    "keepChecking": "继续核对",
     "liteflow": "LiteFlow 插件编排",
     "missingRelease": "此发布版已不在版本列表中。请关闭抽屉并刷新页面。",
     "title": "模板版本",

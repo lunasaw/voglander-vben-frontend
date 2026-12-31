@@ -39,6 +39,8 @@ const {
   catalog,
   template,
   drafts,
+  pendingCanvas,
+  discardPendingCanvas,
   selectRelease,
   listDrafts,
   openLiteFlow,
@@ -513,9 +515,14 @@ function updateField(field: Field, value: unknown) {
       header-class="pipeline-header"
       :title="$t(panel[0])"
       :description="$t(panel[1])"
-      :close-on-click-modal="!writing"
+      :close-on-click-modal="
+        !writing && !pendingCanvas && !drafts.publishedConflict
+      "
       :close-on-press-escape="
-        !writing && !(mode === 'versions' && drafts.canvasInteracting)
+        !writing &&
+        !pendingCanvas &&
+        !drafts.publishedConflict &&
+        !(mode === 'versions' && drafts.canvasInteracting)
       "
     >
       <div class="panel mx-1 my-3 sm:mx-3" :inert="writing">
@@ -874,7 +881,21 @@ function updateField(field: Field, value: unknown) {
       </div>
       <template #footer>
         <div class="actions">
+          <Popconfirm
+            v-if="pendingCanvas"
+            :title="versionText('discardPending')"
+            :ok-text="versionText('discardClose')"
+            :cancel-text="versionText('keepChecking')"
+            :disabled="busy"
+            :overlay-style="{ maxWidth: 'min(340px, 94vw)' }"
+            @confirm="discardPendingCanvas"
+          >
+            <Button data-testid="lf-cancel-pending" :disabled="busy">
+              {{ $t('common.cancel') }}
+            </Button>
+          </Popconfirm>
           <Button
+            v-else
             :disabled="writing || drafts.publishedConflict"
             @click="drawer.close()"
           >

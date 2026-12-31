@@ -143,6 +143,7 @@
     "selected": "Selected · {count}",
     "hidden": "Your search hides {count} selected channels.",
     "listFailed": "Tasks accepted. The list could not be refreshed.",
+    "labelsPending": "Label changes are unconfirmed. Refresh tasks to see the latest group and tags.",
     "interrupted": "Accepted {accepted}, awaiting confirmation {pending}, access denied for 1, not processed {remaining}.",
     "noMatch": "No matching channels",
     "missing": "Select at least one online channel.",
@@ -179,6 +180,9 @@
     }
   },
   "versions": {
+    "discardPending": "Discard local canvas changes and close?",
+    "discardClose": "Discard and close",
+    "keepChecking": "Keep checking",
     "liteflow": "LiteFlow plugin editor",
     "missingRelease": "This release is no longer listed. Close the panel and refresh the page.",
     "title": "Template versions",
