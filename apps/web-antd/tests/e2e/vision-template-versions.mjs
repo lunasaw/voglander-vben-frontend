@@ -1,5 +1,8 @@
 // Isolated, dual-viewport VisionPipeline checks using the same build, login, broker and
 // frozen responses as the registered P0 cases. The original page fixtures remain intact.
+// Run without options for the 10 template cases, or with --recovery for the
+// ten #567 conflict, authorization and label cases. Both modes accept
+// --dry-run or --case <scenario>, and keep their own reports and screenshots.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +18,7 @@ import { digest, inspectPages, viewports } from './page-suite.mjs';
 import { accessCases } from './pages/access.mjs';
 import { launchOptions, runCase } from './pages/runtime.mjs';
 import { pipelineControls } from './pages/vision/VisionPipeline/flow.mjs';
+import { recoveryJobs } from './vision-pipeline-recovery.mjs';
 
 process.umask(0o077);
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -142,6 +146,67 @@ for (const action of ['PAUSE', 'RESUME', 'STOP'])
     'control',
   );
 
+// Capture first so a clipped control is still visible in the failure report.
+// A page shell may hide overflow even when document.scrollWidth looks normal.
+async function checkReleaseLayout({ page, expect, measure, width }, id) {
+  const picker = page
+    .locator('.ant-select')
+    .filter({ has: page.locator('#pipeline-release') });
+  const template = page.locator('.ant-card').filter({ has: picker });
+  const tasks = page.getByTestId('task');
+  const actions = page.getByTestId('organize-open');
+  const list = page.locator('.ant-card').filter({ has: actions });
+  const targets = [
+    ['document', page.locator('html')],
+    ['release', picker],
+    ['template', template],
+    ['task-list', list],
+    ['organize', actions],
+    ['start', page.getByRole('button', { name: '新建检测任务', exact: true })],
+    ['batch', page.getByTestId('batch-open')],
+  ];
+  if (id === 'version-switch') targets.push(['task', tasks.first()]);
+  else
+    targets.push([
+      'authorize',
+      page.getByRole('button', { name: '添加授权', exact: true }),
+    ]);
+  const overflow = [];
+  for (const [name, element] of targets) {
+    await expect(element).toBeVisible();
+    const bounds = await element.evaluate((el) => {
+      const { left, right } = el.getBoundingClientRect();
+      let end = window.innerWidth;
+      let start = 0;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (getComputedStyle(p).overflowX === 'visible') continue;
+        const x = p.getBoundingClientRect().left + p.clientLeft;
+        start = Math.max(start, x);
+        end = Math.min(end, x + p.clientWidth);
+      }
+      return {
+        left,
+        right,
+        start,
+        end,
+        excess: el.scrollWidth - el.clientWidth,
+      };
+    });
+    for (const [key, value] of Object.entries(bounds))
+      measure(`${name}-${key}`, value);
+    if (
+      bounds.left < bounds.start - 1 ||
+      bounds.right > Math.min(width, bounds.end) + 1 ||
+      bounds.excess > 1
+    )
+      overflow.push(name);
+  }
+  expect(
+    overflow,
+    `Horizontally clipped at ${width}px: ${overflow.join(', ')}`,
+  ).toEqual([]);
+}
+
 const jobs = [];
 function scene(id, role, sequence, steps, check) {
   const login = target.cases.find((c) => c.id === role);
@@ -242,6 +307,8 @@ function scene(id, role, sequence, steps, check) {
             });
         }
         await ctx.capture(id);
+        if (id === 'version-grants' || id === 'version-switch')
+          await checkReleaseLayout(ctx, id);
       });
     await check({
       ...ctx,
@@ -722,19 +789,29 @@ assert.equal(plan.length, 20);
 for (const { scenario } of jobs)
   for (const id of scenario.responses) assert.ok(responses[id], id);
 const args = process.argv.slice(2);
+const recovery = args[0] === '--recovery';
+if (recovery) args.shift();
+const scenarios = recovery ? recoveryJobs(snapshot, target) : jobs;
+const scope = recovery
+  ? scenarios.flatMap((job) => viewports.map((view) => ({ ...job, ...view })))
+  : plan;
+if (recovery) {
+  assert.equal(new Set(scenarios.map((j) => j.scenario.id)).size, 10);
+  assert.equal(scope.length, 20);
+}
 assert.ok(
   args.length === 0 ||
     (args.length === 1 && args[0] === '--dry-run') ||
     (args.length === 2 &&
       args[0] === '--case' &&
-      jobs.some((j) => j.scenario.id === args[1])),
-  'Run the version suite, --dry-run or --case <scenario>',
+      scenarios.some((j) => j.scenario.id === args[1])),
+  'Run [--recovery] [--dry-run | --case <scenario>]',
 );
 const selected =
-  args[0] === '--case' ? plan.filter((j) => j.scenario.id === args[1]) : plan;
+  args[0] === '--case' ? scope.filter((j) => j.scenario.id === args[1]) : scope;
 process.stdout.write(`VisionPipeline: ${selected.length} viewport cases\n`);
 if (args[0] === '--dry-run') {
-  for (const { scenario } of jobs)
+  for (const { scenario } of scenarios)
     process.stdout.write(
       `${scenario.id} ${scenario.responses.length} requests\n`,
     );
@@ -745,7 +822,9 @@ if (args[0] === '--dry-run') {
 async function runSuite() {
   const source = currentSource(root);
   const { dist, ...build } = prepareBuild(root, reports, source);
-  const dir = mkdtempSync(join(reports, 'vision-versions-'));
+  const dir = mkdtempSync(
+    join(reports, recovery ? 'vision-recovery-' : 'vision-versions-'),
+  );
   process.stdout.write(`Report: ${dir}\n`);
   const browser = await chromium.launch(launchOptions);
   try {
@@ -755,6 +834,13 @@ async function runSuite() {
       apifox: snapshot.source,
       inputSha256: suite.inputSha256,
       scriptSha256: digest(readFileSync(import.meta.filename)),
+      ...(recovery && {
+        recoverySha256: digest(
+          readFileSync(
+            new URL('vision-pipeline-recovery.mjs', import.meta.url),
+          ),
+        ),
+      }),
       rendering: renderingInfo(browser, launchOptions, suite.shared),
       results: [],
     };
