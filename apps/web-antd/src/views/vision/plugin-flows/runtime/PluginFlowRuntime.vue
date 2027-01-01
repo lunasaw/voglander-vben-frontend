@@ -22,6 +22,12 @@ import {
 import { $t } from '#/locales';
 import { formatDateTime } from '#/views/image/shared/image-presentation';
 
+import {
+  displayGraph,
+  height as nodeHeight,
+  width as nodeWidth,
+  wireRoute,
+} from '../designer/layout';
 import { nodeName, stateColor } from './flow-selection';
 import { useFlowRuntime } from './use-flow-runtime';
 
@@ -128,26 +134,21 @@ const placeholder = computed(() => {
   return filtered.value ? 'noMatch' : 'empty';
 });
 
+// Match the editor's folded grid and port direction, including manual moves.
 const layout = computed(() => {
-  const positioned = new Map(nodes.value.map((n) => [n.id, n]));
-  const edges = detail.value?.graph.edges.flatMap((e) => {
+  const graph = detail.value && displayGraph(detail.value.graph);
+  const items = graph?.nodes ?? [];
+  const positioned = new Map(items.map((n) => [n.id, n]));
+  const edges = graph?.edges.flatMap((e) => {
     const from = positioned.get(e.from);
     const to = positioned.get(e.to);
-    if (!from || !to) return [];
-    const x = from.x + 180;
-    const end = to.x;
-    const bend = Math.max(20, Math.abs(end - x) / 2);
-    return [
-      {
-        id: from.id,
-        path: `M ${x} ${from.y + 30} C ${x + bend} ${from.y + 30}, ${end - bend} ${to.y + 30}, ${end} ${to.y + 30}`,
-      },
-    ];
+    return from && to ? [{ id: from.id, path: wireRoute(from, to).path }] : [];
   });
   return {
     edges,
-    width: Math.max(...nodes.value.map((n) => n.x)) + 200,
-    height: Math.max(...nodes.value.map((n) => n.y)) + 80,
+    items,
+    width: Math.max(1, ...items.map((n) => n.x + nodeWidth + 68)),
+    height: Math.max(1, ...items.map((n) => n.y + nodeHeight + 32)),
   };
 });
 const labels = computed(
@@ -420,19 +421,22 @@ function attemptChange(event: Event) {
                     }}</span></span>
                 </li>
               </ol>
-              <details>
+              <details :key="task.releaseId">
                 <summary>{{ t('layout') }}</summary>
                 <div class="layout">
                   <div
                     class="canvas"
                     :style="{
                       width: `${layout.width}px`,
+                      minWidth: `${layout.width * 0.54}px`,
                       height: `${layout.height}px`,
                     }"
                   >
                     <svg
                       aria-hidden="true"
-                      :width="layout.width"
+                      :viewBox="`0 0 ${layout.width} ${layout.height}`"
+                      preserveAspectRatio="none"
+                      width="100%"
                       :height="layout.height"
                     >
                       <defs>
@@ -458,16 +462,26 @@ function attemptChange(event: Event) {
                       />
                     </svg>
                     <button
-                      v-for="node in nodes"
+                      v-for="node in layout.items"
                       :key="node.id"
                       type="button"
                       class="selectable layout-node"
                       :aria-pressed="node.id === nodeId"
                       :disabled="loading"
-                      :style="{ left: `${node.x}px`, top: `${node.y}px` }"
+                      :style="{
+                        left: `${(100 * node.x) / layout.width}%`,
+                        top: `${node.y}px`,
+                        width: `${(100 * nodeWidth) / layout.width}%`,
+                        height: `${nodeHeight}px`,
+                      }"
                       @click="selectNode(node)"
                     >
-                      {{ nodeName(node) }} · {{ node.version }}
+                      <strong>{{ nodeName(node) }}</strong><small>{{ node.version }}</small>
+                      <Tag
+                        :color="stateColor(latest.get(node.id)?.state ?? '')"
+                        >
+{{ t(latest.get(node.id)?.state ?? 'noRecord') }}
+</Tag>
                     </button>
                   </div>
                 </div>
@@ -1095,12 +1109,14 @@ summary {
 }
 
 .layout {
-  max-height: 360px;
+  max-height: 60dvh;
   overflow: auto;
 }
 
 .canvas {
   position: relative;
+  max-width: 100%;
+  margin-inline: auto;
   color: hsl(var(--muted-foreground));
   background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px);
   background-size: 16px 16px;
@@ -1109,8 +1125,7 @@ summary {
 .layout-node {
   position: absolute;
   align-content: center;
-  width: 180px;
-  min-height: 60px;
+  justify-items: start;
   color: hsl(var(--foreground));
   border-color: hsl(var(--border));
 }
