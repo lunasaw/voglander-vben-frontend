@@ -19,7 +19,8 @@
   "unavailable": "暂时无法读取运行数据，请刷新重试。",
   "missingWorker": "当前绑定没有可用的本机运行实例。",
   "workerError": "实例失联或绑定已变化，请刷新实例。",
-  "invalidPlugin": "请填写有效的插件 ID，再按版本查询。",
+  "filterPlugin": "名称或 ID",
+  "invalidPlugin": "请选择插件或填写有效的插件 ID，再按版本查询。",
   "updated": "已回读最新任务状态。",
   "verifyTask": "操作已受理，任务尚未达到目标状态，请刷新核对。",
   "operationFailed": "实例操作失败，请查看操作记录。",
@@ -118,5 +119,14 @@
   "SKIPPED": "已跳过",
   "STOPPED": "已停止",
   "IDLE": "空闲",
-  "UNAVAILABLE": "不可用"
+  "UNAVAILABLE": "不可用",
+  "selected": "当前运行路径",
+  "framePort": "帧",
+  "imagePort": "图像",
+  "metricPort": "指标",
+  "resultPort": "结果",
+  "minimumConfidence": "最低置信度",
+  "runId": "执行编号",
+  "callId": "调用编号",
+  "process": "进程内"
 }

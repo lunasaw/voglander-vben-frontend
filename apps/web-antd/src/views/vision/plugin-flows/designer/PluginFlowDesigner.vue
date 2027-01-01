@@ -48,6 +48,7 @@ const emit = defineEmits<{
   busy: [pending: boolean];
   created: [result: FlowCreated];
   dirty: [changed: boolean];
+  pluginNames: [names: Map<string, string>];
 }>();
 const editor = useFlowEditor();
 const selected = ref('');
@@ -84,6 +85,13 @@ const {
   locate,
 });
 const plugins = computed(() => catalog.value?.plugins ?? []);
+watch(plugins, (items) => {
+  if (props.active)
+    emit(
+      'pluginNames',
+      new Map(items.map(({ pluginId, name }) => [pluginId, name])),
+    );
+});
 const status = computed(() => {
   const data = catalog.value;
   if (!data) return '';

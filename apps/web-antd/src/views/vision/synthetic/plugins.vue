@@ -12,6 +12,7 @@ import {
   onDeactivated,
   onMounted,
   ref,
+  shallowRef,
   watch,
 } from 'vue';
 import { matchedRouteKey, onBeforeRouteLeave } from 'vue-router';
@@ -47,6 +48,7 @@ type Tab = (typeof tabs)[number];
 const active = ref(true);
 const tab = ref<Tab>('designer');
 const target = ref<FlowCreated | FlowReference>();
+const pluginNames = shallowRef(new Map<string, string>());
 const runtimeMounted = ref(false);
 const designerKey = ref(0);
 const dirty = ref(false);
@@ -114,6 +116,7 @@ function returnToEditor() {
 }
 
 function clearDraft() {
+  pluginNames.value = new Map();
   designerKey.value++;
   dirty.value = false;
 }
@@ -280,6 +283,7 @@ onBeforeUnmount(() => {
         @busy="busy = $event"
         @dirty="dirty = $event"
         @created="openRuntime"
+        @plugin-names="pluginNames = $event"
       />
     </section>
     <section
@@ -292,6 +296,7 @@ onBeforeUnmount(() => {
         v-if="runtimeMounted"
         :active="active && tab === 'runtime'"
         :target="target"
+        :plugin-names="pluginNames"
         @busy="busy = $event"
         @new-task="returnToEditor"
         @forbidden="clearDraft"

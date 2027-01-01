@@ -19,7 +19,8 @@
   "unavailable": "Run data is unavailable. Refresh to try again.",
   "missingWorker": "No local worker is available for this binding.",
   "workerError": "Worker unreachable or binding changed. Refresh the worker.",
-  "invalidPlugin": "Enter a valid plugin ID to search by version.",
+  "filterPlugin": "Name or ID",
+  "invalidPlugin": "Choose a plugin or enter its ID before filtering by version.",
   "updated": "Task status verified.",
   "verifyTask": "Command accepted. Refresh to verify the final state.",
   "operationFailed": "The worker command failed. Review the operation history.",
@@ -118,5 +119,14 @@
   "SKIPPED": "Skipped",
   "STOPPED": "Stopped",
   "IDLE": "Idle",
-  "UNAVAILABLE": "Unavailable"
+  "UNAVAILABLE": "Unavailable",
+  "selected": "Current run",
+  "framePort": "Frame",
+  "imagePort": "Image",
+  "metricPort": "Metric",
+  "resultPort": "Result",
+  "minimumConfidence": "Minimum confidence",
+  "runId": "Execution ID",
+  "callId": "Call ID",
+  "process": "In process"
 }

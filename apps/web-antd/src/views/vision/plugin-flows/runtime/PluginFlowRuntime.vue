@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { RuntimeProps } from './use-flow-runtime';
 
-import type { FlowNode, FlowWorkerAction } from '#/api/vision/plugin-flows';
+import type {
+  FlowNode,
+  FlowRecord,
+  FlowWorkerAction,
+} from '#/api/vision/plugin-flows';
 
 import { computed, useTemplateRef } from 'vue';
 
@@ -58,6 +62,7 @@ const {
   nodeId,
   nodes,
   page,
+  pluginOptions,
   query,
   records,
   refresh,
@@ -145,6 +150,25 @@ const layout = computed(() => {
     height: Math.max(...nodes.value.map((n) => n.y)) + 80,
   };
 });
+const labels = computed(
+  () => new Map(nodes.value.map((n) => [n.id, nodeName(n)])),
+);
+function resultText(item: FlowRecord) {
+  if (item.summary) return item.summary;
+  if (!item.metric || item.value === undefined) return item.errorCode || '—';
+  const parts = [`${t(item.metric)} ${item.value}`];
+  if (item.threshold !== undefined)
+    parts.push(`${t('threshold')} ${item.threshold}`);
+  if (item.belowThreshold !== undefined)
+    parts.push(t(item.belowThreshold ? 'below' : 'above'));
+  return parts.join(' · ');
+}
+
+function jump(id: string) {
+  const element = document.querySelector<HTMLElement>(`#flow-${id}`);
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView?.({ block: 'start' });
+}
 function output(node: FlowNode) {
   return detail.value?.graph.edges.find((e) => e.from === node.id)?.fromPort;
 }
@@ -218,9 +242,18 @@ function attemptChange(event: Event) {
           }}<Input
             v-model:value="filters.pluginId"
             :maxlength="128"
-            placeholder="Plugin ID"
+            list="flow-plugin-names"
+            :placeholder="t('filterPlugin')"
             allow-clear
         /></label>
+        <datalist id="flow-plugin-names">
+          <option
+            v-for="item in pluginOptions"
+            :key="item.id"
+            :value="item.id"
+            :label="item.name"
+          ></option>
+        </datalist>
         <label>{{ t('version')
           }}<Input v-model:value="filters.version" :maxlength="48" allow-clear /></label>
         <div class="line">
@@ -233,44 +266,78 @@ function attemptChange(event: Event) {
         </div>
       </form>
       <div class="workspace" :class="{ 'single-pane': narrow }">
-        <aside v-show="!narrow || !selectedId" class="panel list-panel">
-          <h3>
-            {{ t('tasks') }} <span class="muted">{{ page?.total ?? '—' }}</span>
-          </h3>
-          <p v-if="!page?.items.length" class="muted">{{ t(placeholder) }}</p>
-          <button
-            v-for="item in page?.items"
-            :id="`flow-row-${item.taskId}`"
-            :key="item.taskId"
-            type="button"
-            :data-testid="`flow-task-${item.taskId}`"
-            class="selectable task-row"
-            :aria-pressed="selectedId === item.taskId"
-            :disabled="writing"
-            @click="showTask(item)"
+        <aside v-show="!narrow || !selectedId" class="sidebar">
+          <div class="panel list-panel">
+            <h3>
+              {{ t('tasks') }}
+              <span class="muted">{{ page?.total ?? '—' }}</span>
+            </h3>
+            <p v-if="!page?.items.length" class="muted">{{ t(placeholder) }}</p>
+            <button
+              v-for="item in page?.items"
+              :id="`flow-row-${item.taskId}`"
+              :key="item.taskId"
+              type="button"
+              :data-testid="`flow-task-${item.taskId}`"
+              class="selectable task-row"
+              :aria-pressed="selectedId === item.taskId"
+              :disabled="writing"
+              @click="showTask(item)"
+            >
+              <span class="line between"><strong>{{ item.taskName }}</strong><Tag :color="stateColor(item.state)">{{
+                  t(item.state)
+                }}</Tag></span>
+              <span>{{ item.deviceName || item.deviceId }} ·
+                {{ item.channelName || item.channelId }}</span>
+              <small v-if="item.source === 'PERSON_TEMPLATE'">{{
+                t('legacy')
+              }}</small>
+            </button>
+            <Pagination
+              v-if="page && page.total > query.pageSize"
+              simple
+              :disabled="writing"
+              :current="query.pageNum"
+              :page-size="query.pageSize"
+              :total="page.total"
+              @change="(pageNum: number) => applyQuery({ ...query, pageNum })"
+            />
+          </div>
+          <nav
+            v-if="task && binding && !narrow"
+            class="panel trail"
+            :aria-label="t('selected')"
           >
-            <span class="line between"><strong>{{ item.taskName }}</strong><Tag :color="stateColor(item.state)">{{
-                t(item.state)
-              }}</Tag></span>
-            <span>{{ item.deviceName || item.deviceId }} ·
-              {{ item.channelName || item.channelId }}</span>
-            <small v-if="item.source === 'PERSON_TEMPLATE'">{{
-              t('legacy')
-            }}</small>
-          </button>
-          <Pagination
-            v-if="page && page.total > query.pageSize"
-            simple
-            :disabled="writing"
-            :current="query.pageNum"
-            :page-size="query.pageSize"
-            :total="page.total"
-            @change="(pageNum: number) => applyQuery({ ...query, pageNum })"
-          />
+            <h3>{{ t('selected') }}</h3>
+            <button type="button" @click="jump('task')">
+              <small>{{ t('tasks') }}</small><strong>{{ task.taskName }}</strong>
+            </button>
+            <button type="button" @click="jump('graph')">
+              <small>{{ t('plugin') }}</small><strong>{{ nodeName(binding) }} · {{ binding.version }}</strong>
+            </button>
+            <button type="button" @click="jump('history')">
+              <small>{{ t('history') }}</small>
+              <strong v-if="execution">{{ t(execution.state)
+                }}<template v-if="attempt">
+                  · {{ t('attempt') }} {{ attempt }}</template></strong>
+              <strong v-else>{{ t('noExecution') }}</strong>
+            </button>
+            <button
+              type="button"
+              @click="jump(isPython ? 'instance' : 'calls')"
+            >
+              <small>{{ t('binding') }}</small>
+              <strong v-if="isPython">{{ binding.instanceId
+                }}<template v-if="worker">
+                  · {{ t(worker.state) }}</template></strong>
+              <strong v-else>{{ t('process') }} ·
+                {{ t(latest.get(binding.id)?.state ?? 'noRecord') }}</strong>
+            </button>
+          </nav>
         </aside>
-        <main v-show="showDetail" class="detail">
+        <div v-show="showDetail" class="detail">
           <template v-if="task && detail">
-            <article class="panel">
+            <article id="flow-task" tabindex="-1" class="panel">
               <div class="line between">
                 <div class="line">
                   <h2 ref="focusTitle" tabindex="-1">{{ task.taskName }}</h2>
@@ -313,7 +380,7 @@ function attemptChange(event: Event) {
                 <dd>{{ task.releaseId }}</dd>
               </dl>
             </article>
-            <article class="panel">
+            <article id="flow-graph" tabindex="-1" class="panel">
               <div class="line between">
                 <h3>{{ t('graph') }}</h3>
                 <Button
@@ -343,7 +410,11 @@ function attemptChange(event: Event) {
                       {{ t(latest.get(node.id)?.state ?? 'noRecord') }}
                     </Tag>
                   </button>
-                  <span v-if="output(node)" class="connector">{{ output(node)
+                  <span
+                    v-if="output(node)"
+                    class="connector"
+                    :data-port="output(node)"
+                    >{{ t(`${output(node)}Port`)
                     }}<span aria-hidden="true">{{
                       narrow ? '↓' : '→'
                     }}</span></span>
@@ -402,17 +473,17 @@ function attemptChange(event: Event) {
                 </div>
               </details>
               <div v-if="binding" id="flow-binding-current" class="binding">
-                <strong>{{ nodeName(binding) }} · {{ binding.id }}</strong>
-                <span>{{ binding.pluginId }} · {{ binding.version }}</span>
+                <strong :title="binding.id">{{ nodeName(binding) }}</strong>
+                <span v-if="isPython">{{ binding.pluginId }} · {{ binding.version }}</span>
                 <span>{{ t('binding') }} {{ binding.instanceId }}</span>
                 <span v-if="!isPython" class="muted">{{ t('builtin') }}</span>
                 <span v-if="binding.config.threshold !== undefined">{{ t('threshold') }} {{ binding.config.threshold }}</span>
-                <span v-if="binding.config.confidenceMin !== undefined">{{ t('confidence') }}
+                <span v-if="binding.config.confidenceMin !== undefined">{{ t('minimumConfidence') }}
                   {{ binding.config.confidenceMin }}</span>
               </div>
             </article>
 
-            <article class="panel">
+            <article id="flow-history" tabindex="-1" class="panel">
               <h3>{{ t('history') }}</h3>
               <p v-if="!detail.executions.length" class="muted">
                 {{ t('noExecution') }}
@@ -432,7 +503,7 @@ function attemptChange(event: Event) {
                 >
                   <span class="line"><Tag :color="stateColor(item.state)">{{
                       t(item.state)
-                    }}</Tag><span>{{ item.executionId }}</span></span>
+                    }}</Tag><small>{{ t('runId') }} {{ item.executionId }}</small></span>
                   <small v-if="item.startedAt !== undefined">{{ t('started') }}
                     {{ formatDateTime(item.startedAt) }}</small>
                   <small v-if="item.finishedAt !== undefined">{{ t('ended') }}
@@ -441,7 +512,7 @@ function attemptChange(event: Event) {
                 </button>
               </div>
               <div class="line between">
-                <h3>{{ t('calls') }}</h3>
+                <h3 id="flow-calls" tabindex="-1">{{ t('calls') }}</h3>
                 <div class="line">
                   <label v-if="attempts.length">{{ t('attempt') }}
                     <select
@@ -506,30 +577,28 @@ function attemptChange(event: Event) {
                     :disabled="loading"
                     @click="selectRecord(item)"
                   >
-                    <span class="call-meta"><strong>{{ item.nodeId }}</strong>
+                    <span class="call-meta"><strong :title="item.nodeId">{{
+                        labels.get(item.nodeId) || item.nodeId
+                      }}</strong>
                       <small>{{ t(item.source) }}</small>
                       <Tag :color="stateColor(item.state)">{{
                         t(item.state)
                       }}</Tag>
                     </span>
                     <span>
-                      <span>{{ item.summary || item.errorCode || '—' }}</span>
-                      <span
-                        v-if="item.metric && item.value !== undefined"
-                        class="metric"
-                        >{{ t(item.metric) }} {{ item.value }}
-                        <template v-if="item.threshold !== undefined">
-                          · {{ t('threshold') }} {{ item.threshold }}</template>
-                        <template v-if="item.belowThreshold !== undefined">
-                          ·
-                          {{
-                            t(item.belowThreshold ? 'below' : 'above')
-                          }}</template>
-                      </span>
+                      <span :class="{ metric: item.metric }">{{
+                        resultText(item)
+                      }}</span>
                       <small v-if="item.errorCode && item.summary">{{
                         item.errorCode
                       }}</small>
-                      <small>{{ item.invocationId }}</small>
+                      <small
+                        :class="
+                          invocationId === item.invocationId
+                            ? 'call-id'
+                            : 'sr-only'
+                        "
+                        >{{ t('callId') }} {{ item.invocationId }}</small>
                       <small v-if="item.retryOf">{{ t('original') }} {{ item.retryOf }}</small>
                     </span>
                     <span class="timing">
@@ -561,7 +630,13 @@ function attemptChange(event: Event) {
               </ol>
             </article>
 
-            <article v-if="isPython" class="panel" data-testid="flow-worker">
+            <article
+              v-if="isPython"
+              id="flow-instance"
+              tabindex="-1"
+              class="panel"
+              data-testid="flow-worker"
+            >
               <div class="line between">
                 <div class="line">
                   <h3>{{ t('worker') }}</h3>
@@ -644,7 +719,7 @@ function attemptChange(event: Event) {
             </article>
           </template>
           <Empty v-else-if="!error" :description="t(placeholder)" />
-        </main>
+        </div>
       </div>
     </template>
     <Modal
@@ -796,6 +871,79 @@ function attemptChange(event: Event) {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: 12px;
+}
+
+.sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.trail {
+  gap: 0;
+}
+
+.trail h3 {
+  margin-bottom: 8px;
+}
+
+.trail button {
+  position: relative;
+  padding: 6px 4px 6px 24px;
+  text-align: left;
+  border-radius: 6px;
+}
+
+.trail button:hover {
+  background: hsl(var(--muted));
+}
+
+.trail button::before {
+  position: absolute;
+  top: 13px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  content: '';
+  border: 2px solid hsl(var(--primary));
+  border-radius: 50%;
+}
+
+.trail button:not(:last-child)::after {
+  position: absolute;
+  top: 24px;
+  bottom: -11px;
+  left: 8px;
+  width: 1px;
+  content: '';
+  background: hsl(var(--primary) / 35%);
+}
+
+.trail strong {
+  font-size: 0.875rem;
+}
+
+.trail small {
+  font-size: 0.75rem;
+}
+
+.detail :is(article, h3, .step, .call) {
+  scroll-margin-block-start: 16px;
+}
+
+@media (min-width: 801px) {
+  .sidebar {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - var(--vben-header-height, 88px) - 32px);
+    overflow: auto;
+  }
+
+  .list-panel {
+    max-height: 40dvh;
+    overflow: auto;
+  }
 }
 
 .list-panel {
@@ -1000,17 +1148,26 @@ summary {
 }
 
 .call {
-  grid-template-columns: minmax(94px, 0.65fr) minmax(0, 2fr) minmax(90px, 1fr);
+  grid-template-columns: minmax(132px, 1fr) minmax(0, 1.65fr) minmax(90px, 1fr);
   gap: 8px;
   align-items: center;
   width: 100%;
 }
 
+.call small.call-id {
+  margin-top: 3px;
+  font-size: 0.75rem;
+}
+
 .call-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 3px 8px;
   align-items: center;
+}
+
+.call-meta small {
+  grid-area: 2/1/3/3;
 }
 
 .timing {
@@ -1043,7 +1200,31 @@ summary {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Leave the last result readable next to Vben's floating back-to-top button. */
+.operation:last-child {
+  padding-inline-end: 40px;
+}
+
+@media (min-width: 801px) {
+  .call {
+    padding-block: 5px;
+    padding-inline-end: 36px;
+  }
+
+  .calls {
+    gap: 3px;
+  }
+
+  .calls li + li {
+    padding-block-start: 3px;
+  }
+}
+
 @media (max-width: 800px) {
+  .detail {
+    padding-block-end: 48px;
+  }
+
   .search-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1093,6 +1274,7 @@ summary {
     flex-wrap: wrap;
     gap: 6px;
     justify-content: space-between;
+    padding-inline-end: 28px;
     text-align: start;
   }
 

@@ -39,13 +39,14 @@ import {
 } from '#/api/vision/plugin-flows';
 import { $t } from '#/locales';
 
-import { orderedNodes, useFlowSelection } from './flow-selection';
+import { nodeName, orderedNodes, useFlowSelection } from './flow-selection';
 
 type Confirmation =
   | (FlowWorkerCommand & { kind: 'inference' | 'instance' })
   | { kind: 'task'; target: FlowTask; action: FlowTaskAction };
 export interface RuntimeProps {
   active?: boolean;
+  pluginNames?: ReadonlyMap<string, string>;
   target?: FlowCreated | FlowReference;
 }
 
@@ -67,6 +68,15 @@ export function useFlowRuntime(
   const confirm = shallowRef<Confirmation>();
   const selection = useFlowSelection(detail);
   const { binding, execution, attempt } = selection;
+  const pluginOptions = computed(() => {
+    const names = new Map(props.pluginNames);
+    for (const node of selection.nodes.value)
+      if (!names.has(node.pluginId)) names.set(node.pluginId, nodeName(node));
+    for (const task of page.value?.items ?? [])
+      for (const { pluginId } of task.plugins)
+        if (!names.has(pluginId)) names.set(pluginId, pluginId);
+    return [...names].map(([id, name]) => ({ id, name }));
+  });
   const selectedId = ref('');
   const savedFilters = shallowRef<FlowTaskQuery>();
   const query = shallowRef(firstPage());
@@ -340,7 +350,13 @@ export function useFlowRuntime(
     void run(loadList);
   }
   function search() {
-    const pluginId = filters.pluginId.trim();
+    const value = filters.pluginId.trim();
+    const matches = pluginOptions.value.filter(({ name }) => name === value);
+    const pluginId =
+      matches.length === 1 &&
+      !pluginOptions.value.some(({ id }) => id === value)
+        ? (matches[0]?.id ?? value)
+        : value;
     const version = filters.version.trim();
     if (
       (version && !pluginId) ||
@@ -575,6 +591,7 @@ export function useFlowRuntime(
     loading,
     narrow,
     page,
+    pluginOptions,
     query,
     refresh,
     refreshWorker,
