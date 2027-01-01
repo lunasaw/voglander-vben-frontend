@@ -7,7 +7,7 @@ import type {
   FlowWorkerAction,
 } from '#/api/vision/plugin-flows';
 
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import {
   Alert,
@@ -135,6 +135,17 @@ const placeholder = computed(() => {
   if (page.value?.items.length) return 'pick';
   return filtered.value ? 'noMatch' : 'empty';
 });
+
+// Render the saved graph only while open. A closed details panel can leave
+// transitions on its hidden status tags suspended when the execution changes.
+const layoutVisible = ref(false);
+watch([() => task.value?.taskId, () => task.value?.releaseId], () => {
+  layoutVisible.value = false;
+});
+function toggleLayout(event: Event) {
+  const panel = event.currentTarget as HTMLDetailsElement;
+  if (panel.isConnected) layoutVisible.value = panel.open;
+}
 
 // Match the editor's folded grid and port direction, including manual moves.
 const layout = computed(() => {
@@ -423,9 +434,13 @@ function attemptChange(event: Event) {
                     }}</span></span>
                 </li>
               </ol>
-              <details :key="task.releaseId">
+              <details
+                :key="task.releaseId"
+                :open="layoutVisible"
+                @toggle="toggleLayout"
+              >
                 <summary>{{ t('layout') }}</summary>
-                <div class="layout">
+                <div v-if="layoutVisible" class="layout">
                   <div
                     class="canvas"
                     :style="{
