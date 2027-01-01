@@ -128,5 +128,6 @@
   "minimumConfidence": "Minimum confidence",
   "runId": "Execution ID",
   "callId": "Call ID",
-  "process": "In process"
+  "process": "In process",
+  "actionDenied": "You do not have permission for this action. No change was applied."
 }

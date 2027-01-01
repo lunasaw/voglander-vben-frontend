@@ -106,6 +106,9 @@ export function useFlowRuntime(
     );
   });
   let request: AbortController | undefined;
+  let pendingExecution = '';
+  const taskDenied = ref(false);
+  const unconfirmed = shallowRef<{ requestId: string; retryOf: string }>();
   let workerRequest: AbortController | undefined;
   let pendingTarget: FlowCreated | undefined;
   let previousTarget: RuntimeProps['target'];
@@ -125,10 +128,14 @@ export function useFlowRuntime(
     detail.value = undefined;
     pendingTarget = undefined;
     selection.reset();
+    unconfirmed.value = undefined;
+    taskDenied.value = false;
     expired.value = false;
   }
   function revoke() {
     denied.value = true;
+    previousTarget = undefined;
+    previousFocus = undefined;
     clearDetail();
     page.value = undefined;
     savedFilters.value = undefined;
@@ -149,6 +156,7 @@ export function useFlowRuntime(
   function cancel() {
     request?.abort();
     request = undefined;
+    pendingExecution = '';
     stopWorker();
     loading.value = false;
     writing.value = false;
@@ -159,11 +167,13 @@ export function useFlowRuntime(
   async function run(
     job: (signal: AbortSignal) => Promise<void>,
     write = false,
+    executionId = '',
   ) {
     if (writing.value || !props.active) return;
     request?.abort();
     const current = new AbortController();
     request = current;
+    pendingExecution = executionId;
     loading.value = true;
     writing.value = write;
     if (write) busy(true);
@@ -179,6 +189,7 @@ export function useFlowRuntime(
         writing.value = false;
         if (write) busy(false);
         request = undefined;
+        pendingExecution = '';
       }
     }
   }
@@ -280,6 +291,7 @@ export function useFlowRuntime(
         : undefined;
     detail.value = result;
     selectedId.value = taskId;
+    taskDenied.value = false;
     expired.value = selection.sync(previous, preferred);
     pendingTarget = undefined;
   }
@@ -300,13 +312,24 @@ export function useFlowRuntime(
   }
   function showExecution(id: string) {
     const task = detail.value?.task;
-    if (!task || writing.value || id === detail.value?.selectedExecutionId)
+    if (!task || writing.value || id === pendingExecution) return;
+    // When A is still displayed while B loads, clicking A withdraws B.
+    if (id === detail.value?.selectedExecutionId) {
+      if (pendingExecution) {
+        cancel();
+        if (isPython.value) void refreshWorker();
+      }
       return;
+    }
     stopWorker();
-    void run(async (signal) => {
-      await loadDetail(task.taskId, signal, id, task.releaseId);
-      if (isPython.value) void refreshWorker();
-    });
+    void run(
+      async (signal) => {
+        await loadDetail(task.taskId, signal, id, task.releaseId);
+        if (isPython.value) void refreshWorker();
+      },
+      false,
+      id,
+    );
   }
   function refresh() {
     if (writing.value) return;
@@ -324,6 +347,7 @@ export function useFlowRuntime(
             created?.executionId ?? selected?.selectedExecutionId,
             created?.releaseId ?? selected?.task.releaseId,
           );
+          unconfirmed.value = undefined;
         } catch (error_) {
           if (!signal.aborted) detail.value = undefined;
           throw error_;
@@ -404,6 +428,7 @@ export function useFlowRuntime(
     const task = detail.value?.task;
     if (
       !task ||
+      taskDenied.value ||
       !task.actions.includes(action) ||
       loading.value ||
       workerLoading.value
@@ -419,6 +444,7 @@ export function useFlowRuntime(
   ) {
     if (
       !canOperate.value ||
+      (record && unconfirmed.value?.retryOf === record.invocationId) ||
       loading.value ||
       workerLoading.value ||
       confirm.value
@@ -448,7 +474,12 @@ export function useFlowRuntime(
       await controlFlowTask(target, action, signal);
     } catch (error_) {
       const status = flowErrorStatus(error_);
-      if (status === 401 || status === 403) throw error_;
+      if (status === 401) throw error_;
+      if (status === 403) {
+        taskDenied.value = true;
+        error.value = message('actionDenied');
+        return;
+      }
       failed = error_;
     }
     signal.throwIfAborted();
@@ -479,15 +510,30 @@ export function useFlowRuntime(
       operation = await controlFlowWorker(command, signal);
     } catch (error_) {
       const status = flowErrorStatus(error_);
-      if (status === 401 || status === 403) throw error_;
+      if (status === 401) throw error_;
+      if (status === 403) {
+        worker.value = undefined;
+        workerError.value = message('actionDenied');
+        return;
+      }
       failed = error_;
     }
     signal.throwIfAborted();
+    // A lost POST response does not prove that the worker did nothing. Read the
+    // original execution even if the worker itself is temporarily unreachable.
+    if (kind === 'inference' && retryOf)
+      unconfirmed.value = { requestId: command.requestId, retryOf };
     worker.value = undefined;
-    const fresh = await getFlowWorker(target, signal);
-    signal.throwIfAborted();
-    worker.value = fresh;
-    if (failed) throw failed;
+    let fresh: FlowWorker | undefined;
+    try {
+      fresh = await getFlowWorker(target, signal);
+      signal.throwIfAborted();
+      worker.value = fresh;
+    } catch (error_) {
+      const status = flowErrorStatus(error_);
+      if (signal.aborted || status === 401 || status === 403) throw error_;
+      failed ??= error_;
+    }
     if (kind === 'inference' && detail.value) {
       const { task, selectedExecutionId } = detail.value;
       await loadDetail(
@@ -497,6 +543,9 @@ export function useFlowRuntime(
         task.releaseId,
       );
     }
+    if (failed || !fresh) throw failed ?? new Error('Missing worker readback');
+    if (unconfirmed.value?.requestId === command.requestId)
+      unconfirmed.value = undefined;
     if (!operation || operation.state === 'FAILED') {
       workerError.value = message('operationFailed');
       return;
@@ -606,6 +655,8 @@ export function useFlowRuntime(
     showExecution,
     showTask,
     submit,
+    taskDenied,
+    unconfirmed,
     worker,
     workerError,
     workerLoading,

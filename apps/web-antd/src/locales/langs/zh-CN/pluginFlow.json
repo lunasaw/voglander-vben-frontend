@@ -128,5 +128,6 @@
   "minimumConfidence": "最低置信度",
   "runId": "执行编号",
   "callId": "调用编号",
-  "process": "进程内"
+  "process": "进程内",
+  "actionDenied": "当前账号没有此操作权限，操作未完成。"
 }

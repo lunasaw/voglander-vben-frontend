@@ -26,6 +26,7 @@ export function useFlowSubmission(
     created: (result: FlowCreated) => void;
     busy: (value: boolean) => void;
     locate: (problem: Problem) => void;
+    forbidden?: () => void;
   },
 ) {
   const catalog = shallowRef<FlowCatalog>();
@@ -74,6 +75,7 @@ export function useFlowSubmission(
     editor.reset();
     clearProblem();
     serviceError.value = t('forbidden');
+    events.forbidden?.();
     return true;
   }
   function report(issue: Problem, message?: string) {
@@ -183,8 +185,13 @@ export function useFlowSubmission(
     } catch (error) {
       if (signal.aborted) return;
       const status = flowErrorStatus(error);
-      if (denied(status)) return;
-      if (status === 400 || status === 404 || status === 409) {
+      if (status === 401 && denied(status)) return;
+      if (
+        status === 400 ||
+        status === 403 ||
+        status === 404 ||
+        status === 409
+      ) {
         resetReview();
         feedback.value = status === 409 ? t('conflict') : t('rejected');
       } else {

@@ -84,6 +84,8 @@ const {
   showExecution,
   showTask,
   submit,
+  taskDenied,
+  unconfirmed,
   worker,
   workerError,
   workerLoading,
@@ -355,7 +357,7 @@ function attemptChange(event: Event) {
                     v-for="action in task.actions"
                     :key="action"
                     :danger="action === 'STOP'"
-                    :disabled="loading"
+                    :disabled="loading || taskDenied"
                     @click="askTask(action)"
                   >
                     {{ t(taskLabels[action]) }}
@@ -479,9 +481,9 @@ function attemptChange(event: Event) {
                       <strong>{{ nodeName(node) }}</strong><small>{{ node.version }}</small>
                       <Tag
                         :color="stateColor(latest.get(node.id)?.state ?? '')"
-                        >
-{{ t(latest.get(node.id)?.state ?? 'noRecord') }}
-</Tag>
+                      >
+                        {{ t(latest.get(node.id)?.state ?? 'noRecord') }}
+                      </Tag>
                     </button>
                   </div>
                 </div>
@@ -623,6 +625,7 @@ function attemptChange(event: Event) {
                   <Button
                     v-if="
                       item.retryable &&
+                      unconfirmed?.retryOf !== item.invocationId &&
                       item.state === 'FAILED' &&
                       canOperate &&
                       nodeId === item.nodeId &&
@@ -633,6 +636,9 @@ function attemptChange(event: Event) {
                   >
                     {{ t('recompute') }}
                   </Button>
+                  <small
+                    v-else-if="unconfirmed?.retryOf === item.invocationId"
+                    >{{ t('unconfirmed') }}</small>
                   <small
                     v-else-if="
                       item.state === 'FAILED' &&

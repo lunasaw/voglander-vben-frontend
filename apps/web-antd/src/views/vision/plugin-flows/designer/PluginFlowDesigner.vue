@@ -48,6 +48,7 @@ const emit = defineEmits<{
   busy: [pending: boolean];
   created: [result: FlowCreated];
   dirty: [changed: boolean];
+  forbidden: [];
   pluginNames: [names: Map<string, string>];
 }>();
 const editor = useFlowEditor();
@@ -82,6 +83,12 @@ const {
 } = useFlowSubmission(editor, {
   busy: (pending) => emit('busy', pending),
   created: (result) => emit('created', result),
+  forbidden: () => {
+    selected.value = '';
+    starter.value = undefined;
+    void drawer.close();
+    emit('forbidden');
+  },
   locate,
 });
 const plugins = computed(() => catalog.value?.plugins ?? []);

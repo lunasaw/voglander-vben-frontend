@@ -15,9 +15,14 @@ import {
   shallowRef,
   watch,
 } from 'vue';
-import { matchedRouteKey, onBeforeRouteLeave } from 'vue-router';
+import {
+  matchedRouteKey,
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+} from 'vue-router';
 
 import { Page } from '@vben/common-ui';
+import { getTabKey } from '@vben/stores';
 
 import {
   Alert,
@@ -60,6 +65,7 @@ const demoEnabled = ref<boolean>();
 const demoError = ref('');
 let timer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
+let demoRequest: AbortController | undefined;
 
 function switchTab(key: Tab) {
   if (busy.value || key === tab.value) return;
@@ -121,13 +127,21 @@ function clearDraft() {
   dirty.value = false;
 }
 
-function resetSession() {
-  clearDraft();
+// The foreground panel owns its denial message. Destroy all cached selections
+// and hidden forms even when the account itself has not changed.
+function revokeAccess() {
+  pluginNames.value = new Map();
+  if (tab.value !== 'designer') designerKey.value++;
+  dirty.value = false;
   target.value = undefined;
   runtimeMounted.value = false;
   busy.value = false;
-  tab.value = 'designer';
   stopDemo();
+}
+function resetSession() {
+  if (tab.value === 'designer') clearDraft();
+  revokeAccess();
+  tab.value = 'designer';
 }
 watch(currentSession, resetSession, { flush: 'sync' });
 
@@ -136,29 +150,41 @@ function beforeUnload(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = true;
 }
-if (inject(matchedRouteKey, null)) {
-  onBeforeRouteLeave(() => {
-    if (busy.value) return false;
-    if (!dirty.value) return true;
-    return new Promise<boolean>((resolve) => {
-      Modal.confirm({
-        title: $t('pluginFlow.discard'),
-        content: $t('pluginFlow.unsaved'),
-        okText: $t('pluginFlow.leave'),
-        okType: 'danger',
-        cancelText: $t('pluginFlow.cancel'),
-        onCancel: () => resolve(false),
-        onOk: () => {
-          clearDraft();
-          resolve(true);
-        },
-      });
+function allowNavigation() {
+  if (busy.value) return false;
+  if (!dirty.value) return true;
+  return new Promise<boolean>((resolve) => {
+    Modal.confirm({
+      title: $t('pluginFlow.discard'),
+      content: $t('pluginFlow.unsaved'),
+      okText: $t('pluginFlow.leave'),
+      okType: 'danger',
+      cancelText: $t('pluginFlow.cancel'),
+      onCancel: () => resolve(false),
+      // Another guard may still cancel. Only discard on deactivation/unmount.
+      onOk: () => resolve(!busy.value),
     });
   });
+}
+if (inject(matchedRouteKey, null)) {
+  onBeforeRouteLeave(allowNavigation);
+  onBeforeRouteUpdate(
+    (to, from) => getTabKey(to) === getTabKey(from) || allowNavigation(),
+  );
+}
+
+function deniedDemo(error: unknown) {
+  const status = pluginVersionErrorStatus(error);
+  if (status !== 401 && status !== 403) return false;
+  revokeAccess();
+  demoError.value = $t('pluginFlow.forbidden');
+  return true;
 }
 
 function stopDemo() {
   generation++;
+  demoRequest?.abort();
+  demoRequest = undefined;
   clearTimeout(timer);
   demoEnabled.value = undefined;
   disconnected.value = false;
@@ -169,20 +195,16 @@ function stopDemo() {
 async function loadDemo() {
   stopDemo();
   const current = generation;
+  demoRequest = new AbortController();
   try {
-    const result = await getPluginManagementCapability();
+    const result = await getPluginManagementCapability(demoRequest.signal);
     if (current !== generation) return;
     // Older servers omit discovery. The workspace probe is still authoritative.
     demoEnabled.value = result.syntheticVisionEnabled ?? true;
     if (demoEnabled.value) await refresh();
   } catch (error) {
     if (current !== generation) return;
-    const status = pluginVersionErrorStatus(error);
-    demoError.value = $t(
-      status === 401 || status === 403
-        ? 'pluginFlow.forbidden'
-        : 'pluginFlow.demoError',
-    );
+    if (!deniedDemo(error)) demoError.value = $t('pluginFlow.demoError');
   }
 }
 
@@ -191,12 +213,12 @@ async function refresh() {
   clearTimeout(timer);
   const current = ++generation;
   try {
-    const result = await search.status();
+    const result = await search.status(demoRequest?.signal);
     if (current !== generation) return;
     state.value = result;
     disconnected.value = false;
-  } catch {
-    if (current === generation) disconnected.value = true;
+  } catch (error) {
+    if (current === generation && !deniedDemo(error)) disconnected.value = true;
   } finally {
     if (current === generation) timer = setTimeout(() => void refresh(), 2500);
   }
@@ -213,9 +235,15 @@ async function change(enabled: boolean | number | string) {
   const current = ++generation;
   busy.value = true;
   try {
-    await search.toggle(enabled === true);
-  } catch {
-    if (current === generation) disconnected.value = true;
+    await search.toggle(enabled === true, demoRequest?.signal);
+  } catch (error) {
+    if (current !== generation) return;
+    if (pluginVersionErrorStatus(error) === 401) deniedDemo(error);
+    else if (pluginVersionErrorStatus(error) === 403) {
+      stopDemo();
+      busy.value = false;
+      demoError.value = $t('pluginFlow.actionDenied');
+    } else disconnected.value = true;
   } finally {
     if (current === generation) {
       busy.value = false;
@@ -232,6 +260,7 @@ watch(demoActive, (enabled) => {
 onMounted(() => window.addEventListener('beforeunload', beforeUnload));
 onDeactivated(() => {
   active.value = false;
+  revokeAccess();
   window.removeEventListener('beforeunload', beforeUnload);
 });
 onActivated(() => {
@@ -278,6 +307,8 @@ onBeforeUnmount(() => {
       aria-labelledby="plugin-tab-designer"
     >
       <PluginFlowDesigner
+        v-if="active"
+        @forbidden="revokeAccess"
         :key="designerKey"
         :active="active && tab === 'designer'"
         @busy="busy = $event"
@@ -293,13 +324,13 @@ onBeforeUnmount(() => {
       aria-labelledby="plugin-tab-runtime"
     >
       <PluginFlowRuntime
-        v-if="runtimeMounted"
+        v-if="active && (runtimeMounted || tab === 'runtime')"
         :active="active && tab === 'runtime'"
         :target="target"
         :plugin-names="pluginNames"
         @busy="busy = $event"
         @new-task="returnToEditor"
-        @forbidden="clearDraft"
+        @forbidden="revokeAccess"
       />
     </section>
     <section
@@ -309,7 +340,8 @@ onBeforeUnmount(() => {
       aria-labelledby="plugin-tab-versions"
     >
       <PythonPluginRegistry
-        v-if="tab === 'versions'"
+        v-if="active && tab === 'versions'"
+        @forbidden="revokeAccess"
         @show-references="openRuntime"
         @writing="busy = $event"
       />

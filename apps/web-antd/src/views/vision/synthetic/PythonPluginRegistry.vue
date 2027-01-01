@@ -5,14 +5,7 @@ import type {
   PluginVersionAction,
 } from '#/api/vision/plugin-versions';
 
-import {
-  computed,
-  onActivated,
-  onDeactivated,
-  onMounted,
-  ref,
-  watch,
-} from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import { Alert, Button, Card, Popconfirm, Skeleton, Tag } from 'ant-design-vue';
 
@@ -26,6 +19,7 @@ import {
 } from '#/api/vision/plugin-versions';
 
 const emit = defineEmits<{
+  forbidden: [];
   showReferences: [value: FlowReference];
   writing: [value: boolean];
 }>();
@@ -70,6 +64,20 @@ function replaceItem(item: PluginVersion) {
   items.value = items.value.map((old) => (keyOf(old) === key ? item : old));
 }
 
+const lifetime = new AbortController();
+const { signal } = lifetime;
+
+function deny(status?: number) {
+  if (status !== 401 && status !== 403) return false;
+  selected.value = undefined;
+  openVersion.value = undefined;
+  items.value = [];
+  error.value = '';
+  feedback.value = '';
+  availability.value = 'forbidden';
+  emit('forbidden');
+  return true;
+}
 async function load() {
   if (busy.value) return;
   loading.value = true;
@@ -80,21 +88,22 @@ async function load() {
   conflict.value = false;
   availability.value = 'unavailable';
   try {
-    const capability = await getPluginManagementCapability();
+    const capability = await getPluginManagementCapability(signal);
+    if (signal.aborted) return;
     if (!capability.enabled) {
       items.value = [];
       availability.value = 'disabled';
       return;
     }
-    const versions = await listPluginVersions();
+    const versions = await listPluginVersions(signal);
+    if (signal.aborted) return;
     if (!Array.isArray(versions))
       throw new Error('Invalid plugin-management inventory');
     items.value = versions;
     availability.value = 'available';
   } catch (error_) {
-    const status = pluginVersionErrorStatus(error_);
-    availability.value =
-      status === 403 || status === 401 ? 'forbidden' : 'unavailable';
+    if (signal.aborted || deny(pluginVersionErrorStatus(error_))) return;
+    availability.value = 'unavailable';
     items.value = [];
   } finally {
     loading.value = false;
@@ -115,10 +124,12 @@ async function inspect(item: PluginVersion) {
   openVersion.value = key;
   loading.value = true;
   try {
-    const fresh = await getPluginVersion(item.pluginId, item.version);
+    const fresh = await getPluginVersion(item.pluginId, item.version, signal);
+    if (signal.aborted) return;
     replaceItem(fresh);
     selected.value = fresh;
-  } catch {
+  } catch (error_) {
+    if (signal.aborted || deny(pluginVersionErrorStatus(error_))) return;
     error.value = '无法读取该版本。请刷新列表后重试。';
   } finally {
     loading.value = false;
@@ -139,42 +150,34 @@ async function apply(transition: PluginVersionAction) {
   error.value = '';
   feedback.value = '';
   try {
-    const fresh = await transitionPluginVersion(target, transition);
+    const fresh = await transitionPluginVersion(target, transition, signal);
+    if (signal.aborted) return;
     replaceItem(fresh);
     selected.value = fresh;
     feedback.value = `服务端状态：${statusLabel(fresh)}。`;
   } catch (error_) {
+    if (signal.aborted) return;
     const status = pluginVersionErrorStatus(error_);
+    // A denied version change need not revoke inventory access.
+    if (status === 401) {
+      deny(status);
+      return;
+    }
     conflict.value = true;
     if (status === 409) error.value = '版本状态已变化，请刷新列表再操作。';
     else
       error.value =
-        status === 403 || status === 401
+        status === 403
           ? '当前账号没有此操作权限，操作未完成。'
           : '未能确认操作结果，请刷新列表核对服务端状态。';
   } finally {
     writing.value = false;
-    emit('writing', false);
+    if (!signal.aborted) emit('writing', false);
   }
 }
 
-// Business settings can change while this route is cached by KeepAlive.
-let inactive = false;
-let reloadPending = false;
-onDeactivated(() => {
-  inactive = true;
-});
-onActivated(() => {
-  if (!inactive) return;
-  inactive = false;
-  reloadPending = busy.value;
-  if (!reloadPending) void load();
-});
-watch(busy, (pending) => {
-  if (pending || inactive || !reloadPending) return;
-  reloadPending = false;
-  void load();
-});
+// The parent mounts a fresh registry on each entry, including KeepAlive returns.
+onBeforeUnmount(() => lifetime.abort());
 onMounted(load);
 </script>
 
