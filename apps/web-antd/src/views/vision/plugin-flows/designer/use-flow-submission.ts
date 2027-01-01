@@ -1,11 +1,7 @@
 import type { Problem } from './graph';
 import type { useFlowEditor } from './use-flow-editor';
 
-import type {
-  FlowCatalog,
-  FlowCreated,
-  FlowDraft,
-} from '#/api/vision/plugin-flows';
+import type { FlowCatalog, FlowCreated } from '#/api/vision/plugin-flows';
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 
@@ -17,7 +13,7 @@ import {
   validateFlow,
 } from '#/api/vision/plugin-flows';
 
-import { analyze, validateDraft } from './graph';
+import { analyze, captureReview, validateDraft } from './graph';
 import { t } from './labels';
 
 export function useFlowSubmission(
@@ -36,7 +32,8 @@ export function useFlowSubmission(
   const problem = shallowRef<Problem>();
   const feedback = ref('');
   const serviceError = ref('');
-  const review = shallowRef<FlowDraft>();
+  const snapshot = shallowRef<ReturnType<typeof captureReview>>();
+  const review = computed(() => snapshot.value?.draft);
   const uncertain = ref(false);
   const dialog = ref(false);
   const locked = computed(
@@ -45,6 +42,30 @@ export function useFlowSubmission(
       checking.value ||
       !!review.value ||
       !catalog.value?.creationEnabled,
+  );
+  const canRefresh = computed(
+    () =>
+      !loading.value &&
+      !checking.value &&
+      !submitting.value &&
+      (!review.value || uncertain.value),
+  );
+  const retryWarning = computed(() => {
+    if (!uncertain.value || !review.value) return '';
+    if (loading.value) return t('loading');
+    if (!catalog.value?.creationEnabled) return t('retryUnavailable');
+    const issue = validateDraft(review.value, catalog.value);
+    if (!issue) return '';
+    return issue.code === 'channel' ? t('retryChannel') : t('retryBinding');
+  });
+  const canSubmit = computed(
+    () =>
+      !!review.value &&
+      dialog.value &&
+      !submitting.value &&
+      !loading.value &&
+      !!catalog.value?.creationEnabled &&
+      !retryWarning.value,
   );
   let request: AbortController | undefined;
   let requestId = '';
@@ -55,7 +76,7 @@ export function useFlowSubmission(
   }
   function resetReview() {
     dialog.value = false;
-    review.value = undefined;
+    snapshot.value = undefined;
     uncertain.value = false;
     requestId = '';
   }
@@ -84,7 +105,7 @@ export function useFlowSubmission(
     events.locate(issue);
   }
   async function load() {
-    if (loading.value || checking.value || submitting.value) return;
+    if (!canRefresh.value) return;
     const signal = begin();
     loading.value = true;
     serviceError.value = '';
@@ -154,8 +175,13 @@ export function useFlowSubmission(
         feedback.value = t('invalid');
         return;
       }
-      review.value = draft;
+      const confirmed = captureReview(draft, catalog.value, result.order);
+      if (!confirmed) {
+        feedback.value = t('invalid');
+        return;
+      }
       requestId = newFlowRequestId();
+      snapshot.value = confirmed;
       dialog.value = true;
     } catch (error) {
       if (!signal.aborted && !denied(flowErrorStatus(error)))
@@ -165,14 +191,7 @@ export function useFlowSubmission(
     }
   }
   async function submit() {
-    if (
-      !review.value ||
-      !dialog.value ||
-      submitting.value ||
-      !requestId ||
-      !catalog.value?.creationEnabled
-    )
-      return;
+    if (!canSubmit.value || !review.value || !requestId) return;
     const signal = begin();
     submitting.value = true;
     events.busy(true);
@@ -222,6 +241,8 @@ export function useFlowSubmission(
   onBeforeUnmount(deactivate);
   return {
     catalog,
+    canRefresh,
+    canSubmit,
     loading,
     checking,
     submitting,
@@ -230,6 +251,8 @@ export function useFlowSubmission(
     feedback,
     serviceError,
     review,
+    snapshot,
+    retryWarning,
     dialog,
     uncertain,
     load,

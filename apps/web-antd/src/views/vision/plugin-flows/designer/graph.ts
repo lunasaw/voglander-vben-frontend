@@ -249,6 +249,31 @@ export function validateDraft(
   return analyze(draft.graph, catalog.plugins).problem;
 }
 
+// Keep exactly the labels, parameters and bindings that were confirmed, even
+// if a later catalog no longer contains the selected channel or worker.
+export function captureReview(
+  draft: FlowDraft,
+  catalog: FlowCatalog,
+  order: string[],
+) {
+  const channel = catalog.channels.find(
+    (c) => c.channelId === draft.channelId && c.deviceId === draft.deviceId,
+  );
+  if (!channel || order.length !== draft.graph.nodes.length) return undefined;
+  const ordered: { item: FlowNode; p: FlowPlugin }[] = [];
+  for (const id of order) {
+    const item = draft.graph.nodes.find((n) => n.id === id);
+    const p = binding(catalog.plugins, item);
+    if (!item || !p?.available) return undefined;
+    ordered.push({ item, p });
+  }
+  return structuredClone({
+    draft,
+    channelName: `${channel.deviceName || channel.deviceId} · ${channel.channelName || channel.channelId}`,
+    ordered,
+  });
+}
+
 export function quickStart(
   key: Starter,
   plugins: FlowPlugin[],

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   analyze,
+  captureReview,
   connect,
   makeNode,
   moveNode,
@@ -54,6 +55,39 @@ describe('designer graph', () => {
     expect(
       analyze(required(quickStart('person', plugins)), plugins).order,
     ).toEqual(['source', 'store', 'yolo', 'confidence', 'event']);
+  });
+  it('keeps the confirmed channel and ordered bindings when the catalog changes', () => {
+    const original = structuredClone(catalog);
+    const channel = required(original.channels[0]);
+    const graph = required(quickStart('person', original.plugins));
+    graph.nodes.reverse();
+    const draft = {
+      deviceId: channel.deviceId,
+      channelId: channel.channelId,
+      taskName: 'test',
+      intervalSeconds: 5,
+      graph,
+    };
+    const { order } = analyze(graph, original.plugins);
+    const review = required(captureReview(draft, original, order));
+    const worker = required(
+      original.plugins.find((p) => p.runtime === 'PYTHON' && p.available),
+    );
+    const before = structuredClone({ draft, worker, channel });
+    worker.available = false;
+    channel.channelName = '';
+    graph.nodes.pop();
+    expect(review.draft).toEqual(before.draft);
+    expect(review.ordered.map(({ item }) => item.id)).toEqual(order);
+    expect(review.ordered[2]?.p).toEqual(before.worker);
+    expect(review.channelName).toContain(before.channel.channelName);
+    expect(validateDraft(review.draft, load('flowCatalogBuiltin'))?.code).toBe(
+      'binding',
+    );
+    expect(validateDraft(review.draft, load('flowCatalogEmpty'))?.code).toBe(
+      'channel',
+    );
+    expect(validateDraft(review.draft, catalog)).toBeUndefined();
   });
   it('can connect a user-selected analysis directly to its output', () => {
     const graph = required(quickStart('capture', plugins));

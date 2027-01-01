@@ -112,6 +112,20 @@ const labels = {
   review: ['确认任务', 'Review task'],
   create: ['创建并启动', 'Create and start'],
   retry: ['重试创建', 'Retry creation'],
+  viewOriginal: ['查看原请求', 'View original request'],
+  original: ['原创建请求', 'Original creation request'],
+  retryUnavailable: [
+    '暂时无法重试，请先核对目录状态。',
+    'Retry is unavailable. Refresh the catalog to check again.',
+  ],
+  retryChannel: [
+    '原通道已不可用，恢复后可重试。',
+    'The original channel is unavailable. Refresh the catalog when it returns.',
+  ],
+  retryBinding: [
+    '原插件版本、实例或参数已不可用，恢复后可重试。',
+    'The original plugin version, instance or settings are unavailable. Retry when they are available again.',
+  ],
   unknown: [
     '创建结果未确认。重试将沿用原请求，避免重复创建。',
     'The result is unknown. Retry with the same request to avoid duplicates.',

@@ -29,7 +29,6 @@ import FlowInspector from './FlowInspector.vue';
 import FlowLibrary from './FlowLibrary.vue';
 import {
   analyze,
-  binding,
   makeNode,
   moveNode,
   position,
@@ -64,6 +63,8 @@ const node = computed(() =>
   graph.value.nodes.find((n) => n.id === selected.value),
 );
 const {
+  canRefresh,
+  canSubmit,
   catalog,
   checking,
   closeReview,
@@ -74,8 +75,9 @@ const {
   loading,
   locked,
   problem,
-  review,
+  retryWarning,
   serviceError,
+  snapshot,
   submit,
   submitting,
   uncertain,
@@ -106,24 +108,6 @@ const status = computed(() => {
   if (data.channels.length === 0) return t('none');
   if (!data.plugins.some((p) => p.available)) return t('noPlugins');
   return '';
-});
-const channelName = computed(() => {
-  const draft = editor.draft;
-  const c = catalog.value?.channels.find(
-    (item) =>
-      item.channelId === draft.channelId && item.deviceId === draft.deviceId,
-  );
-  return c
-    ? `${c.deviceName || c.deviceId} · ${c.channelName || c.channelId}`
-    : t('channel');
-});
-const ordered = computed(() => {
-  const order = analyze(graph.value, plugins.value).order;
-  return order.flatMap((id) => {
-    const item = graph.value.nodes.find((n) => n.id === id);
-    if (!item) return [];
-    return { item, p: binding(plugins.value, item) };
-  });
 });
 const drawerOpen = ref(false);
 const [Drawer, drawer] = useVbenDrawer({
@@ -344,7 +328,7 @@ watch(
           type="text"
           :aria-label="t('refresh')"
           :title="t('refresh')"
-          :disabled="loading || checking || !!review"
+          :disabled="!canRefresh"
           @click="load"
         >
           <RotateCw :size="16" />
@@ -354,7 +338,7 @@ watch(
           type="primary"
           @click="dialog = true"
         >
-          {{ t('retry') }}
+          {{ retryWarning ? t('viewOriginal') : t('retry') }}
         </Button>
         <Button
           v-else
@@ -367,7 +351,13 @@ watch(
         </Button>
       </div>
     </header>
-    <Alert v-if="serviceError" type="error" :message="serviceError" show-icon />
+    <Alert
+      v-if="serviceError"
+      type="error"
+      :message="serviceError"
+      :description="uncertain ? t('unknown') : undefined"
+      show-icon
+    />
     <div v-else-if="loading && !catalog" class="loading">
       <Spin />{{ t('loading') }}
     </div>
@@ -376,6 +366,7 @@ watch(
       <Alert
         v-if="feedback || uncertain"
         :message="uncertain ? t('unknown') : feedback"
+        :description="retryWarning || undefined"
         :type="feedback === t('changed') ? 'info' : 'warning'"
         show-icon
       />
@@ -534,7 +525,7 @@ watch(
     </Modal>
     <Modal
       :open="dialog"
-      :title="t('review')"
+      :title="uncertain ? t('original') : t('review')"
       :width="560"
       :closable="!submitting"
       :mask-closable="!submitting"
@@ -542,42 +533,57 @@ watch(
       :ok-text="uncertain ? t('retry') : t('create')"
       :cancel-text="t('cancel')"
       :cancel-button-props="{ disabled: submitting }"
-      :ok-button-props="{ disabled: submitting || !catalog?.creationEnabled }"
+      :ok-button-props="{ disabled: !canSubmit }"
       :confirm-loading="submitting"
       @cancel="closeReview"
       @ok="submit"
     >
-      <div v-if="review" data-testid="flow-review" class="review">
+      <div v-if="snapshot" data-testid="flow-review" class="review">
         <Alert
           v-if="uncertain"
           :message="t('unknown')"
           type="warning"
           show-icon
-        />
-        <h3>{{ review.taskName }}</h3>
+        >
+          <template v-if="retryWarning" #description>
+            <span role="status">{{ retryWarning }}</span>
+            <Button
+              type="link"
+              size="small"
+              :disabled="!canRefresh"
+              @click="load"
+            >
+              {{ t('refresh') }}
+            </Button>
+          </template>
+        </Alert>
+        <h3>{{ snapshot.draft.taskName }}</h3>
         <p>
-          {{ channelName }} · {{ review.intervalSeconds }} {{ t('seconds') }}
+          {{ snapshot.channelName }} · {{ snapshot.draft.intervalSeconds }}
+          {{ t('seconds') }}
         </p>
         <h4>{{ t('order') }}</h4>
         <ol>
           <li
-            v-for="{ item, p } in ordered"
+            v-for="{ item, p } in snapshot.ordered"
             :key="item.id"
-            :data-category="p?.category"
+            :data-category="p.category"
           >
             <span class="symbol"><component :is="iconFor(item.kind)" :size="17" /></span>
             <div>
-              <strong>{{ p?.name ?? item.kind }} · {{ item.version }}</strong>
-              <span v-for="param in p?.parameters" :key="param.key">
+              <strong>{{ p.name }} · {{ item.version }}</strong>
+              <span v-for="param in p.parameters" :key="param.key">
                 · {{ param.label }} {{ item.config[param.key] }}</span>
               <small>{{ item.instanceId }}</small>
             </div>
           </li>
         </ol>
-        <p>
+        <p v-if="!retryWarning">
           {{ t('retention') }}
           {{
-            ordered.some((n) => n.p?.runtime === 'PYTHON') ? t('worker') : ''
+            snapshot.ordered.some((n) => n.p.runtime === 'PYTHON')
+              ? t('worker')
+              : ''
           }}
         </p>
       </div>
