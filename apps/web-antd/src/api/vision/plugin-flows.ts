@@ -164,3 +164,247 @@ export function createFlow(
     signal,
   );
 }
+
+const taskAction = z.enum(['PAUSE', 'RESUME', 'STOP']);
+const task = channel.extend({
+  taskId: id,
+  taskName: text.max(128),
+  source: z.enum(['DESIGNER', 'PERSON_TEMPLATE']),
+  releaseId: id,
+  intervalSeconds: count.min(5),
+  state: z.enum([
+    'SCHEDULED',
+    'RUNNING',
+    'PAUSED',
+    'CANCELLING',
+    'COMPLETED',
+    'PARTIAL_COMPLETED',
+    'FAILED',
+    'CANCELLED',
+  ]),
+  health: text.max(32),
+  frameCount: count,
+  lastFrameAt: count.optional(),
+  plugins: z.array(binding).max(12),
+  version: count,
+  actions: z.array(taskAction).max(3),
+});
+const taskPage = z.object({ items: z.array(task).max(100), total: count });
+const execution = z.object({
+  executionId: id,
+  attempt: count,
+  state: z.enum([
+    'PENDING',
+    'RUNNING',
+    'RETRY_WAIT',
+    'SUCCEEDED',
+    'FAILED',
+    'MISSED',
+    'CANCELLED',
+  ]),
+  startedAt: count.optional(),
+  finishedAt: count.optional(),
+  errorCode: text.max(128).optional(),
+});
+const invocation = binding.extend({
+  invocationId: id,
+  executionId: id,
+  attempt: count.positive(),
+  frameId: id,
+  nodeId,
+  source: z.enum(['INITIAL', 'AUTO', 'MANUAL']),
+  state: z.enum(['RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED']),
+  startedAt: count,
+  durationMs: count.optional(),
+  summary: z.string().min(1).max(256).optional(),
+  metric: z.enum(['brightness', 'contrast']).optional(),
+  value: metric.optional(),
+  threshold: metric.optional(),
+  belowThreshold: z.boolean().optional(),
+  errorCode: text.max(128).optional(),
+  retryOf: id.optional(),
+  retryable: z.boolean(),
+});
+const detail = z.object({
+  task,
+  graph,
+  executions: z.array(execution).max(50),
+  selectedExecutionId: id.optional(),
+  records: z.array(invocation).max(200),
+  recordLimit: count.min(1).max(200),
+  truncated: z.boolean(),
+  windowStartedAt: count,
+});
+const workerAction = z.enum(['START', 'STOP', 'RESTART', 'RETRY']);
+const operation = z.object({
+  operationId: id,
+  action: workerAction,
+  state: z.enum(['SUCCEEDED', 'FAILED']),
+  startedAt: count,
+  durationMs: count,
+  retryable: z.boolean(),
+  retryOf: id.optional(),
+  errorCode: text.max(128).optional(),
+});
+const worker = binding.extend({
+  state: z.enum(['RUNNING', 'STOPPED', 'IDLE', 'FAILED', 'UNAVAILABLE']),
+  revision: id,
+  actions: z.array(workerAction).max(4),
+  reason: text.optional(),
+  affected: z
+    .array(
+      z.object({
+        taskId: id,
+        taskName: text.max(128),
+        state: text.max(32),
+        deviceName: channel.shape.deviceName.optional(),
+        channelName: channel.shape.channelName.optional(),
+      }),
+    )
+    .max(100),
+  affectedTotal: count,
+  operations: z.array(operation).max(32),
+});
+
+export type FlowTask = z.infer<typeof task>;
+export type FlowTaskPage = z.infer<typeof taskPage>;
+export type FlowTaskAction = z.infer<typeof taskAction>;
+export type FlowTaskDetail = z.infer<typeof detail>;
+export type FlowExecution = z.infer<typeof execution>;
+export type FlowRecord = z.infer<typeof invocation>;
+export type FlowWorker = z.infer<typeof worker>;
+export type FlowOperation = z.infer<typeof operation>;
+export type FlowWorkerAction = z.infer<typeof workerAction>;
+export type FlowReference = Pick<FlowBinding, 'pluginId' | 'version'>;
+export interface FlowTaskQuery extends Partial<FlowReference> {
+  pageNum: number;
+  pageSize: number;
+  keyword?: string;
+}
+
+export function sameBinding(left: FlowBinding, right: FlowBinding) {
+  return (
+    left.instanceId === right.instanceId &&
+    left.pluginId === right.pluginId &&
+    left.version === right.version
+  );
+}
+
+export function listFlowTasks(
+  query: FlowTaskQuery,
+  signal: AbortSignal,
+): Promise<FlowTaskPage> {
+  const { pageNum, pageSize, keyword, pluginId, version } = query;
+  return read('/tasks', taskPage, signal, {
+    pageNum,
+    pageSize,
+    keyword,
+    pluginId,
+    version,
+  });
+}
+
+export async function getFlowTask(
+  taskId: string,
+  signal: AbortSignal,
+  executionId?: string,
+): Promise<FlowTaskDetail> {
+  const result = await read(
+    `/tasks/${id.parse(taskId)}`,
+    detail,
+    signal,
+    executionId ? { executionId: id.parse(executionId) } : undefined,
+  );
+  const {
+    selectedExecutionId: selected,
+    executions,
+    records,
+    graph: plan,
+  } = result;
+  if (
+    result.task.taskId !== taskId ||
+    (executionId && selected !== executionId) ||
+    (selected && !executions.some((item) => item.executionId === selected)) ||
+    records.some(
+      (item) =>
+        item.executionId !== selected ||
+        !plan.nodes.some((n) => n.id === item.nodeId && sameBinding(n, item)),
+    )
+  ) {
+    throw new Error('Mismatched plugin flow');
+  }
+  return result;
+}
+
+export async function controlFlowTask(
+  target: FlowTask,
+  action: FlowTaskAction,
+  signal: AbortSignal,
+) {
+  if (target.source !== 'DESIGNER' || !target.actions.includes(action))
+    throw new Error('Task action unavailable');
+  const result = await post(
+    `/tasks/${id.parse(target.taskId)}/control`,
+    { action, expectedVersion: target.version },
+    z.object({ taskId: id }),
+    signal,
+  );
+  if (result.taskId !== target.taskId)
+    throw new Error('Mismatched control target');
+}
+
+export async function getFlowWorker(
+  target: FlowBinding,
+  signal: AbortSignal,
+): Promise<FlowWorker> {
+  const result = await read(
+    `/instances/${id.parse(target.instanceId)}`,
+    worker,
+    signal,
+  );
+  if (
+    !sameBinding(target, result) ||
+    result.affected.length > result.affectedTotal
+  )
+    throw new Error('Mismatched instance');
+  return result;
+}
+
+export interface FlowWorkerCommand {
+  target: FlowWorker;
+  action: FlowWorkerAction;
+  requestId: string;
+  retryOf?: string;
+}
+
+export async function controlFlowWorker(
+  command: FlowWorkerCommand,
+  signal: AbortSignal,
+): Promise<FlowOperation> {
+  const { target, action, requestId, retryOf } = command;
+  if (
+    !target.actions.includes(action) ||
+    target.state === 'UNAVAILABLE' ||
+    (action === 'RETRY') !== Boolean(retryOf)
+  )
+    throw new Error('Instance action unavailable');
+  const result = await post(
+    `/instances/${id.parse(target.instanceId)}/control`,
+    {
+      action,
+      expectedRevision: target.revision,
+      confirmed: true,
+      requestId: requestKey.parse(requestId),
+      ...(retryOf ? { retryOf: id.parse(retryOf) } : {}),
+    },
+    z.object({ instanceId: id, operation }),
+    signal,
+  );
+  if (
+    result.instanceId !== target.instanceId ||
+    result.operation.action !== action ||
+    result.operation.retryOf !== retryOf
+  )
+    throw new Error('Mismatched operation');
+  return result.operation;
+}
