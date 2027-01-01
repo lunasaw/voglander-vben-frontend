@@ -131,7 +131,9 @@ pnpm test:pages:all --workers 2
 
 ### 暂缓与恢复
 
-[登记表](pages/registry.json)顶层 `deferredPages` 以页面 ID 为键，值为非空原因。常规回归统一跳过暂缓页，包括自动生成的菜单和权限场景。跨页场景在 `extraPages` 声明目标页，其中任一页暂缓时只跳过该场景。当前暂缓 `SyntheticFaceRoute`、`TianyanWorkbench`、`VisionOffline`、`VisionOnline`、`VisionPlugins` 和 `VisionTasks`，具体范围及原因以登记表为准。业务规则确认后，移除相应键并用 `--dry-run` 核对恢复范围。原用例、基线和完整性校验始终保留。缺陷复现命令单独处理。
+管理员顶级「插件管理」已恢复单页回放，入口为 `/synthetic-vision/plugins`，使用 `pnpm test:pages VisionPlugins`。从[空白创建任务](../../../../docs/vision-plugin-flows.md)开始，覆盖任务与插件反查、执行与调用、共享实例控制、版本和固定演练。
+
+[登记表](pages/registry.json)顶层 `deferredPages` 以页面 ID 为键，值为非空原因。常规回归统一跳过暂缓页，包括自动生成的菜单和权限场景。跨页场景在 `extraPages` 声明目标页，其中任一页暂缓时只跳过该场景。当前暂缓 `SyntheticFaceRoute`、`TianyanWorkbench`、`VisionOffline`、`VisionOnline` 和 `VisionTasks`，具体范围及原因以登记表为准。业务规则确认后，移除相应键并用 `--dry-run` 核对恢复范围。原用例、基线和完整性校验始终保留。缺陷复现命令单独处理。
 
 清单与报告按 `menuId` 和 `menuPath` 给出页面归属。`menuSuites` 在清单中统计已登记页面和场景，在报告中只统计本次计划执行的页面和场景。预览、报告中的 `deferredCases` 和 HTML 单列暂缓原因，暂缓场景不计入计划或通过数。过滤后无任务时退出码为 2。
 

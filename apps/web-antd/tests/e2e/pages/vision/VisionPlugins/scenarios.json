@@ -2,10 +2,280 @@
   "id": "VisionPlugins",
   "cases": [
     {
+      "id": "flowCapture",
+      "title": "Python 不可用时从空白创建采集任务",
+      "kind": "main",
+      "responses": [
+        "flowCatalogBuiltin",
+        "flowValidCapture",
+        "flowCreateCapture",
+        "flowDetailQueued",
+        "flowListQueued",
+        "flowDetailCapture",
+        "flowListCapture"
+      ],
+      "snapshots": ["blank", "queued", "stored"],
+      "steps": [
+        "填写名称、通道和周期并手动连接抓图与入库",
+        "检查无副作用，创建中锁定且只提交一次",
+        "定位排队执行并刷新核对真实入库记录"
+      ]
+    },
+    {
+      "id": "flowMetric",
+      "title": "移动、断开和重连亮度分析图，设置阈值",
+      "kind": "main",
+      "responses": [
+        "flowCatalog",
+        "flowValidMetric",
+        "flowCreateMetric",
+        "flowDetailMetric",
+        "flowListMetric"
+      ],
+      "snapshots": ["edited", "review", "result"],
+      "steps": [
+        "手工组装亮度与阈值链",
+        "移动及撤销重做，重连后设置阈值",
+        "核对执行顺序并创建，读回本帧亮度与阈值"
+      ]
+    },
+    {
+      "id": "flowContrast",
+      "title": "在另一通道创建无阈值的对比度分析",
+      "kind": "main",
+      "responses": [
+        "flowCatalog",
+        "flowValidContrast",
+        "flowCreateContrast",
+        "flowDetailContrast",
+        "flowListContrast"
+      ],
+      "snapshots": ["contrast"],
+      "steps": [
+        "手工连出无阈值的对比度链",
+        "核对绑定与指标，保持对比度和亮度语义独立"
+      ]
+    },
+    {
+      "id": "flowPython",
+      "title": "从空白绑定受信任的人员检测实例",
+      "kind": "main",
+      "responses": [
+        "flowCatalog",
+        "flowValidPython",
+        "flowCreatePython",
+        "flowDetailPython",
+        "flowListPython",
+        "flowInstanceRunning"
+      ],
+      "snapshots": ["binding", "worker"],
+      "steps": [
+        "核对未安装版本并手工连接可用检测器",
+        "核对已保存绑定、执行及本次调用",
+        "选择受信任的本机实例并查看共享范围"
+      ]
+    },
+    {
+      "id": "flowValidate",
+      "title": "键盘校验、快捷起点和失效绑定",
+      "kind": "validation",
+      "responses": ["flowCatalog", "flowInvalidChannel", "flowInvalidBinding"],
+      "snapshots": ["invalid", "binding"],
+      "steps": [
+        "首个错误聚焦，键盘增删并检查断图",
+        "快捷起点回改后处理服务端拒绝",
+        "重新核对不可用绑定且保留草稿"
+      ]
+    },
+    {
+      "id": "flowRecover",
+      "title": "冲突、请求结果未确认及幂等恢复",
+      "kind": "recovery",
+      "responses": [
+        "flowCatalog",
+        "flowValidContrast",
+        "flowCreate409",
+        "flowValidContrast",
+        "flowCreate503",
+        "flowCreateContrast",
+        "flowDetailContrast",
+        "flowListContrast"
+      ],
+      "snapshots": ["conflict", "recovered"],
+      "steps": [
+        "创建冲突保留草稿，允许重新检查",
+        "未确认时保留原请求并显式核对，定位唯一任务"
+      ]
+    },
+    {
+      "id": "flowHistory",
+      "title": "按插件版本反查新旧任务及历史执行",
+      "kind": "detail",
+      "responses": [
+        "flowCatalog",
+        "flowListPython",
+        "flowDetailHistory",
+        "flowListRefs",
+        "flowDetailHistory",
+        "flowInstanceRunning",
+        "flowDetailPrevious",
+        "flowDetailHistory",
+        "flowDetailPrevious",
+        "flowDetailLegacy",
+        "flowInstanceRunning"
+      ],
+      "snapshots": ["history", "previous", "legacy"],
+      "steps": [
+        "选择插件与版本，核对引用范围",
+        "切换尝试、帧与执行，核对失败与截断",
+        "旧模板只读，迟到的详情不能改选当前任务"
+      ]
+    },
+    {
+      "id": "flowTask",
+      "title": "任务级暂停、恢复和停止不控制进程",
+      "kind": "interaction",
+      "responses": [
+        "flowCatalog",
+        "flowListMetric",
+        "flowDetailMetric",
+        "flowTaskPaused",
+        "flowDetailPaused",
+        "flowListPaused",
+        "flowTaskResumed",
+        "flowDetailResumed",
+        "flowListResumed",
+        "flowTaskStopped",
+        "flowDetailStopped",
+        "flowListStopped"
+      ],
+      "snapshots": ["stopped"],
+      "steps": [
+        "核对运行中的任务与内置执行器",
+        "依次暂停、恢复、停止并核对任务版本和回读"
+      ]
+    },
+    {
+      "id": "flowWorker",
+      "title": "复核共享影响并控制本机实例",
+      "kind": "interaction",
+      "responses": [
+        "flowCatalog",
+        "flowListPython",
+        "flowDetailPython",
+        "flowInstanceRunning",
+        "flowInstanceRunning",
+        "flowInstanceRunning",
+        "flowOperationStop",
+        "flowInstanceStopped",
+        "flowInstanceStopped",
+        "flowOperationStart",
+        "flowInstanceStarted",
+        "flowInstanceStarted",
+        "flowOperationRestart",
+        "flowInstanceRestarted"
+      ],
+      "snapshots": ["impact", "stopped", "restarted"],
+      "steps": [
+        "复核两项任务，取消并还原焦点",
+        "手动停止并回读禁止自动拉起",
+        "启动及重启后回读新版本和操作记录"
+      ]
+    },
+    {
+      "id": "flowConflict",
+      "title": "共享影响变化及撤权阻断控制",
+      "kind": "permission",
+      "responses": [
+        "flowCatalog",
+        "flowListContrast",
+        "flowDetailContrast",
+        "flowCatalog403",
+        "flowList503",
+        "flowCatalog",
+        "flowListMetric",
+        "flowDetailMetric",
+        "flowCapability403",
+        "flowListPython",
+        "flowDetailPython",
+        "flowInstanceRunning",
+        "flowInstanceRunning",
+        "flowInstanceControl409",
+        "flowInstanceChanged",
+        "flowInstance503",
+        "flowInstanceUnavailable",
+        "flowInstance403"
+      ],
+      "snapshots": ["catalog", "versions", "conflict", "forbidden"],
+      "steps": [
+        "目录和旧入口撤权后不残留历史任务与调用",
+        "控制冲突后拒绝复用旧影响",
+        "失联和不可用不报成功，撤权清除目标"
+      ]
+    },
+    {
+      "id": "flowRetry",
+      "title": "失败的启动和推理分别按原记录重试",
+      "kind": "recovery",
+      "responses": [
+        "flowCatalog",
+        "flowListPython",
+        "flowDetailFailure",
+        "flowInstanceRunning",
+        "flowInstanceRunning",
+        "flowOperationFailed",
+        "flowInstanceFailed",
+        "flowInstanceFailed",
+        "flowOperationRetry",
+        "flowInstanceRetried",
+        "flowInstanceRetryable",
+        "flowInstanceRetryable",
+        "flowOperationRecompute",
+        "flowInstanceRecomputed",
+        "flowDetailRetried"
+      ],
+      "snapshots": ["failed", "retried", "recomputed"],
+      "steps": [
+        "重启失败，保留失败身份",
+        "按原操作重试并回读新旧记录",
+        "按失败调用重算同一帧并保留原失败"
+      ]
+    },
+    {
+      "id": "flowEmpty",
+      "title": "区分无通道、停用、失联与空列表",
+      "kind": "empty",
+      "responses": [
+        "flowCatalogEmpty",
+        "flowCatalogOff",
+        "flowListEmpty",
+        "flowListEmpty",
+        "flowCatalog503",
+        "cap",
+        "list",
+        "detail",
+        "flowListEmpty"
+      ],
+      "snapshots": ["channels", "empty", "offline"],
+      "steps": [
+        "无通道及运行服务停用，不发起创建",
+        "空任务和筛选无结果分别反馈",
+        "服务失联保留旧版本入口，按版本反查并清除旧关键词"
+      ]
+    },
+    {
       "id": "revoke",
       "title": "选择已发布版本并撤销",
       "kind": "main",
-      "responses": ["cap", "list", "detail", "revoke", "cap", "after"],
+      "responses": [
+        "flowCatalog",
+        "cap",
+        "list",
+        "detail",
+        "revoke",
+        "cap",
+        "after"
+      ],
       "snapshots": ["detail", "revoked"],
       "steps": ["展开已发布版本并核对制品", "撤销后刷新核对服务端状态"]
     },
@@ -14,6 +284,7 @@
       "title": "撤销被拒后刷新重试",
       "kind": "recovery",
       "responses": [
+        "flowCatalog",
         "cap",
         "list",
         "detail",
@@ -36,7 +307,7 @@
       "id": "disabled",
       "title": "管理关闭时独立禁用演练插件",
       "kind": "permission",
-      "responses": ["off", "ws", "toggle", "disabled"],
+      "responses": ["flowCatalog", "off", "off", "ws", "toggle", "disabled"],
       "snapshots": ["disabled"],
       "steps": ["管理关闭，独立停用演练插件"]
     },
@@ -44,15 +315,30 @@
       "id": "forbidden",
       "title": "管理接口拒绝后恢复空列表",
       "kind": "permission",
-      "responses": ["deny", "cap", "empty"],
+      "responses": ["flowCatalog", "deny", "cap", "empty"],
       "snapshots": ["forbidden", "empty"],
       "steps": ["403 不展示清单，刷新恢复空态"]
     }
   ],
-  "notes": "ZIP 导入未接入，验证禁用和已登记版本。",
+  "notes": "空白设计与创建、运行记录、共享实例控制、原版本和演练。HTTP 响应由同版 Apifox page:VisionPlugins 绑定导出。ZIP 仍禁用。",
   "dependencies": [
     "src/views/vision/synthetic/workspace.ts",
     "src/views/vision/synthetic/PythonPluginRegistry.vue",
-    "src/api/vision/plugin-versions.ts"
+    "src/api/vision/plugin-versions.ts",
+    "src/api/vision/plugin-flows.ts",
+    "src/locales/langs/en-US/pluginFlow.json",
+    "src/locales/langs/zh-CN/pluginFlow.json",
+    "src/views/vision/plugin-flows/designer/FlowLibrary.vue",
+    "src/views/vision/plugin-flows/designer/FlowCanvas.vue",
+    "src/views/vision/plugin-flows/designer/FlowInspector.vue",
+    "src/views/vision/plugin-flows/designer/PluginFlowDesigner.vue",
+    "src/views/vision/plugin-flows/designer/graph.ts",
+    "src/views/vision/plugin-flows/designer/use-flow-editor.ts",
+    "src/views/vision/plugin-flows/designer/use-flow-submission.ts",
+    "src/views/vision/plugin-flows/designer/labels.ts",
+    "src/views/vision/plugin-flows/designer/layout.ts",
+    "src/views/vision/plugin-flows/runtime/PluginFlowRuntime.vue",
+    "src/views/vision/plugin-flows/runtime/use-flow-runtime.ts",
+    "src/views/vision/plugin-flows/runtime/flow-selection.ts"
   ]
 }

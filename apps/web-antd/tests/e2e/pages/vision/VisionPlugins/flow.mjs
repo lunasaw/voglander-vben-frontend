@@ -1,7 +1,77 @@
 import { controls } from '../helper.mjs';
+import { design } from '../plugin-design.mjs';
+import { operate } from '../plugin-runtime.mjs';
 
 export async function run(ctx) {
-  const { page, expect, step, capture } = ctx;
+  const { page, scenario, expect, calls, step, width } = ctx;
+  const tab = (name) => page.getByRole('tab', { name, exact: true });
+  const select = async (name) => {
+    await tab(name).click();
+    await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+  };
+  const waitFor = async (id, count = 1) => {
+    await expect
+      .poll(() => calls.filter((c) => c.id === id).length)
+      .toBe(count);
+    return calls.findLast((c) => c.id === id);
+  };
+  const check = async (index, fn) =>
+    step(scenario.steps[index], async () => {
+      if (!index) {
+        await expect(tab('任务设计器')).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await expect(page.getByText('新建任务', { exact: true })).toBeVisible();
+        await waitFor(scenario.responses[0]);
+        expect(calls.map((c) => c.id)).toEqual([scenario.responses[0]]);
+      }
+      await fn();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      if (index === scenario.steps.length - 1) {
+        expect(calls.map((c) => c.id)).toEqual(scenario.responses);
+        for (const call of calls) {
+          if (call.method === 'GET') expect(call.body).toBeUndefined();
+          if (!/^flow(List|Detail)/.test(call.id))
+            expect(call.query).toEqual({});
+        }
+      }
+    });
+  const center = async (target) => {
+    await target.evaluate((el) =>
+      el.scrollIntoView({
+        block: 'center',
+        inline: 'nearest',
+        behavior: 'instant',
+      }),
+    );
+    await expect(target).toBeInViewport({ ratio: 1 });
+  };
+  const flow = {
+    center,
+    ...ctx,
+    ...controls(ctx),
+    check,
+    waitFor,
+    select,
+    tab,
+    narrow: width === 390,
+    at: (id) => page.getByTestId(`flow-${id}`),
+  };
+  if (
+    /^flow(Capture|Metric|Contrast|Python|Validate|Recover)$/.test(scenario.id)
+  )
+    return design(flow);
+  if (scenario.id.startsWith('flow')) return operate(flow);
+  return registryCase(flow);
+}
+
+async function registryCase(ctx) {
+  const { page, expect, step, capture, select, waitFor } = ctx;
+  await waitFor('flowCatalog');
+  await select('插件版本');
   const { button, visible, writes, id } = controls(ctx);
   const registry = page.getByTestId('python-plugin-registry');
   const refresh = button('刷新插件');
@@ -17,6 +87,8 @@ export async function run(ctx) {
     return step('管理关闭，独立停用演练插件', async () => {
       await visible('Python 插件管理未开启');
       await expect(registry.getByRole('list')).toHaveCount(0);
+      await select('固定演练');
+      await waitFor('off', 2);
       const toggle = page.getByRole('switch', { name: '启用分析插件' });
       await expect(toggle).toBeChecked();
       await toggle.click();
